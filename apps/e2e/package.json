@@ -6,7 +6,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "bunx vite",
-		"build": "NODE_ENV=production bunx vite build",
+		"build": "bunx vite build",
 		"e2e": "bunx playwright test",
 		"e2e:a11y": "bunx playwright test tests/accessibility.spec.ts demo-tests/demo-a11y.spec.ts",
 		"e2e:ui": "bunx playwright test --ui",

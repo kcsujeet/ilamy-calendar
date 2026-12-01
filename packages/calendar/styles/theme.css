@@ -23,7 +23,7 @@
 		color: var(--ilamy-fg);
 		border: 1px solid var(--ilamy-border);
 		border-radius: var(--ilamy-radius);
-		padding-inline: 0.75rem;
+		padding-inline: 0.625rem;
 		font-size: 0.875rem;
 		line-height: 1.25rem;
 		font-weight: 500;
@@ -64,7 +64,7 @@
 		color: var(--ilamy-muted-fg);
 		border: 0;
 		border-radius: calc(var(--ilamy-radius) - 0.125rem);
-		padding-inline: 0.75rem;
+		padding-inline: 0.625rem;
 		font-size: 0.875rem;
 		line-height: 1.25rem;
 		font-weight: 500;
@@ -378,6 +378,9 @@
 	/* Event bars & separation borders */
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-slot='event-bar']) {
 		border-radius: calc(var(--ilamy-radius) - 0.125rem);
+		box-shadow:
+			0 1px 3px 0 rgb(0 0 0 / 0.1),
+			0 1px 2px -1px rgb(0 0 0 / 0.1);
 		font-size: 0.75rem;
 		font-weight: 500;
 	}
@@ -389,7 +392,7 @@
 
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='event-bar-content']) {
 		padding: 0.25rem 0.25rem;
-		border: 1px solid var(--ilamy-surface);
+		border: 1.5px solid var(--ilamy-surface);
 		border-radius: inherit;
 	}
 
@@ -538,6 +541,16 @@
 		border: 1px solid var(--ilamy-border);
 		border-radius: var(--ilamy-radius);
 		padding: 0.75rem;
+		transition:
+			border-color 150ms ease,
+			box-shadow 150ms ease;
+	}
+
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='year-card']:hover) {
+		border-color: var(--ilamy-primary);
+		box-shadow:
+			0 4px 6px -1px rgb(0 0 0 / 0.1),
+			0 2px 4px -2px rgb(0 0 0 / 0.1);
 	}
 
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='year-month-btn']) {
@@ -577,6 +590,16 @@
 		background-color: var(--ilamy-muted);
 	}
 
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='year-day-btn'][data-selected='true']:not([data-today='true'])) {
+		border-radius: 9999px;
+		background-color: var(--ilamy-muted);
+		font-weight: 700;
+	}
+
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='year-day-btn'][data-has-events='true']:not([data-today='true']):not([data-selected='true'])) {
+		font-weight: 500;
+	}
+
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='year-day-btn'][data-today='true']) {
 		border-radius: 9999px;
 		background-color: var(--ilamy-primary);
@@ -586,6 +609,18 @@
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='year-day-dot']) {
 		border-radius: 9999px;
 		background-color: var(--ilamy-primary);
+	}
+
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='year-day-dot']:nth-child(2)) {
+		background-color: #3b82f6;
+	}
+
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='year-day-dot']:nth-child(3)) {
+		background-color: #22c55e;
+	}
+
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='year-day-btn'][data-today='true'] [data-ilamy-part='year-day-dot']) {
+		background-color: var(--ilamy-primary-fg);
 	}
 
 	/* Dialogs, Popovers, Pickers & Forms */

@@ -161,6 +161,7 @@ test.describe('header layout across widths', () => {
 	]
 
 	interface HeaderLayout {
+		headerWidth: number
 		isRow: boolean
 		/** How far any control reaches past the header's own box. */
 		clippedBy: number
@@ -168,6 +169,10 @@ test.describe('header layout across widths', () => {
 		overlapBy: number
 		navigationLines: number
 		actionLines: number
+		navCenterOffset: number
+		actionsCenterOffset: number
+		exportLabelVisible: boolean
+		newLabelVisible: boolean
 	}
 
 	const readHeaderLayout = (page: Page): Promise<HeaderLayout> =>
@@ -178,6 +183,13 @@ test.describe('header layout across widths', () => {
 			const row = header.firstElementChild as HTMLElement
 			const [navigation, actions] = [...row.children] as HTMLElement[]
 			const headerBox = header.getBoundingClientRect()
+			const headerStyle = getComputedStyle(header)
+			const headerContentWidth = Math.round(
+				header.clientWidth -
+					Number.parseFloat(headerStyle.paddingLeft) -
+					Number.parseFloat(headerStyle.paddingRight)
+			)
+			const headerCenter = (headerBox.left + headerBox.right) / 2
 			const visibleBoxes = (cluster: HTMLElement) =>
 				[...cluster.children]
 					.filter((child) => (child as HTMLElement).offsetParent !== null)
@@ -204,9 +216,18 @@ test.describe('header layout across widths', () => {
 			const leftmost = Math.min(...allBoxes.map((box) => box.left))
 			const rightmost = Math.max(...allBoxes.map((box) => box.right))
 			const isRow = getComputedStyle(row).flexDirection === 'row'
+			const navigationLeft = Math.min(...navigationBoxes.map((b) => b.left))
 			const navigationRight = Math.max(...navigationBoxes.map((b) => b.right))
 			const actionsLeft = Math.min(...actionBoxes.map((b) => b.left))
+			const actionsRight = Math.max(...actionBoxes.map((b) => b.right))
+			const exportLabel = header.querySelector(
+				'[data-ilamy-part="export-btn-label"]'
+			) as HTMLElement | null
+			const newLabel = header.querySelector(
+				'[data-ilamy-part="new-btn-label"]'
+			) as HTMLElement | null
 			return {
+				headerWidth: headerContentWidth,
 				isRow,
 				clippedBy: Math.max(
 					0,
@@ -218,6 +239,18 @@ test.describe('header layout across widths', () => {
 					: 0,
 				navigationLines: countLines(navigation),
 				actionLines: countLines(actions),
+				navCenterOffset: Math.round(
+					Math.abs((navigationLeft + navigationRight) / 2 - headerCenter)
+				),
+				actionsCenterOffset: Math.round(
+					Math.abs((actionsLeft + actionsRight) / 2 - headerCenter)
+				),
+				exportLabelVisible: Boolean(
+					exportLabel && getComputedStyle(exportLabel).display !== 'none'
+				),
+				newLabelVisible: Boolean(
+					newLabel && getComputedStyle(newLabel).display !== 'none'
+				),
 			}
 		})
 
@@ -236,7 +269,7 @@ test.describe('header layout across widths', () => {
 					const layout = await readHeaderLayout(page)
 
 					// A row only when each cluster fits on one line beside the other;
-					// stacked, the navigation may wrap on a narrow phone.
+					// stacked, both clusters stay horizontally centered.
 					const expectedLayout = layout.isRow
 						? { clippedBy: 0, overlapBy: 0, navigationLines: 1, actionLines: 1 }
 						: {
@@ -254,6 +287,61 @@ test.describe('header layout across widths', () => {
 						},
 						`${width}px (${layout.isRow ? 'row' : 'stacked'})`
 					).toEqual(expectedLayout)
+					if (layout.headerWidth >= 576) {
+						expect(
+							layout.isRow,
+							`${width}px (header ${layout.headerWidth}px) should lay out as a row`
+						).toBe(true)
+					} else {
+						expect(
+							layout.navCenterOffset,
+							`${width}px nav centered`
+						).toBeLessThanOrEqual(4)
+						expect(
+							layout.actionsCenterOffset,
+							`${width}px actions centered`
+						).toBeLessThanOrEqual(4)
+					}
+				}
+			})
+		}
+
+		for (const view of ['day', 'week'] as const) {
+			test(`fits with all plugins (incl. Export) and keeps Export/New labels symmetric: ${view}, ${locale}`, async ({
+				page,
+			}) => {
+				await gotoScenario(page, {
+					scenario: 'basic',
+					view,
+					plugins: ['year', 'agenda', 'ical'],
+					settings: { locale },
+				})
+
+				for (const width of HEADER_WIDTHS) {
+					await page.setViewportSize({ width, height: 600 })
+					const layout = await readHeaderLayout(page)
+					expect(layout.clippedBy, `${width}px clippedBy`).toBe(0)
+					expect(layout.overlapBy, `${width}px overlapBy`).toBe(0)
+					expect(layout.actionLines, `${width}px actionLines`).toBe(1)
+					expect(
+						layout.exportLabelVisible,
+						`${width}px Export/New label parity`
+					).toBe(layout.newLabelVisible)
+					if (layout.headerWidth >= 576) {
+						expect(
+							layout.isRow,
+							`${width}px (header ${layout.headerWidth}px) single row`
+						).toBe(true)
+					} else {
+						expect(
+							layout.navCenterOffset,
+							`${width}px nav centered`
+						).toBeLessThanOrEqual(4)
+						expect(
+							layout.actionsCenterOffset,
+							`${width}px actions centered`
+						).toBeLessThanOrEqual(4)
+					}
 				}
 			})
 		}

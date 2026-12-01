@@ -56,14 +56,6 @@ const PLUGIN_SNIPPET_SPECS: PluginSnippetSpec[] = [
 		call: () => 'recurrencePlugin()',
 	},
 	{
-		enabled: (v) => v.enableAgendaPlugin,
-		importLine: "import { agendaPlugin } from '@ilamy/calendar/plugins/agenda'",
-		call: (v) =>
-			typeof v.agendaWindow === 'number'
-				? `agendaPlugin({ window: ${v.agendaWindow} })`
-				: `agendaPlugin({ window: '${v.agendaWindow}' })`,
-	},
-	{
 		enabled: (v) => v.enableDragToCreatePlugin,
 		importLine:
 			"import { dragToCreatePlugin } from '@ilamy/calendar/plugins/drag-to-create'",
@@ -73,6 +65,14 @@ const PLUGIN_SNIPPET_SPECS: PluginSnippetSpec[] = [
 		enabled: (v) => v.enableYearPlugin,
 		importLine: "import { yearPlugin } from '@ilamy/calendar/plugins/year'",
 		call: () => 'yearPlugin()',
+	},
+	{
+		enabled: (v) => v.enableAgendaPlugin,
+		importLine: "import { agendaPlugin } from '@ilamy/calendar/plugins/agenda'",
+		call: (v) =>
+			typeof v.agendaWindow === 'number'
+				? `agendaPlugin({ window: ${v.agendaWindow} })`
+				: `agendaPlugin({ window: '${v.agendaWindow}' })`,
 	},
 	{
 		enabled: (v) => v.enableIcalPlugin,

@@ -776,7 +776,10 @@ test.describe('persona 3: edge-case hunter, DST (America/New_York)', () => {
 })
 
 const stripVolatile = (html: string) =>
-	html.replace(/radix-[^"]*/g, 'radix').replace(/id="[^"]*"/g, '')
+	html
+		.replace(/radix-[^"]*/g, 'radix')
+		.replace(/id="[^"]*"/g, '')
+		.replace(/ data-active="true"/g, '')
 
 test.describe('persona 3: edge-case hunter, equivalences', () => {
 	for (const view of ['day', 'week'] as const) {

@@ -27,7 +27,7 @@ import TextField from '@mui/material/TextField'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Plus } from 'lucide-react'
 import {
 	type FormEvent,
 	type ReactNode,
@@ -229,22 +229,19 @@ export function MuiHeaderSlot({
 }: HeaderSlotContext) {
 	const { hideNewButton } = useContext(SlotPreviewOptionsContext)
 	const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null)
+	const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLButtonElement | null>(
+		null
+	)
 	const pickerOpen = Boolean(anchorEl)
+	const menuOpen = Boolean(menuAnchorEl)
 
 	return (
 		<Box
 			data-component-library="mui"
-			sx={{
-				width: '100%',
-				display: 'flex',
-				flexWrap: 'wrap',
-				alignItems: 'center',
-				justifyContent: 'space-between',
-				gap: 1,
-				minHeight: 36,
-			}}
+			data-ilamy-slot="toolbar"
+			sx={{ minHeight: 36 }}
 		>
-			<Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+			<Box data-ilamy-slot="nav-group">
 				<ButtonGroup
 					size="small"
 					sx={{
@@ -305,46 +302,98 @@ export function MuiHeaderSlot({
 				</Popover>
 			</Box>
 
-			<Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-				<ToggleButtonGroup
-					aria-label="View"
-					exclusive
-					onChange={(_e, next: CalendarView | null) => {
-						if (next) setView(next)
-					}}
-					role="group"
-					size="small"
-					sx={{
-						height: 36,
-						'& .MuiToggleButton-root': {
-							height: 36,
-							px: 1.5,
-							textTransform: 'none',
-						},
-					}}
-					value={view}
+			<Box data-ilamy-slot="actions-group">
+				<Box
+					data-ilamy-slot="view-switcher"
+					sx={{ bgcolor: 'transparent', p: 0 }}
 				>
-					{views.map((item) => (
-						<ToggleButton
-							aria-pressed={view === item}
-							data-testid={`view-btn-${item}`}
-							key={item}
-							value={item}
-						>
-							{t(item)}
-						</ToggleButton>
-					))}
-				</ToggleButtonGroup>
+					<ToggleButtonGroup
+						aria-label="View"
+						exclusive
+						onChange={(_e, next: CalendarView | null) => {
+							if (next) setView(next)
+						}}
+						role="group"
+						size="small"
+						sx={{
+							height: 36,
+							'& .MuiToggleButton-root': {
+								height: 36,
+								px: 1.5,
+								textTransform: 'none',
+							},
+						}}
+						value={view}
+					>
+						{views.map((item) => (
+							<ToggleButton
+								aria-pressed={view === item}
+								data-testid={`view-btn-${item}`}
+								key={item}
+								value={item}
+							>
+								{t(item)}
+							</ToggleButton>
+						))}
+					</ToggleButtonGroup>
+				</Box>
+				<Box data-ilamy-part="view-menu">
+					<Button
+						aria-expanded={menuOpen}
+						aria-haspopup="menu"
+						data-testid="view-menu-btn"
+						endIcon={<ChevronDown size={14} />}
+						onClick={(evt) => setMenuAnchorEl(evt.currentTarget)}
+						size="small"
+						sx={{ height: 36, textTransform: 'none', fontWeight: 500 }}
+						variant="outlined"
+					>
+						{t(view)}
+					</Button>
+					<Popover
+						anchorEl={menuAnchorEl}
+						anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+						onClose={() => setMenuAnchorEl(null)}
+						open={menuOpen}
+						transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+					>
+						<List dense role="menu" sx={{ minWidth: 144, p: 0.5 }}>
+							{views.map((item) => (
+								<ListItemButton
+									data-testid={`view-menu-item-${item}`}
+									key={item}
+									onClick={() => {
+										setView(item)
+										setMenuAnchorEl(null)
+									}}
+									role="menuitemradio"
+									selected={view === item}
+									sx={{ borderRadius: 1 }}
+								>
+									<ListItemText primary={t(item)} />
+								</ListItemButton>
+							))}
+						</List>
+					</Popover>
+				</Box>
 				{!hideNewButton && (
 					<Button
-						aria-label="New"
+						aria-label={t('new')}
 						data-testid="new-event-btn"
 						onClick={() => openEventForm()}
 						size="small"
-						sx={{ height: 36, textTransform: 'none', fontWeight: 600 }}
+						sx={{
+							height: 36,
+							minWidth: 36,
+							px: 1.5,
+							gap: 0.75,
+							textTransform: 'none',
+							fontWeight: 600,
+						}}
 						variant="contained"
 					>
-						+ {t('new')}
+						<Plus size={16} />
+						<span data-ilamy-part="new-btn-label">{t('new')}</span>
 					</Button>
 				)}
 			</Box>

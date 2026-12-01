@@ -242,10 +242,13 @@ the number of its first day, and a week header the number of the week's first
 drawn day, so a week and its month row agree whichever day is current
 (FullCalendar `TimeGridWeekNumber.tsx:44-50`).
 
-`scrollTime` and `scrollToNow` scroll to the exact minute: the hour row (or the
-slot cell holding now) plus the fraction of its height or width already
-elapsed (`use-scroll-to-time.ts`). A time clamped to an edge row lands on that
-row's edge, and a whole-day cell is brought to the edge without a fraction.
+`scrollTime` and imperative `scrollToTime` scroll to the exact minute: the hour
+row plus the fraction of its height or width already elapsed
+(`scroll-to-time-dom.utils.ts`). `scrollToNow` scrolls to the start of the
+current hour in time grids so both the hour label and the current-time indicator
+stay clearly visible beside or below sticky headers. A time clamped to an edge
+row lands on that row's edge, and a whole-day cell is brought to the edge without
+a fraction.
 
 Limits worth knowing: the horizontal resource timelines have no all-day row, so
 `allDaySlot` does not apply to them, and the horizontal resource month (and

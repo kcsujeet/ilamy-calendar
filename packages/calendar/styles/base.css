@@ -152,7 +152,7 @@
 		width: 100%;
 		display: flex;
 		flex-direction: column;
-		align-items: stretch;
+		align-items: center;
 		gap: 0.5rem;
 	}
 
@@ -160,17 +160,24 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
+		justify-content: center;
 		gap: 0.5rem;
 		min-width: 0;
+		max-width: 100%;
 	}
 
 	:where([data-ilamy-slot='actions-group']) {
 		display: flex;
 		flex-wrap: nowrap;
 		align-items: center;
-		justify-content: flex-end;
+		justify-content: center;
 		gap: 0.5rem;
 		min-width: 0;
+		max-width: 100%;
+	}
+
+	:where([data-ilamy-part='new-btn-label'], [data-ilamy-part='export-btn-label']) {
+		display: none;
 	}
 
 	:where([data-ilamy-slot='nav-button'][data-part='title']) {
@@ -216,7 +223,7 @@
 		align-items: center;
 	}
 
-	@container ilamy-header (min-width: 52rem) {
+	@container ilamy-header (min-width: 36rem) {
 		:where([data-ilamy-slot='toolbar']) {
 			flex-direction: row;
 			flex-wrap: nowrap;
@@ -225,17 +232,24 @@
 		}
 		:where([data-ilamy-slot='nav-group']) {
 			flex-wrap: nowrap;
+			justify-content: flex-start;
 		}
+		:where([data-ilamy-slot='actions-group']) {
+			justify-content: flex-end;
+		}
+	}
+
+	@container ilamy-header (min-width: 42rem) {
+		:where([data-ilamy-part='new-btn-label'], [data-ilamy-part='export-btn-label']) {
+			display: inline;
+		}
+	}
+
+	@container ilamy-header (min-width: 50rem) {
 		:where([data-ilamy-slot='view-switcher']) {
 			display: inline-flex;
 		}
 		:where([data-ilamy-part='view-menu']) {
-			display: none;
-		}
-	}
-
-	@container ilamy-header (max-width: 36rem) {
-		:where([data-ilamy-part='new-btn-label']) {
 			display: none;
 		}
 	}
@@ -768,7 +782,7 @@
 	}
 
 	:where([data-ilamy-part='agenda-title']) {
-		flex: 1 1 auto;
+		flex: 0 1 auto;
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -963,13 +977,13 @@
 		grid-auto-rows: 1fr;
 	}
 
-	@container ilamy-grid (min-width: 40rem) {
+	@container ilamy-grid (min-width: 32rem) {
 		:where([data-ilamy-part='year-grid']) {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 
-	@container ilamy-grid (min-width: 64rem) {
+	@container ilamy-grid (min-width: 48rem) {
 		:where([data-ilamy-part='year-grid']) {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}

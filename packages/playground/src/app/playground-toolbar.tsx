@@ -85,6 +85,7 @@ export function PlaygroundToolbar({
 
 				<div className="flex items-center gap-2">
 					<Button
+						aria-haspopup="dialog"
 						onClick={onToggleInspector}
 						size="sm"
 						type="button"

@@ -6,6 +6,7 @@ import {
 	type PluginViewContext,
 	parseDate,
 	toOffsetIso,
+	type YearDayViewModel,
 } from '@ilamy/calendar'
 import { rendererKeys } from '../../../lib/renderer/utils/keys.utils'
 
@@ -18,6 +19,75 @@ const yearKeys = {
 	day: (monthKey: string, dayKeyStr: string) =>
 		`year-day-${monthKey}-${dayKeyStr}`,
 } as const
+
+const toFlag = (condition: boolean) => (condition ? 'true' : undefined)
+
+const buildYearDayMeta = (
+	dayModel: YearDayViewModel,
+	context: PluginViewContext
+) => {
+	const accessibleDate = formatDate(
+		dayModel.date,
+		{ weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' },
+		context.locale
+	)
+	if (dayModel.eventCount === 0) {
+		return { countTitle: '', ariaLabel: accessibleDate, dotCount: 0 }
+	}
+	const countNoun =
+		dayModel.eventCount === 1 ? context.t('event') : context.t('events')
+	const countTitle = `${dayModel.eventCount} ${countNoun}`
+	return {
+		countTitle,
+		ariaLabel: `${accessibleDate}, ${countTitle}`,
+		dotCount: Math.min(dayModel.eventCount, MAX_YEAR_DOTS),
+	}
+}
+
+const YearDayButton = ({
+	monthKey,
+	dayModel,
+	context,
+}: {
+	monthKey: string
+	dayModel: YearDayViewModel
+	context: PluginViewContext
+}) => {
+	const { countTitle, ariaLabel, dotCount } = buildYearDayMeta(
+		dayModel,
+		context
+	)
+	return (
+		<button
+			aria-current={dayModel.isToday ? 'date' : undefined}
+			aria-label={ariaLabel}
+			data-date={dayModel.dayKey}
+			data-has-events={toFlag(dayModel.eventCount > 0)}
+			data-ilamy-part="year-day-btn"
+			data-outside-month={toFlag(!dayModel.isInCurrentMonth)}
+			data-selected={toFlag(dayModel.isSelected)}
+			data-testid={yearKeys.day(monthKey, dayModel.dayKey)}
+			data-today={toFlag(dayModel.isToday)}
+			onClick={() =>
+				context.controller.setView('day', toOffsetIso(dayModel.date))
+			}
+			title={countTitle}
+			type="button"
+		>
+			<span>{dayModel.date.day}</span>
+			{dotCount > 0 && (
+				<div data-ilamy-part="year-day-dots">
+					{[1, 2, 3].slice(0, dotCount).map((dotNum) => (
+						<span
+							data-ilamy-part="year-day-dot"
+							key={rendererKeys.key.yearDot(dayModel.dayKey, dotNum)}
+						/>
+					))}
+				</div>
+			)}
+		</button>
+	)
+}
 
 interface YearViewProps {
 	context: PluginViewContext
@@ -79,71 +149,14 @@ export const YearView = ({ context }: YearViewProps) => {
 										{wh.label}
 									</div>
 								))}
-								{monthModel.days.map((dayModel) => {
-									const accessibleDate = formatDate(
-										dayModel.date,
-										{
-											weekday: 'long',
-											month: 'long',
-											day: 'numeric',
-											year: 'numeric',
-										},
-										context.locale
-									)
-									const countNoun =
-										dayModel.eventCount === 1
-											? context.t('event')
-											: context.t('events')
-									const countTitle =
-										dayModel.eventCount > 0
-											? `${dayModel.eventCount} ${countNoun}`
-											: ''
-									const ariaLabel = countTitle
-										? `${accessibleDate}, ${countTitle}`
-										: accessibleDate
-									const dotCount = Math.min(dayModel.eventCount, MAX_YEAR_DOTS)
-									return (
-										<button
-											aria-current={dayModel.isToday ? 'date' : undefined}
-											aria-label={ariaLabel}
-											data-date={dayModel.dayKey}
-											data-ilamy-part="year-day-btn"
-											data-outside-month={
-												!dayModel.isInCurrentMonth ? 'true' : undefined
-											}
-											data-selected={dayModel.isSelected ? 'true' : undefined}
-											data-testid={yearKeys.day(
-												monthModel.yearMonthKey,
-												dayModel.dayKey
-											)}
-											data-today={dayModel.isToday ? 'true' : undefined}
-											key={dayModel.dayKey}
-											onClick={() =>
-												context.controller.setView(
-													'day',
-													toOffsetIso(dayModel.date)
-												)
-											}
-											title={countTitle}
-											type="button"
-										>
-											<span>{dayModel.date.day}</span>
-											{dotCount > 0 && (
-												<div data-ilamy-part="year-day-dots">
-													{[1, 2, 3].slice(0, dotCount).map((dotNum) => (
-														<span
-															data-ilamy-part="year-day-dot"
-															key={rendererKeys.key.yearDot(
-																dayModel.dayKey,
-																dotNum
-															)}
-														/>
-													))}
-												</div>
-											)}
-										</button>
-									)
-								})}
+								{monthModel.days.map((dayModel) => (
+									<YearDayButton
+										context={context}
+										dayModel={dayModel}
+										key={dayModel.dayKey}
+										monthKey={monthModel.yearMonthKey}
+									/>
+								))}
 							</div>
 						</div>
 					)

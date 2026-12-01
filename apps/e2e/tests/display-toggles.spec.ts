@@ -206,7 +206,7 @@ test.describe('scrollTime minutes', () => {
 		expect(Math.abs(scrolled - rowMiddle)).toBeLessThanOrEqual(TOLERANCE_PX)
 	})
 
-	test('scrollToNow lands halfway into the 2 PM row at 14:30', async ({
+	test('scrollToNow lands at the start of the 2 PM row at 14:30', async ({
 		page,
 	}) => {
 		// The clock is pinned at 09:00 UTC, which is 14:30 in Kolkata.
@@ -217,15 +217,56 @@ test.describe('scrollTime minutes', () => {
 			settings: { scrollToNow: 'true', height: '500px' },
 		})
 
-		const { scrolled, rowStart, rowMiddle } = await measureScroll(
+		const { scrolled, rowStart } = await measureScroll(
 			page,
 			'dom-week-view',
 			'vertical',
 			'14'
 		)
 
-		expect(scrolled).toBeGreaterThan(rowStart + TOLERANCE_PX)
-		expect(Math.abs(scrolled - rowMiddle)).toBeLessThanOrEqual(TOLERANCE_PX)
+		expect(Math.abs(scrolled - rowStart)).toBeLessThanOrEqual(TOLERANCE_PX)
+	})
+
+	test('scrollToNow lands at the start of the 9 AM column in horizontal resource day timeline at 09:30', async ({
+		page,
+	}) => {
+		// Use 09:30 so the target offset fits well before horizontal maxScrollLeft on a 1280px viewport.
+		await gotoScenario(page, {
+			scenario: 'resources',
+			view: 'day',
+			orientation: 'horizontal',
+			now: '2025-03-12T09:30:00.000Z',
+			settings: { scrollToNow: 'true', height: '500px' },
+		})
+
+		const { scrolled, rowStart } = await measureScroll(
+			page,
+			'dom-resource-hourly-grid',
+			'horizontal',
+			'09'
+		)
+
+		expect(Math.abs(scrolled - rowStart)).toBeLessThanOrEqual(TOLERANCE_PX)
+	})
+
+	test('scrollToNow lands at the start of the 2 PM row with slotDuration=15 at 14:40', async ({
+		page,
+	}) => {
+		await gotoScenario(page, {
+			scenario: 'basic',
+			view: 'week',
+			now: '2025-03-12T14:40:00.000Z',
+			settings: { scrollToNow: 'true', slotDuration: 15, height: '500px' },
+		})
+
+		const { scrolled, rowStart } = await measureScroll(
+			page,
+			'dom-week-view',
+			'vertical',
+			'14'
+		)
+
+		expect(Math.abs(scrolled - rowStart)).toBeLessThanOrEqual(TOLERANCE_PX)
 	})
 })
 

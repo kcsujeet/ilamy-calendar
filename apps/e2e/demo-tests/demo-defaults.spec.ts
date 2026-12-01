@@ -65,6 +65,7 @@ const selectView = async (
 	const calendar = scope
 		? scope.getByTestId('ilamy-calendar')
 		: page.getByTestId('ilamy-calendar')
+	await calendar.getByTestId('calendar-header').waitFor({ state: 'visible' })
 	const btn = calendar.getByTestId(`view-btn-${view}`)
 	if (await btn.isVisible()) {
 		await btn.click()
@@ -402,9 +403,6 @@ test.describe('the demo with its default settings, on a Sunday', () => {
 		await page.getByTestId('settings-tab-general').click()
 		await expect(page.getByText('Calendar Mode')).toHaveCount(0)
 
-		// Open Code & Events drawer so we can verify framework-specific code updates
-		await page.getByRole('button', { name: /Code & Events/i }).click()
-
 		const frameworks: Array<{
 			id: 'vue' | 'svelte' | 'solid' | 'angular'
 			importSpec: string
@@ -424,7 +422,6 @@ test.describe('the demo with its default settings, on a Sunday', () => {
 			).toBeVisible()
 			await expect(stage.getByTestId('ilamy-calendar')).toBeVisible()
 			await expect(page.getByTestId('components-mui')).toBeDisabled()
-			await expect(page.locator('pre code')).toContainText(fw.importSpec)
 
 			// Exercise view switching inside the mounted framework calendar
 			await selectView(page, 'week', stage)
@@ -433,6 +430,14 @@ test.describe('the demo with its default settings, on a Sunday', () => {
 			await expect(stage.getByTestId('agenda-view')).toBeVisible()
 			await selectView(page, 'month', stage)
 			await expect(stage.getByTestId('dom-month-view')).toBeVisible()
+
+			// Open Code & Events modal to verify framework-specific code updates
+			await page.getByRole('button', { name: /Code & Events/i }).click()
+			const codeModal = page.getByTestId('code-and-events-dialog')
+			await expect(codeModal).toBeVisible()
+			await expect(codeModal.locator('pre code')).toContainText(fw.importSpec)
+			await page.keyboard.press('Escape')
+			await expect(codeModal).toHaveCount(0)
 		}
 
 		// Verify StyleX theme applies cleanly to a non-React framework too (Angular 22)
@@ -664,10 +669,6 @@ test.describe('the demo with its default settings, on a Sunday', () => {
 	}) => {
 		await openDemo(page)
 
-		// Open Code & Events panel and switch to Callback Log tab so live payloads appear
-		await page.getByRole('button', { name: 'Code & Events' }).click()
-		await page.getByRole('tab', { name: /Callback Log/i }).click()
-
 		// 1. React default demo week view: move Morning Yoga (Sunday 10:00-12:00) down 1h
 		await switchToWeekView(page)
 		const yoga = page.getByTestId(`calendar-event-${YOGA_ID}`)
@@ -679,15 +680,24 @@ test.describe('the demo with its default settings, on a Sunday', () => {
 			{ target: yoga, at: { x: laneX, y: (await centreOf(elevenSlot)).y } },
 			{ target: noonSlot, at: { x: laneX, y: (await centreOf(noonSlot)).y } }
 		)
+
+		// Open Code & Events modal -> Callback Log tab to inspect live payload
+		await page.getByRole('button', { name: /Code & Events/i }).click()
+		const codeModal = page.getByTestId('code-and-events-dialog')
+		await expect(codeModal).toBeVisible()
+		await codeModal.getByRole('tab', { name: /Callback Log/i }).click()
 		await expect(
-			page
+			codeModal
 				.locator('pre')
 				.filter({ hasText: `"id":"${YOGA_ID}"` })
 				.first()
 		).toContainText('"action":"update"')
+		await page.keyboard.press('Escape')
+		await expect(codeModal).toHaveCount(0)
 
 		// 2. Switch to Vue in the same live demo (default settings: 600px scroll, timezone, plugins)
 		await page.getByTestId('framework-vue').click()
+		await expect(page.getByTestId('framework-stage-vue')).toBeVisible()
 		await selectView(page, 'week')
 		const vueYoga = page.getByTestId(`calendar-event-${YOGA_ID}`).first()
 		await vueYoga.scrollIntoViewIfNeeded()
@@ -705,8 +715,13 @@ test.describe('the demo with its default settings, on a Sunday', () => {
 				at: { x: handlePoint.x, y: thirteenBox.y + thirteenBox.height / 2 },
 			}
 		)
+		await page.getByRole('button', { name: /Code & Events/i }).click()
+		await expect(codeModal).toBeVisible()
+		await codeModal.getByRole('tab', { name: /Callback Log/i }).click()
 		await expect(
-			page.locator('pre').filter({ hasText: '"endDelta"' }).first()
+			codeModal.locator('pre').filter({ hasText: '"endDelta"' }).first()
 		).toContainText('"action":"update"')
+		await page.keyboard.press('Escape')
+		await expect(codeModal).toHaveCount(0)
 	})
 })

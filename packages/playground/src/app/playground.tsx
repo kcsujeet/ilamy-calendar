@@ -215,12 +215,18 @@ export function Playground() {
 							onEventUpdate={onEventUpdate}
 							resourceEvents={resourceEvents}
 						/>
-
-						{showInspector && (
-							<CodeAndLogPanel logs={logs} onClearLogs={() => setLogs([])} />
-						)}
 					</div>
 				</div>
+
+				<Dialog onOpenChange={setShowInspector} open={showInspector}>
+					<DialogContent
+						className="sm:max-w-3xl max-h-[85dvh] gap-0 overflow-hidden p-0 flex flex-col"
+						data-testid="code-and-events-dialog"
+					>
+						<DialogTitle className="sr-only">Code &amp; Events</DialogTitle>
+						<CodeAndLogPanel logs={logs} onClearLogs={() => setLogs([])} />
+					</DialogContent>
+				</Dialog>
 			</div>
 		</FormProvider>
 	)

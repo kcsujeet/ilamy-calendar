@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'bun:test'
+import { afterEach, describe, expect, it, setSystemTime } from 'bun:test'
 import { applyInitialScrollIfNeeded } from './scroll-to-time-dom.utils'
+
+afterEach(() => setSystemTime())
 
 const ROW_HEIGHT = 60
 const COL_WIDTH = 64
@@ -195,5 +197,231 @@ describe('scroll-to-time-dom.utils', () => {
 		})
 
 		expect(calls).toEqual([{ top: 23.5 * ROW_HEIGHT, behavior: 'auto' }])
+	})
+
+	const appendTimedCell = (
+		parent: HTMLElement,
+		{
+			startIso,
+			endIso,
+			hour,
+			minute,
+			date,
+			resourceId,
+			allDay = false,
+			offsetPx,
+			sizePx,
+			axis,
+		}: {
+			startIso: string
+			endIso: string
+			hour: number
+			minute?: number
+			date: string
+			resourceId?: string
+			allDay?: boolean
+			offsetPx: number
+			sizePx: number
+			axis: 'vertical' | 'horizontal'
+		}
+	) => {
+		const el = document.createElement('div')
+		el.dataset.start = startIso
+		el.dataset.end = endIso
+		el.dataset.hour = String(hour).padStart(2, '0')
+		if (minute !== undefined) el.dataset.minute = String(minute)
+		el.dataset.date = date
+		if (resourceId !== undefined) el.dataset.resourceId = resourceId
+		el.dataset.allDay = String(allDay)
+		mockRect(
+			el,
+			axis === 'vertical'
+				? { top: offsetPx, height: sizePx }
+				: { left: offsetPx, width: sizePx }
+		)
+		parent.appendChild(el)
+		return el
+	}
+
+	it('scrollToNow lands at the start of the current hour in a vertical 60-minute grid', () => {
+		setSystemTime(new Date('2025-03-12T14:40:00.000Z'))
+		const { viewport, calls } = makeViewport()
+		for (let h = 0; h < 24; h++) {
+			const startIso = `2025-03-12T${String(h).padStart(2, '0')}:00:00.000Z`
+			const nextHour = (h + 1) % 24
+			const endDate = h === 23 ? '2025-03-13' : '2025-03-12'
+			const endIso = `${endDate}T${String(nextHour).padStart(2, '0')}:00:00.000Z`
+			appendTimedCell(viewport, {
+				startIso,
+				endIso,
+				hour: h,
+				minute: 0,
+				date: '2025-03-12',
+				offsetPx: h * ROW_HEIGHT,
+				sizePx: ROW_HEIGHT,
+				axis: 'vertical',
+			})
+		}
+
+		applyInitialScrollIfNeeded({
+			viewport,
+			lastScrolledKeyRef: { current: null },
+			scrollKey: 'week:now-60m',
+			scrollToNow: true,
+			axis: 'vertical',
+			enabled: true,
+		})
+
+		expect(calls).toEqual([{ top: 14 * ROW_HEIGHT, behavior: 'auto' }])
+	})
+
+	it('scrollToNow walks back to the :00 slot of the current hour in a 15-minute grid', () => {
+		setSystemTime(new Date('2025-03-12T14:40:00.000Z'))
+		const { viewport, calls } = makeViewport()
+		const slotHeight = ROW_HEIGHT / 4
+		let index = 0
+		for (let h = 0; h < 24; h++) {
+			for (let m = 0; m < 60; m += 15) {
+				const startIso = `2025-03-12T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00.000Z`
+				const nextTotalMin = h * 60 + m + 15
+				const endHour = Math.floor(nextTotalMin / 60) % 24
+				const endMin = nextTotalMin % 60
+				const endDate = nextTotalMin >= 24 * 60 ? '2025-03-13' : '2025-03-12'
+				const endIso = `${endDate}T${String(endHour).padStart(2, '0')}:${String(endMin).padStart(2, '0')}:00.000Z`
+				appendTimedCell(viewport, {
+					startIso,
+					endIso,
+					hour: h,
+					minute: m,
+					date: '2025-03-12',
+					offsetPx: index * slotHeight,
+					sizePx: slotHeight,
+					axis: 'vertical',
+				})
+				index += 1
+			}
+		}
+
+		applyInitialScrollIfNeeded({
+			viewport,
+			lastScrolledKeyRef: { current: null },
+			scrollKey: 'week:now-15m',
+			scrollToNow: true,
+			axis: 'vertical',
+			enabled: true,
+		})
+
+		expect(calls).toEqual([{ top: 14 * ROW_HEIGHT, behavior: 'auto' }])
+	})
+
+	it('scrollToNow stops at the second occurrence of a fall-back DST duplicate hour', () => {
+		// Second 01:00..01:45 (EST, UTC 06:00..07:00) at 01:35 EST
+		setSystemTime(new Date('2025-11-02T06:35:00.000Z'))
+		const { viewport, calls } = makeViewport()
+		const slotHeight = ROW_HEIGHT / 4
+		const slots = [
+			{ utcHour: 5, min: 0 },
+			{ utcHour: 5, min: 15 },
+			{ utcHour: 5, min: 30 },
+			{ utcHour: 5, min: 45 },
+			{ utcHour: 6, min: 0 },
+			{ utcHour: 6, min: 15 },
+			{ utcHour: 6, min: 30 },
+			{ utcHour: 6, min: 45 },
+		]
+		slots.forEach(({ utcHour, min }, index) => {
+			const startIso = `2025-11-02T0${utcHour}:${String(min).padStart(2, '0')}:00.000Z`
+			const endUtcMin = utcHour * 60 + min + 15
+			const endHour = Math.floor(endUtcMin / 60)
+			const endMin = endUtcMin % 60
+			const endIso = `2025-11-02T0${endHour}:${String(endMin).padStart(2, '0')}:00.000Z`
+			appendTimedCell(viewport, {
+				startIso,
+				endIso,
+				hour: 1,
+				minute: min,
+				date: '2025-11-02',
+				offsetPx: index * slotHeight,
+				sizePx: slotHeight,
+				axis: 'vertical',
+			})
+		})
+
+		applyInitialScrollIfNeeded({
+			viewport,
+			lastScrolledKeyRef: { current: null },
+			scrollKey: 'dst-fallback-15m',
+			scrollToNow: true,
+			axis: 'vertical',
+			enabled: true,
+		})
+
+		// Second 01:00 starts at index 4 (= 1 * ROW_HEIGHT), not index 0
+		expect(calls).toEqual([{ top: ROW_HEIGHT, behavior: 'auto' }])
+	})
+
+	it('scrollToNow lands at the start of the current hour column in a horizontal timeline', () => {
+		setSystemTime(new Date('2025-03-12T14:40:00.000Z'))
+		const { viewport, calls } = makeViewport()
+		for (let h = 0; h < 24; h++) {
+			const startIso = `2025-03-12T${String(h).padStart(2, '0')}:00:00.000Z`
+			const nextHour = (h + 1) % 24
+			const endDate = h === 23 ? '2025-03-13' : '2025-03-12'
+			const endIso = `${endDate}T${String(nextHour).padStart(2, '0')}:00:00.000Z`
+			appendTimedCell(viewport, {
+				startIso,
+				endIso,
+				hour: h,
+				date: '2025-03-12',
+				resourceId: 'r1',
+				offsetPx: h * COL_WIDTH,
+				sizePx: COL_WIDTH,
+				axis: 'horizontal',
+			})
+		}
+
+		applyInitialScrollIfNeeded({
+			viewport,
+			lastScrolledKeyRef: { current: null },
+			scrollKey: 'res-h:now',
+			scrollToNow: true,
+			axis: 'horizontal',
+			enabled: true,
+		})
+
+		expect(calls).toEqual([{ left: 14 * COL_WIDTH, behavior: 'auto' }])
+	})
+
+	it('scrollToNow lands at the start of today in a day-only resource month grid', () => {
+		setSystemTime(new Date('2025-03-12T14:40:00.000Z'))
+		const { viewport, calls } = makeViewport()
+		;['2025-03-10', '2025-03-11', '2025-03-12', '2025-03-13'].forEach(
+			(date, index) => {
+				const dayNum = Number.parseInt(date.slice(8), 10)
+				const endIso = `2025-03-${String(dayNum + 1).padStart(2, '0')}T00:00:00.000Z`
+				appendTimedCell(viewport, {
+					startIso: `${date}T00:00:00.000Z`,
+					endIso,
+					hour: 0,
+					date,
+					resourceId: 'r1',
+					allDay: true,
+					offsetPx: index * COL_WIDTH,
+					sizePx: COL_WIDTH,
+					axis: 'horizontal',
+				})
+			}
+		)
+
+		applyInitialScrollIfNeeded({
+			viewport,
+			lastScrolledKeyRef: { current: null },
+			scrollKey: 'res-month:now',
+			scrollToNow: true,
+			axis: 'horizontal',
+			enabled: true,
+		})
+
+		expect(calls).toEqual([{ left: 2 * COL_WIDTH, behavior: 'auto' }])
 	})
 })

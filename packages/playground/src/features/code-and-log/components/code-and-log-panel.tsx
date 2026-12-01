@@ -1,5 +1,4 @@
 import { Button } from '../../../components/ui/button'
-import { Card, CardContent, CardHeader } from '../../../components/ui/card'
 import { cn } from '../../../lib/utils'
 import { Check, Code2, Copy, Terminal, Trash2 } from 'lucide-react'
 import { useState } from 'react'
@@ -55,14 +54,14 @@ function ActivityLogList({ logs }: { logs: ActivityLogEntry[] }) {
 	if (logs.length === 0) {
 		return (
 			<div className="p-6 text-center text-xs text-muted-foreground">
-				Drag, resize, create, or navigate dates in the calendar above to inspect
-				live v4.0 ISO 8601 callback payloads.
+				Drag, resize, create, or navigate dates in the calendar to inspect live
+				v4.0 ISO 8601 callback payloads.
 			</div>
 		)
 	}
 
 	return (
-		<div className="max-h-72 overflow-y-auto divide-y">
+		<div className="max-h-[65dvh] overflow-y-auto divide-y">
 			{logs.map((entry) => (
 				<div className="px-4 py-2.5 text-xs space-y-1" key={entry.id}>
 					<div className="flex items-center gap-2">
@@ -121,7 +120,7 @@ export function CodeAndLogPanel({ logs, onClearLogs }: CodeAndLogPanelProps) {
 	let tabBody = <ActivityLogList logs={logs} />
 	if (isCodeTab) {
 		tabBody = (
-			<pre className="p-4 text-xs font-mono leading-relaxed overflow-x-auto bg-muted/30 max-h-72">
+			<pre className="p-4 text-xs font-mono leading-relaxed overflow-auto bg-muted/30 max-h-[65dvh]">
 				<code>{snippet}</code>
 			</pre>
 		)
@@ -138,8 +137,8 @@ export function CodeAndLogPanel({ logs, onClearLogs }: CodeAndLogPanelProps) {
 	}
 
 	return (
-		<Card className="mt-4 border bg-card/95 shadow-sm overflow-clip gap-0">
-			<CardHeader className="px-3 py-2 border-b flex flex-row items-center justify-between gap-2">
+		<div className="flex flex-col min-h-0 flex-1 overflow-hidden">
+			<div className="px-4 py-2.5 pr-12 border-b flex flex-wrap items-center justify-between gap-2 shrink-0">
 				<div
 					aria-label="Developer inspector"
 					className="flex items-center gap-1"
@@ -177,9 +176,9 @@ export function CodeAndLogPanel({ logs, onClearLogs }: CodeAndLogPanelProps) {
 				</div>
 
 				{headerAction}
-			</CardHeader>
+			</div>
 
-			<CardContent className="p-0">{tabBody}</CardContent>
-		</Card>
+			<div className="min-h-0 flex-1 overflow-hidden">{tabBody}</div>
+		</div>
 	)
 }

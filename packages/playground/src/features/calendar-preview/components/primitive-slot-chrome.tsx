@@ -1,20 +1,27 @@
 import type {
 	CalendarEvent,
 	CalendarEventInput,
+	CalendarView,
 	EventFormSlotContext,
 	HeaderSlotContext,
 	RecurrenceScope,
 	RecurrenceScopeDialogSlotContext,
+	TranslatorFunction,
 } from '@ilamy/calendar'
+import { ChevronDown, Plus } from 'lucide-react'
 import {
 	createContext,
 	type FormEvent,
 	type ReactNode,
 	useEffect,
+	useRef,
 	useState,
 } from 'react'
 import type { CssMode } from '../../../types/settings-form.types'
-import { resolvePrimitiveHeaderStyles } from '../utils/primitive-slot-styles.utils'
+import {
+	type HeaderSlotStyleTokens,
+	resolvePrimitiveHeaderStyles,
+} from '../utils/primitive-slot-styles.utils'
 
 export const SlotPreviewOptionsContext = createContext<{
 	cssMode: CssMode
@@ -29,6 +36,92 @@ interface PrimitiveHeaderViewProps extends HeaderSlotContext {
 	cssMode: CssMode
 	hideNewButton: boolean
 	renderDatePicker: (triggerClassName: string) => ReactNode
+}
+
+function PrimitiveViewMenu({
+	view,
+	views,
+	setView,
+	t,
+	styles,
+}: {
+	view: CalendarView
+	views: CalendarView[]
+	setView: (nextView: CalendarView) => void
+	t: TranslatorFunction
+	styles: HeaderSlotStyleTokens
+}) {
+	const [open, setOpen] = useState(false)
+	const containerRef = useRef<HTMLDivElement>(null)
+
+	useEffect(() => {
+		if (!open) return
+		const handleKey = (evt: KeyboardEvent) => {
+			if (evt.key === 'Escape') {
+				evt.preventDefault()
+				evt.stopPropagation()
+				setOpen(false)
+			}
+		}
+		const handlePointer = (evt: PointerEvent) => {
+			const target = evt.target as Node | null
+			if (target && !containerRef.current?.contains(target)) {
+				setOpen(false)
+			}
+		}
+		document.addEventListener('keydown', handleKey, true)
+		document.addEventListener('pointerdown', handlePointer, true)
+		return () => {
+			document.removeEventListener('keydown', handleKey, true)
+			document.removeEventListener('pointerdown', handlePointer, true)
+		}
+	}, [open])
+
+	return (
+		<div data-ilamy-part="view-menu" ref={containerRef}>
+			<button
+				aria-expanded={open}
+				aria-haspopup="menu"
+				className={`${styles.todayBtn} inline-flex items-center gap-1.5`}
+				data-testid="view-menu-btn"
+				onClick={() => setOpen((prev) => !prev)}
+				type="button"
+			>
+				<span>{t(view)}</span>
+				<ChevronDown className="size-3.5 opacity-60" />
+			</button>
+			{open && (
+				<div
+					className={styles.menuDropdown}
+					data-ilamy-part="view-menu-dropdown"
+					role="menu"
+				>
+					{views.map((item) => {
+						const active = item === view
+						return (
+							<button
+								aria-checked={active}
+								className={active ? styles.menuItemActive : styles.menuItem}
+								data-ilamy-part="view-menu-item"
+								data-state={active ? 'active' : 'inactive'}
+								data-testid={`view-menu-item-${item}`}
+								key={item}
+								onClick={() => {
+									setView(item)
+									setOpen(false)
+								}}
+								role="menuitemradio"
+								type="button"
+							>
+								<span>{t(item)}</span>
+								{active && <span aria-hidden="true">✓</span>}
+							</button>
+						)
+					})}
+				</div>
+			)}
+		</div>
+	)
 }
 
 /** Shared calendar header slot UI rendered inside Radix UI and Base UI slots. */
@@ -49,8 +142,12 @@ export function PrimitiveHeaderView({
 	const styles = resolvePrimitiveHeaderStyles(cssMode, variant)
 
 	return (
-		<div className={styles.header} data-component-library={variant}>
-			<div className="flex items-center gap-2 min-w-0">
+		<div
+			className={styles.header}
+			data-component-library={variant}
+			data-ilamy-slot="toolbar"
+		>
+			<div data-ilamy-slot="nav-group">
 				<div className={styles.arrowGroup}>
 					<button
 						aria-label="Previous"
@@ -75,8 +172,13 @@ export function PrimitiveHeaderView({
 				{renderDatePicker(styles.titleBtn)}
 			</div>
 
-			<div className="flex items-center gap-2">
-				<div aria-label="View" className={styles.switcherGroup} role="group">
+			<div data-ilamy-slot="actions-group">
+				<div
+					aria-label="View"
+					className={styles.switcherGroup}
+					data-ilamy-slot="view-switcher"
+					role="group"
+				>
 					{views.map((item) => {
 						const active = view === item
 						return (
@@ -93,15 +195,23 @@ export function PrimitiveHeaderView({
 						)
 					})}
 				</div>
+				<PrimitiveViewMenu
+					setView={setView}
+					styles={styles}
+					t={t}
+					view={view}
+					views={views}
+				/>
 				{!hideNewButton && (
 					<button
-						aria-label="New"
+						aria-label={t('new')}
 						className={styles.newBtn}
 						data-testid="new-event-btn"
 						onClick={() => openEventForm()}
 						type="button"
 					>
-						+ {t('new')}
+						<Plus aria-hidden="true" className="size-4" />
+						<span data-ilamy-part="new-btn-label">{t('new')}</span>
 					</button>
 				)}
 			</div>

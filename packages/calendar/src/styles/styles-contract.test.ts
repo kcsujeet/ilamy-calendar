@@ -64,4 +64,53 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 			/\[data-ilamy-part=['"]event-label['"]\]\s*>\s*\[data-ilamy-part=['"]event-time['"]\]\)\s*\{[^}]*margin-inline-end:/
 		)
 	})
+
+	it('keeps agenda titles inline-flexed, year-grid 3-col at 48rem, distinct year dots, and 1.5px event borders', () => {
+		expect(baseCss).toMatch(
+			/\[data-ilamy-part=['"]agenda-title['"]\]\)\s*\{[^}]*flex:\s*0\s+1\s+auto/
+		)
+		expect(baseCss).toContain('@container ilamy-grid (min-width: 48rem)')
+		expect(themeCss).toMatch(
+			/\[data-ilamy-part=['"]year-day-btn['"]\]\[data-outside-month=['"]true['"]\]\)\s*\{[^}]*color:\s*var\(--ilamy-muted-fg\)/
+		)
+		expect(themeCss).toMatch(
+			/\[data-ilamy-part=['"]year-day-btn['"]\]\[data-selected=['"]true['"]\]:not\(\[data-today=['"]true['"]\]\)\)\s*\{[^}]*background-color:\s*var\(--ilamy-muted\)/
+		)
+		expect(themeCss).toMatch(
+			/\[data-ilamy-part=['"]year-day-dot['"]\]:nth-child\(2\)\)\s*\{[^}]*background-color:\s*#3b82f6/
+		)
+		expect(themeCss).toMatch(
+			/\[data-ilamy-part=['"]year-day-dot['"]\]:nth-child\(3\)\)\s*\{[^}]*background-color:\s*#22c55e/
+		)
+		expect(themeCss).toMatch(
+			/\[data-ilamy-part=['"]year-day-btn['"]\]\[data-today=['"]true['"]\]\s*\[data-ilamy-part=['"]year-day-dot['"]\]\)\s*\{[^}]*background-color:\s*var\(--ilamy-primary-fg\)/
+		)
+		expect(themeCss).toMatch(
+			/\[data-ilamy-part=['"]event-bar-content['"]\]\)\s*\{[^}]*border:\s*1\.5px solid var\(--ilamy-surface\)/
+		)
+	})
+
+	it('centers stacked header clusters on narrow widths and scales cleanly across 36rem, 42rem, and 50rem tiers', () => {
+		expect(baseCss).toMatch(
+			/\[data-ilamy-slot=['"]toolbar['"]\]\)\s*\{[^}]*flex-direction:\s*column;[^}]*align-items:\s*center/
+		)
+		expect(baseCss).toMatch(
+			/\[data-ilamy-slot=['"]nav-group['"]\]\)\s*\{[^}]*justify-content:\s*center/
+		)
+		expect(baseCss).toMatch(
+			/\[data-ilamy-slot=['"]actions-group['"]\]\)\s*\{[^}]*justify-content:\s*center/
+		)
+		expect(baseCss).toMatch(
+			/\[data-ilamy-part=['"]new-btn-label['"]\],\s*\[data-ilamy-part=['"]export-btn-label['"]\]\)\s*\{[^}]*display:\s*none/
+		)
+		expect(baseCss).toMatch(
+			/@container ilamy-header \(min-width:\s*36rem\)\s*\{[^}]*\[data-ilamy-slot=['"]toolbar['"]\]\)\s*\{[^}]*flex-direction:\s*row;[^}]*justify-content:\s*space-between/
+		)
+		expect(baseCss).toMatch(
+			/@container ilamy-header \(min-width:\s*42rem\)\s*\{[^}]*\[data-ilamy-part=['"]new-btn-label['"]\],\s*\[data-ilamy-part=['"]export-btn-label['"]\]\)\s*\{[^}]*display:\s*inline/
+		)
+		expect(baseCss).toMatch(
+			/@container ilamy-header \(min-width:\s*50rem\)\s*\{[\s\S]*\[data-ilamy-slot=['"]view-switcher['"]\]\)\s*\{[^}]*display:\s*inline-flex[\s\S]*\[data-ilamy-part=['"]view-menu['"]\]\)\s*\{[^}]*display:\s*none/
+		)
+	})
 })

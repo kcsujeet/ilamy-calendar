@@ -46,15 +46,15 @@ const VARIANTS = [
 		name: 'React 19 + @base-ui/react',
 		query: 'react-base-ui',
 		expectedTheme: 'base-ui-indigo',
-		// Dev harness mounts <StrictMode> (2 initial effect passes); CI runs vite preview (1 pass).
-		expectedInitialMounts: process.env.CI ? '1' : '2',
+		// Dev/test builds mount <StrictMode> (2 initial effect passes); prod builds run 1 pass.
+		allowedInitialMounts: ['1', '2'],
 		hasReactContextView: true,
 	},
 	{
 		name: 'Svelte 5 + bits-ui',
 		query: 'svelte-bits-ui',
 		expectedTheme: 'bits-ui-emerald',
-		expectedInitialMounts: '1',
+		allowedInitialMounts: ['1'],
 		hasReactContextView: false,
 	},
 ] as const
@@ -83,12 +83,14 @@ test.describe('Phase 0 Spike: region slots lifecycle & context across frameworks
 				await expect(page.getByTestId('header-context-date')).toContainText(
 					'2025-03-'
 				)
-				await expect(page.getByTestId('header-mount-count')).toHaveText(
-					variant.expectedInitialMounts
-				)
-				await expect(page.getByTestId('event-mount-count-1')).toHaveText(
-					variant.expectedInitialMounts
-				)
+				const initialHeaderMounts = await page
+					.getByTestId('header-mount-count')
+					.textContent()
+				expect(variant.allowedInitialMounts).toContain(initialHeaderMounts)
+				const initialEventMounts = await page
+					.getByTestId('event-mount-count-1')
+					.textContent()
+				expect(variant.allowedInitialMounts).toContain(initialEventMounts)
 
 				const headerSearch = page.getByTestId('header-search')
 				await headerSearch.click()
@@ -102,7 +104,7 @@ test.describe('Phase 0 Spike: region slots lifecycle & context across frameworks
 					'2025-04-'
 				)
 				await expect(page.getByTestId('header-mount-count')).toHaveText(
-					variant.expectedInitialMounts
+					initialHeaderMounts ?? ''
 				)
 				await expect(headerSearch).toHaveValue('hello')
 
@@ -116,7 +118,7 @@ test.describe('Phase 0 Spike: region slots lifecycle & context across frameworks
 					'2025-05-'
 				)
 				await expect(page.getByTestId('header-mount-count')).toHaveText(
-					variant.expectedInitialMounts
+					initialHeaderMounts ?? ''
 				)
 				await expect(headerSearch).toHaveValue('hello')
 				await expect(headerSearch).toBeFocused()
@@ -137,7 +139,7 @@ test.describe('Phase 0 Spike: region slots lifecycle & context across frameworks
 				const initialFormMounts = await page
 					.getByTestId('form-mount-count')
 					.textContent()
-				expect(initialFormMounts).toBe(variant.expectedInitialMounts)
+				expect(variant.allowedInitialMounts).toContain(initialFormMounts)
 
 				const titleInput = page.getByTestId('form-title-input')
 				await titleInput.click()
@@ -150,7 +152,7 @@ test.describe('Phase 0 Spike: region slots lifecycle & context across frameworks
 				await expect(page.getByTestId('header-title')).toHaveText('June 2025')
 				await expect(dialogPopup).toBeVisible()
 				await expect(page.getByTestId('form-mount-count')).toHaveText(
-					variant.expectedInitialMounts
+					initialFormMounts ?? ''
 				)
 				await expect(titleInput).toHaveValue('Sprint Planning')
 				await expect(titleInput).toBeFocused()

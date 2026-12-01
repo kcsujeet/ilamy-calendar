@@ -38,14 +38,14 @@ export const createDemoPlugins = ({
 	if (enableRecurrencePlugin) {
 		plugins.push(recurrencePlugin())
 	}
-	if (enableAgendaPlugin) {
-		plugins.push(agendaPlugin({ window: agendaWindow }))
-	}
 	if (enableDragToCreatePlugin) {
 		plugins.push(dragToCreatePlugin())
 	}
 	if (enableYearPlugin) {
 		plugins.push(yearPlugin())
+	}
+	if (enableAgendaPlugin) {
+		plugins.push(agendaPlugin({ window: agendaWindow }))
 	}
 	if (enableIcalPlugin) {
 		plugins.push(icalPlugin({ showToolbarButton: showExportButton }))

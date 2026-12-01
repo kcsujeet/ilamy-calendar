@@ -857,7 +857,7 @@ test.describe('persona 3: kiosk (nowIndicator=false, scrollTime=13:45)', () => {
 		expect(afterPrev.scrolled).toBe(initial.scrolled)
 	})
 
-	test('scrollToNow with nowIndicator=false still scrolls to now, to the exact minute', async ({
+	test('scrollToNow with nowIndicator=false still scrolls to the start of the current hour', async ({
 		page,
 	}) => {
 		await gotoScenario(page, {
@@ -867,16 +867,14 @@ test.describe('persona 3: kiosk (nowIndicator=false, scrollTime=13:45)', () => {
 			settings: { nowIndicator: 'false', scrollToNow: 'true', height: '500px' },
 		})
 		await expect(page.getByTestId('current-time-indicator')).toHaveCount(0)
-		const { scrolled, rowStart, extent } = await measure(
+		const { scrolled, rowStart } = await measure(
 			page,
 			'vertical-grid-scroll',
 			'vertical',
 			'09'
 		)
 		expect(scrolled).toBeGreaterThan(0)
-		expect(Math.abs(scrolled - (rowStart + 0.5 * extent))).toBeLessThanOrEqual(
-			1
-		)
+		expect(Math.abs(scrolled - rowStart)).toBeLessThanOrEqual(1)
 	})
 
 	test('scrollToNow wins over scrollTime (documented) with the indicator off', async ({
@@ -888,15 +886,13 @@ test.describe('persona 3: kiosk (nowIndicator=false, scrollTime=13:45)', () => {
 			now: '2025-03-12T09:30:00.000Z',
 			settings: { ...KIOSK, scrollToNow: 'true' },
 		})
-		const { scrolled, rowStart, extent } = await measure(
+		const { scrolled, rowStart } = await measure(
 			page,
 			'vertical-grid-scroll',
 			'vertical',
 			'09'
 		)
-		expect(Math.abs(scrolled - (rowStart + 0.5 * extent))).toBeLessThanOrEqual(
-			1
-		)
+		expect(Math.abs(scrolled - rowStart)).toBeLessThanOrEqual(1)
 	})
 
 	test('month: nowIndicator=false changes nothing and nothing crashes', async ({

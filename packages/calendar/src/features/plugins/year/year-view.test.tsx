@@ -130,9 +130,15 @@ describe('yearPlugin', () => {
 			'4 Events'
 		)
 		const jan15 = screen.getByTestId('year-day-2025-01-2025-01-15')
+		expect(jan15.getAttribute('data-has-events')).toBe('true')
 		expect(
 			jan15.querySelectorAll('[data-ilamy-part="year-day-dot"]')
 		).toHaveLength(3)
+		expect(
+			screen
+				.getByTestId('year-day-2025-01-2025-01-16')
+				.getAttribute('data-has-events')
+		).toBeNull()
 	})
 
 	it('navigates controller to day and month views on cell and month title clicks', () => {

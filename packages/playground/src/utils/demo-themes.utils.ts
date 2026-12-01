@@ -393,12 +393,12 @@ const TAILWIND_SLOT_PROPS: CalendarSlotProps = {
 			"[&_[data-ilamy-part='res-h-hour-cell']]:bg-background [&_[data-ilamy-part='res-h-hour-cell']]:text-muted-foreground [&_[data-ilamy-part='res-h-hour-cell']]:py-2 [&_[data-ilamy-part='res-h-hour-cell']]:text-xs [&_[data-ilamy-part='res-h-hour-cell']:not(:last-child):not([data-last-col='true'])]:border-r [&_[data-ilamy-part='res-h-hour-cell']:not(:last-child):not([data-last-col='true'])]:border-border",
 			"[&_[data-ilamy-part='view-menu-dropdown']]:bg-background [&_[data-ilamy-part='view-menu-dropdown']]:text-foreground [&_[data-ilamy-part='view-menu-dropdown']]:border [&_[data-ilamy-part='view-menu-dropdown']]:border-border [&_[data-ilamy-part='view-menu-dropdown']]:rounded-md [&_[data-ilamy-part='view-menu-dropdown']]:p-1 [&_[data-ilamy-part='view-menu-dropdown']]:shadow-lg",
 			"[&_[data-ilamy-part='view-menu-item']]:px-2.5 [&_[data-ilamy-part='view-menu-item']]:py-1.5 [&_[data-ilamy-part='view-menu-item']]:rounded-sm [&_[data-ilamy-part='view-menu-item']]:text-sm [&_[data-ilamy-part='view-menu-item']]:font-medium hover:[&_[data-ilamy-part='view-menu-item']]:bg-muted",
-			"[&_[data-ilamy-part='year-card']]:bg-card [&_[data-ilamy-part='year-card']]:border [&_[data-ilamy-part='year-card']]:border-border [&_[data-ilamy-part='year-card']]:rounded-lg [&_[data-ilamy-part='year-card']]:p-3",
+			"[&_[data-ilamy-part='year-card']]:bg-card [&_[data-ilamy-part='year-card']]:border [&_[data-ilamy-part='year-card']]:border-border [&_[data-ilamy-part='year-card']]:rounded-lg [&_[data-ilamy-part='year-card']]:p-3 [&_[data-ilamy-part='year-card']]:transition-all hover:[&_[data-ilamy-part='year-card']]:border-primary hover:[&_[data-ilamy-part='year-card']]:shadow-md",
 			"[&_[data-ilamy-part='year-month-btn']]:text-base [&_[data-ilamy-part='year-month-btn']]:font-semibold",
 			"[&_[data-ilamy-part='year-count-badge']]:rounded-full [&_[data-ilamy-part='year-count-badge']]:bg-primary [&_[data-ilamy-part='year-count-badge']]:px-2 [&_[data-ilamy-part='year-count-badge']]:py-0.5 [&_[data-ilamy-part='year-count-badge']]:text-xs [&_[data-ilamy-part='year-count-badge']]:text-primary-foreground",
 			"[&_[data-ilamy-part='year-weekday']]:text-[10px] [&_[data-ilamy-part='year-weekday']]:text-muted-foreground [&_[data-ilamy-part='year-weekday']]:text-center",
-			"[&_[data-ilamy-part='year-day-btn']]:rounded [&_[data-ilamy-part='year-day-btn']]:text-[11px] hover:[&_[data-ilamy-part='year-day-btn']]:bg-muted [&_[data-ilamy-part='year-day-btn'][data-outside-month='true']]:text-muted-foreground [&_[data-ilamy-part='year-day-btn'][data-today='true']]:rounded-full [&_[data-ilamy-part='year-day-btn'][data-today='true']]:bg-primary [&_[data-ilamy-part='year-day-btn'][data-today='true']]:text-primary-foreground",
-			"[&_[data-ilamy-part='year-day-dot']]:rounded-full [&_[data-ilamy-part='year-day-dot']]:bg-primary",
+			"[&_[data-ilamy-part='year-day-btn']]:rounded [&_[data-ilamy-part='year-day-btn']]:text-[11px] hover:[&_[data-ilamy-part='year-day-btn']]:bg-muted [&_[data-ilamy-part='year-day-btn'][data-outside-month='true']]:text-muted-foreground [&_[data-ilamy-part='year-day-btn'][data-selected='true']:not([data-today='true'])]:rounded-full [&_[data-ilamy-part='year-day-btn'][data-selected='true']:not([data-today='true'])]:bg-muted [&_[data-ilamy-part='year-day-btn'][data-selected='true']:not([data-today='true'])]:font-bold [&_[data-ilamy-part='year-day-btn'][data-has-events='true']:not([data-today='true']):not([data-selected='true'])]:font-medium [&_[data-ilamy-part='year-day-btn'][data-today='true']]:rounded-full [&_[data-ilamy-part='year-day-btn'][data-today='true']]:bg-primary [&_[data-ilamy-part='year-day-btn'][data-today='true']]:text-primary-foreground",
+			"[&_[data-ilamy-part='year-day-dot']]:rounded-full [&_[data-ilamy-part='year-day-dot']]:bg-primary [&_[data-ilamy-part='year-day-dot']:nth-child(2)]:bg-blue-500 [&_[data-ilamy-part='year-day-dot']:nth-child(3)]:bg-green-500 [&_[data-ilamy-part='year-day-btn'][data-today='true']_[data-ilamy-part='year-day-dot']]:bg-primary-foreground",
 			"[&_[data-ilamy-part='agenda-day']]:border-b [&_[data-ilamy-part='agenda-day']]:border-border [&_[data-ilamy-part='agenda-day']]:px-2 [&_[data-ilamy-part='agenda-day']]:py-3",
 			"[&_[data-ilamy-part='agenda-row']]:rounded-sm [&_[data-ilamy-part='agenda-row']]:px-2 [&_[data-ilamy-part='agenda-row']]:py-1 [&_[data-ilamy-part='agenda-row']]:text-sm hover:[&_[data-ilamy-part='agenda-row']]:bg-muted",
 			"[&_[data-ilamy-part='agenda-time']]:text-xs [&_[data-ilamy-part='agenda-time']]:text-muted-foreground",
@@ -442,15 +442,15 @@ const TAILWIND_SLOT_PROPS: CalendarSlotProps = {
 	},
 	navButton: {
 		className:
-			'bg-background text-foreground border border-border rounded-md px-3 text-sm leading-5 font-medium hover:bg-muted data-[variant=primary]:bg-primary data-[variant=primary]:text-primary-foreground data-[variant=primary]:border-transparent',
+			'bg-background text-foreground border border-border rounded-md px-2.5 text-sm leading-5 font-medium hover:bg-muted data-[variant=primary]:bg-primary data-[variant=primary]:text-primary-foreground data-[variant=primary]:border-transparent',
 	},
 	viewButton: {
 		className:
-			'bg-transparent text-muted-foreground border-0 rounded-sm px-3 text-sm leading-5 font-medium',
+			'bg-transparent text-muted-foreground border-0 rounded-sm px-2.5 text-sm leading-5 font-medium',
 	},
 	viewButtonActive: {
 		className:
-			'bg-background text-foreground border-0 rounded-sm px-3 text-sm leading-5 font-medium shadow-xs',
+			'bg-background text-foreground border-0 rounded-sm px-2.5 text-sm leading-5 font-medium shadow-xs',
 	},
 	grid: {
 		className: [
@@ -495,7 +495,7 @@ const TAILWIND_SLOT_PROPS: CalendarSlotProps = {
 	},
 	eventBar: {
 		className:
-			"rounded-sm text-xs font-medium [&:not([data-custom-color='true'])]:bg-primary [&:not([data-custom-color='true'])]:text-primary-foreground [&[data-truncated-start='true']]:rounded-l-none [&[data-truncated-end='true']]:rounded-r-none [&>[data-ilamy-part='event-bar-content']]:px-1.5 [&>[data-ilamy-part='event-bar-content']]:py-1 [&[data-compact='true']>[data-ilamy-part='event-bar-content']]:py-0 [&>[data-ilamy-part='event-bar-content']]:border [&>[data-ilamy-part='event-bar-content']]:border-card [&>[data-ilamy-part='event-bar-content']]:rounded-inherit",
+			"rounded-sm text-xs font-medium shadow-sm [&:not([data-custom-color='true'])]:bg-primary [&:not([data-custom-color='true'])]:text-primary-foreground [&[data-truncated-start='true']]:rounded-l-none [&[data-truncated-end='true']]:rounded-r-none [&>[data-ilamy-part='event-bar-content']]:px-1.5 [&>[data-ilamy-part='event-bar-content']]:py-1 [&[data-compact='true']>[data-ilamy-part='event-bar-content']]:py-0 [&>[data-ilamy-part='event-bar-content']]:border-[1.5px] [&>[data-ilamy-part='event-bar-content']]:border-card [&>[data-ilamy-part='event-bar-content']]:rounded-inherit",
 	},
 	nowIndicator: {
 		className:

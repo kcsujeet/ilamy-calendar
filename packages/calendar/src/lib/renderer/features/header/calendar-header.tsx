@@ -44,13 +44,17 @@ const VIEW_LABELS: Record<string, string> = {
 
 const resolveAvailableViews = (
 	options: DomCalendarOptions,
-	pluginRuntime: PluginRuntime
+	pluginRuntime: PluginRuntime,
+	hasResourceAxis: boolean
 ): CalendarView[] => {
 	if (options.views && options.views.length > 0) {
 		return options.views
 	}
 	const views: CalendarView[] = ['day', 'week', 'month']
 	for (const pluginView of pluginRuntime.getViews()) {
+		if (hasResourceAxis && !pluginView.supportsResources) {
+			continue
+		}
 		if (!views.includes(pluginView.name)) {
 			views.push(pluginView.name)
 		}
@@ -111,7 +115,11 @@ export const CalendarHeader = ({
 }: CalendarHeaderProps) => {
 	const state = controller.getState()
 	const { ownerState, t } = actions
-	const views = resolveAvailableViews(options, actions.pluginRuntime)
+	const views = resolveAvailableViews(
+		options,
+		actions.pluginRuntime,
+		ownerState.hasResourceAxis
+	)
 	const activePluginView = actions.pluginRuntime.getView(state.view)
 
 	const title =

@@ -129,7 +129,26 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 		page,
 	}) => {
 		await openDemo(page)
-		await page.getByRole('button', { name: /Code & Events/i }).click()
+		const assertCodeSnippetInModal = async (
+			expectedText: string,
+			closeViaButton = false
+		) => {
+			await page.getByRole('button', { name: /Code & Events/i }).click()
+			const modal = page.getByTestId('code-and-events-dialog')
+			await expect(modal).toBeVisible()
+			await expect(modal).toHaveAttribute('role', 'dialog')
+			await expect(
+				page.locator('#calendar-stage [data-testid="code-and-events-dialog"]')
+			).toHaveCount(0)
+			await expect(modal.locator('pre code')).toContainText(expectedText)
+			if (closeViaButton) {
+				await modal.getByRole('button', { name: 'Close' }).click()
+			} else {
+				await page.keyboard.press('Escape')
+			}
+			await expect(modal).toHaveCount(0)
+		}
+
 		const weekBtn = page.getByTestId('view-btn-week')
 		if (await weekBtn.isVisible()) {
 			await weekBtn.click()
@@ -166,7 +185,7 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 		await expect(page.getByTestId('playground-status-strip')).toContainText(
 			'Radix UI (shadcn/ui)'
 		)
-		await expect(page.locator('pre code')).toContainText('RadixHeader')
+		await assertCodeSnippetInModal('RadixHeader', true)
 
 		// Date selector opens @radix-ui/react-popover and navigates week
 		const initialTitle = await page.getByTestId('calendar-title').innerText()
@@ -211,9 +230,7 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 		await expect(page.getByTestId('playground-status-strip')).toContainText(
 			'Base UI (shadcn/ui)'
 		)
-		await expect(page.locator('pre code')).toContainText(
-			'@base-ui/react/dialog'
-		)
+		await assertCodeSnippetInModal('@base-ui/react/dialog')
 
 		await page.getByTestId('calendar-title').click()
 		const baseUiPopover = page.getByTestId('base-ui-date-picker-popover')
@@ -254,7 +271,7 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 			)
 		).toBeVisible()
 		await assertFullWidthHeader()
-		await expect(page.locator('pre code')).toContainText('MuiHeader')
+		await assertCodeSnippetInModal('MuiHeader')
 
 		await page.getByTestId('calendar-title').click()
 		const muiPopover = page.getByTestId('mui-date-picker-popover')
@@ -479,5 +496,337 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 		await expect
 			.poll(() => viewport.evaluate((el) => el.scrollTop))
 			.not.toBe(initialTop)
+	})
+
+	test('prod v3 parity: ViewSwitcher order & resource filtering, Year 3-col & dot contrast, Agenda inline badge, and event card separation', async ({
+		page,
+	}) => {
+		await openDemo(page)
+
+		// 1. Month event bar 1.5px card border + subtle shadow
+		const firstBarContent = page
+			.locator('[data-ilamy-part="event-bar-content"]')
+			.first()
+		await expect(firstBarContent).toBeVisible()
+		const barMetrics = await page.evaluate(() => {
+			const bar = document.querySelector('[data-ilamy-slot="event-bar"]')
+			const content = bar?.querySelector(
+				'[data-ilamy-part="event-bar-content"]'
+			)
+			return {
+				borderTopWidth: content ? getComputedStyle(content).borderTopWidth : '',
+				borderTopStyle: content ? getComputedStyle(content).borderTopStyle : '',
+				boxShadow: bar ? getComputedStyle(bar).boxShadow : '',
+			}
+		})
+		expect(barMetrics.borderTopStyle).toBe('solid')
+		expect(Number.parseFloat(barMetrics.borderTopWidth)).toBeGreaterThanOrEqual(
+			1
+		)
+		expect(barMetrics.boxShadow).not.toBe('none')
+
+		// 2. ViewSwitcher order in Normal mode: Day | Week | Month | Year | Agenda
+		const readSwitcherLabels = () =>
+			page
+				.locator('[data-ilamy-slot="view-switcher"] button')
+				.evaluateAll((btns) => btns.map((b) => b.textContent?.trim()))
+
+		expect(await readSwitcherLabels()).toEqual([
+			'Day',
+			'Week',
+			'Month',
+			'Year',
+			'Agenda',
+		])
+
+		// 3. Year view: 3 columns on desktop & today's dots contrast with today button background
+		await page.getByTestId('view-btn-year').click()
+		const yearGrid = page.getByTestId('year-grid')
+		await expect(yearGrid).toBeVisible()
+
+		const yearStats = await page.evaluate(() => {
+			const grid = document.querySelector('[data-testid="year-grid"]')
+			if (!grid) {
+				return { cols: 0, todayBg: null, todayDots: [], multiDots: [] }
+			}
+			const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length
+			const todayBtn = grid.querySelector('[data-today="true"]')
+			const todayBg = todayBtn
+				? getComputedStyle(todayBtn).backgroundColor
+				: null
+			const todayDots = todayBtn
+				? [
+						...todayBtn.querySelectorAll('[data-ilamy-part="year-day-dot"]'),
+					].map((d) => getComputedStyle(d).backgroundColor)
+				: []
+			const multiDotBtn = [
+				...grid.querySelectorAll('[data-ilamy-part="year-day-btn"]'),
+			].find(
+				(b) =>
+					b !== todayBtn &&
+					b.querySelectorAll('[data-ilamy-part="year-day-dot"]').length >= 2
+			)
+			const multiDots = multiDotBtn
+				? [
+						...multiDotBtn.querySelectorAll('[data-ilamy-part="year-day-dot"]'),
+					].map((d) => getComputedStyle(d).backgroundColor)
+				: []
+			return { cols, todayBg, todayDots, multiDots }
+		})
+		expect(yearStats.cols).toBe(3)
+		for (const dotBg of yearStats.todayDots) {
+			expect(dotBg).not.toBe(yearStats.todayBg)
+		}
+		if (yearStats.multiDots.length >= 2) {
+			expect(yearStats.multiDots[1]).not.toBe(yearStats.multiDots[0])
+		}
+
+		// 4. Agenda view: inline (Day X/Y) badge sits right beside the title text
+		await page.getByTestId('view-btn-agenda').click()
+		const agendaBadge = page.locator('[data-ilamy-part="agenda-badge"]').first()
+		await expect(agendaBadge).toBeVisible()
+		const badgeGap = await page.evaluate(() => {
+			const badge = document.querySelector('[data-ilamy-part="agenda-badge"]')
+			const row = badge?.closest('[data-ilamy-part="agenda-row"]')
+			const title = row?.querySelector('[data-ilamy-part="agenda-title"]')
+			if (!badge || !title) return -1
+			return Math.round(
+				badge.getBoundingClientRect().left - title.getBoundingClientRect().right
+			)
+		})
+		expect(badgeGap).toBeGreaterThanOrEqual(0)
+		expect(badgeGap).toBeLessThanOrEqual(24)
+
+		// 5. Resource mode: ViewSwitcher hides Year and Agenda
+		await page.getByRole('button', { name: 'Resources', exact: true }).click()
+		await expect
+			.poll(() => readSwitcherLabels())
+			.toEqual(['Day', 'Week', 'Month'])
+	})
+
+	test('header aligns cleanly across Multi-Zone, mobile, tablet, desktop, and custom component library slots', async ({
+		page,
+	}) => {
+		await openDemo(page)
+
+		const readBuiltinHeaderGeometry = () =>
+			page.getByTestId('calendar-header').evaluateAll((headers) =>
+				headers.map((header) => {
+					const toolbar = header.firstElementChild as HTMLElement
+					const [nav, actions] = [...toolbar.children] as HTMLElement[]
+					const headerBox = header.getBoundingClientRect()
+					const headerCenter = (headerBox.left + headerBox.right) / 2
+					const clusterBounds = (el: HTMLElement) => {
+						const boxes = [...el.children]
+							.filter((c) => (c as HTMLElement).offsetParent !== null)
+							.map((c) => c.getBoundingClientRect())
+						return {
+							left: Math.min(...boxes.map((b) => b.left)),
+							right: Math.max(...boxes.map((b) => b.right)),
+						}
+					}
+					const navBox = clusterBounds(nav)
+					const actBox = clusterBounds(actions)
+					const exportLabel = header.querySelector(
+						'[data-ilamy-part="export-btn-label"]'
+					) as HTMLElement | null
+					const newLabel = header.querySelector(
+						'[data-ilamy-part="new-btn-label"]'
+					) as HTMLElement | null
+					return {
+						width: Math.round(headerBox.width),
+						isRow: getComputedStyle(toolbar).flexDirection === 'row',
+						clippedBy: Math.max(
+							0,
+							Math.round(headerBox.left - Math.min(navBox.left, actBox.left)),
+							Math.round(Math.max(navBox.right, actBox.right) - headerBox.right)
+						),
+						overlapBy:
+							getComputedStyle(toolbar).flexDirection === 'row'
+								? Math.max(0, Math.round(navBox.right - actBox.left))
+								: 0,
+						navCenterOffset: Math.round(
+							Math.abs((navBox.left + navBox.right) / 2 - headerCenter)
+						),
+						actionsCenterOffset: Math.round(
+							Math.abs((actBox.left + actBox.right) / 2 - headerCenter)
+						),
+						exportLabelVisible: Boolean(
+							exportLabel && getComputedStyle(exportLabel).display !== 'none'
+						),
+						newLabelVisible: Boolean(
+							newLabel && getComputedStyle(newLabel).display !== 'none'
+						),
+					}
+				})
+			)
+
+		// 1. Standard mode across mobile (375 -> 317px), compact row (700 -> 610px), labeled row (780 -> 690px), desktop (1280 -> 826px)
+		for (const viewport of [
+			{ width: 375, height: 812, expectRow: false, expectLabels: false },
+			{ width: 700, height: 800, expectRow: true, expectLabels: false },
+			{ width: 780, height: 800, expectRow: true, expectLabels: true },
+			{ width: 1280, height: 900, expectRow: true, expectLabels: true },
+		]) {
+			await page.setViewportSize({
+				width: viewport.width,
+				height: viewport.height,
+			})
+			const [h] = await readBuiltinHeaderGeometry()
+			expect(h.clippedBy, `${viewport.width}px clippedBy`).toBe(0)
+			expect(h.overlapBy, `${viewport.width}px overlapBy`).toBe(0)
+			expect(h.isRow, `${viewport.width}px isRow`).toBe(viewport.expectRow)
+			expect(
+				h.exportLabelVisible,
+				`${viewport.width}px exportLabelVisible`
+			).toBe(viewport.expectLabels)
+			expect(h.newLabelVisible, `${viewport.width}px newLabelVisible`).toBe(
+				viewport.expectLabels
+			)
+			if (!h.isRow) {
+				expect(h.navCenterOffset).toBeLessThanOrEqual(4)
+				expect(h.actionsCenterOffset).toBeLessThanOrEqual(4)
+			}
+		}
+
+		// 2. Multi-Zone preset at 1280x900 (~485px panes): stacked centered rows & icon-only Export/New
+		await page.setViewportSize({ width: 1280, height: 900 })
+		await page.getByRole('button', { name: 'Multi-Zone', exact: true }).click()
+		await expect(page.getByTestId('calendar-header')).toHaveCount(2)
+		const mzHeaders = await readBuiltinHeaderGeometry()
+		for (const h of mzHeaders) {
+			expect(h.clippedBy).toBe(0)
+			expect(h.isRow).toBe(false)
+			expect(h.navCenterOffset).toBeLessThanOrEqual(4)
+			expect(h.actionsCenterOffset).toBeLessThanOrEqual(4)
+			expect(h.exportLabelVisible).toBe(false)
+			expect(h.newLabelVisible).toBe(false)
+		}
+
+		// 3. Radix UI, Base UI, and MUI custom headers match Built-in responsive layout across Multi-Zone, mobile, and desktop
+		const assertHeaderParity = async (selector: string, expectRow: boolean) => {
+			const stats = await page
+				.locator(`[data-testid="calendar-header"] ${selector}`)
+				.evaluateAll((els) =>
+					els.map((el) => {
+						const header = el.closest('[data-testid="calendar-header"]')
+						const hRect = header?.getBoundingClientRect()
+						const [nav, actions] = [...el.children] as HTMLElement[]
+						const visibleBoxes = (cluster: HTMLElement) =>
+							[...cluster.children]
+								.filter((c) => (c as HTMLElement).offsetParent !== null)
+								.map((c) => c.getBoundingClientRect())
+						const navBoxes = visibleBoxes(nav)
+						const actBoxes = visibleBoxes(actions)
+						const navL = Math.min(...navBoxes.map((b) => b.left))
+						const navR = Math.max(...navBoxes.map((b) => b.right))
+						const actL = Math.min(...actBoxes.map((b) => b.left))
+						const actR = Math.max(...actBoxes.map((b) => b.right))
+						const hCenter = hRect ? (hRect.left + hRect.right) / 2 : 0
+						const switcher = el.querySelector(
+							'[data-ilamy-slot="view-switcher"]'
+						) as HTMLElement | null
+						const viewMenuBtn = el.querySelector(
+							'[data-testid="view-menu-btn"]'
+						) as HTMLElement | null
+						const newLabel = el.querySelector(
+							'[data-ilamy-part="new-btn-label"]'
+						) as HTMLElement | null
+						return {
+							isRow: getComputedStyle(el).flexDirection === 'row',
+							clippedBy: hRect
+								? Math.max(
+										0,
+										Math.round(hRect.left - Math.min(navL, actL)),
+										Math.round(Math.max(navR, actR) - hRect.right)
+									)
+								: 999,
+							overlapBy:
+								getComputedStyle(el).flexDirection === 'row'
+									? Math.max(0, Math.round(navR - actL))
+									: 0,
+							navCenterOffset: Math.round(
+								Math.abs((navL + navR) / 2 - hCenter)
+							),
+							actionsCenterOffset: Math.round(
+								Math.abs((actL + actR) / 2 - hCenter)
+							),
+							switcherVisible: Boolean(
+								switcher && getComputedStyle(switcher).display !== 'none'
+							),
+							viewMenuVisible: Boolean(
+								viewMenuBtn && viewMenuBtn.offsetParent !== null
+							),
+							newLabelVisible: Boolean(
+								newLabel && getComputedStyle(newLabel).display !== 'none'
+							),
+						}
+					})
+				)
+			expect(stats.length).toBeGreaterThan(0)
+			for (const s of stats) {
+				expect(s.clippedBy).toBe(0)
+				expect(s.overlapBy).toBe(0)
+				expect(s.isRow).toBe(expectRow)
+				expect(s.switcherVisible).toBe(expectRow)
+				expect(s.viewMenuVisible).toBe(!expectRow)
+				expect(s.newLabelVisible).toBe(expectRow)
+				if (!expectRow) {
+					expect(s.navCenterOffset).toBeLessThanOrEqual(4)
+					expect(s.actionsCenterOffset).toBeLessThanOrEqual(4)
+				}
+			}
+		}
+
+		for (const [btnTestId, selector] of [
+			['components-radix', '[data-component-library="radix"]'],
+			['components-base-ui', '[data-component-library="base-ui"]'],
+			['components-mui', '[data-component-library="mui"]'],
+		] as const) {
+			await page.setViewportSize({ width: 1280, height: 900 })
+			await page.getByTestId(btnTestId).click()
+			await expect(page.locator(selector).first()).toBeVisible()
+			// In Multi-Zone at 1280x900 (~485px panes), custom headers stack centered & icon-only
+			await assertHeaderParity(selector, false)
+
+			await page.setViewportSize({ width: 375, height: 812 })
+			await assertHeaderParity(selector, false)
+
+			// In Standard mode at 1280x900, custom headers render a single row with switcher & New label
+			await page.setViewportSize({ width: 1280, height: 900 })
+			await page.getByRole('button', { name: 'Standard', exact: true }).click()
+			await assertHeaderParity(selector, true)
+
+			// Switch back to Multi-Zone for the next component library
+			await page
+				.getByRole('button', { name: 'Multi-Zone', exact: true })
+				.click()
+		}
+
+		// 4. Spot-check non-React frameworks in Multi-Zone (1280x900): stacked centered, icon-only Export/New
+		await page.getByTestId('components-native').click()
+		for (const fwTestId of [
+			'framework-vue',
+			'framework-svelte',
+			'framework-solid',
+			'framework-angular',
+		]) {
+			await page.getByTestId(fwTestId).click()
+			await expect(page.getByTestId('calendar-header')).toHaveCount(2)
+			const fwHeaders = await readBuiltinHeaderGeometry()
+			for (const h of fwHeaders) {
+				expect(h.clippedBy, `${fwTestId} clippedBy`).toBe(0)
+				expect(h.isRow, `${fwTestId} isRow`).toBe(false)
+				expect(h.navCenterOffset, `${fwTestId} navCenter`).toBeLessThanOrEqual(
+					4
+				)
+				expect(
+					h.actionsCenterOffset,
+					`${fwTestId} actionsCenter`
+				).toBeLessThanOrEqual(4)
+				expect(h.exportLabelVisible, `${fwTestId} exportLabel`).toBe(false)
+				expect(h.newLabelVisible, `${fwTestId} newLabel`).toBe(false)
+			}
+		}
 	})
 })

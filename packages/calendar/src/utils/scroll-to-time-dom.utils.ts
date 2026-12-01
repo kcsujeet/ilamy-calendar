@@ -1,10 +1,4 @@
-import {
-	elapsedDiff,
-	now,
-	overlapsRange,
-	parseDate,
-	type ZonedInterval,
-} from './temporal'
+import { now, overlapsRange, parseDate, type ZonedInterval } from './temporal'
 
 export interface ScrollRequest {
 	time: string
@@ -14,7 +8,6 @@ export type ScrollToTimeAxis = 'vertical' | 'horizontal'
 
 const TIME_PATTERN = /^(\d{1,2})(?::(\d{1,2}))?(?::(\d{1,2}))?$/
 const SECONDS_PER_HOUR = 3600
-const MS_PER_DAY = 24 * 60 * 60 * 1000
 const HOUR_SELECTOR = '[data-hour]'
 const VERTICAL_HOUR_SELECTOR = '[data-ilamy-part="time-axis-hour"][data-hour]'
 const HORIZONTAL_HOUR_SELECTOR =
@@ -79,6 +72,39 @@ const readCellInterval = (cell: HTMLElement): ZonedInterval | null => {
 	return { start, end }
 }
 
+const readCellMinute = (cell: HTMLElement): number =>
+	Number.parseInt(cell.dataset.minute ?? '', 10)
+
+const isEarlierSlotInSameHour = (
+	previous: HTMLElement | undefined,
+	current: HTMLElement | undefined
+): boolean => {
+	if (!previous || !current) return false
+	const currentMinute = readCellMinute(current)
+	const previousMinute = readCellMinute(previous)
+	if (Number.isNaN(currentMinute) || Number.isNaN(previousMinute)) return false
+	if (previousMinute >= currentMinute) return false
+	return (
+		previous.dataset.hour === current.dataset.hour &&
+		previous.dataset.date === current.dataset.date &&
+		previous.dataset.resourceId === current.dataset.resourceId
+	)
+}
+
+const resolveHourStartCell = (
+	cells: HTMLElement[],
+	targetIndex: number
+): HTMLElement | undefined => {
+	let currentIndex = targetIndex
+	while (
+		currentIndex > 0 &&
+		isEarlierSlotInSameHour(cells.at(currentIndex - 1), cells.at(currentIndex))
+	) {
+		currentIndex -= 1
+	}
+	return cells.at(currentIndex)
+}
+
 const findNowTarget = (viewport: HTMLElement): ScrollTarget | null => {
 	const timedCells = Array.from(
 		viewport.querySelectorAll<HTMLElement>(TIMED_CELL_SELECTOR)
@@ -89,20 +115,16 @@ const findNowTarget = (viewport: HTMLElement): ScrollTarget | null => {
 			: Array.from(viewport.querySelectorAll<HTMLElement>(ANY_CELL_SELECTOR))
 	const origin = cells.at(0)
 	const currentMoment = now('UTC')
-	const target = cells.find((cell) => {
+	const targetIndex = cells.findIndex((cell) => {
 		const interval = readCellInterval(cell)
 		return interval
 			? overlapsRange(interval, currentMoment, currentMoment)
 			: false
 	})
-	const interval = target ? readCellInterval(target) : null
-	if (!origin || !target || !interval) return null
-	const cellMs = elapsedDiff(interval.end, interval.start, 'millisecond')
-	const isTimeCell = cellMs > 0 && cellMs < MS_PER_DAY
-	const fraction = isTimeCell
-		? elapsedDiff(currentMoment, interval.start, 'millisecond') / cellMs
-		: 0
-	return { target, origin, fraction }
+	if (!origin || targetIndex === -1) return null
+	const target = resolveHourStartCell(cells, targetIndex)
+	if (!target) return null
+	return { target, origin, fraction: 0 }
 }
 
 const queryHourRows = (

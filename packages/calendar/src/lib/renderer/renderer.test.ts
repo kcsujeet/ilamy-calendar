@@ -5,6 +5,7 @@ import { exportToICalendar, icalPlugin } from '../../features/plugins/ical'
 import { recurrencePlugin } from '../../features/plugins/recurrence'
 import { yearPlugin } from '../../features/plugins/year'
 import type {
+	CalendarPlugin,
 	EventFormSlotContext,
 	HeaderSlotContext,
 	Resource,
@@ -1689,5 +1690,63 @@ describe('lib/renderer Preact mountCalendar', () => {
 		} finally {
 			globalThis.ResizeObserver = origRo
 		}
+	})
+
+	it('hides plugin views without supportsResources from ViewSwitcher and ViewMenu when resources are present', async () => {
+		const container = createContainer()
+		const customResourceViewPlugin: CalendarPlugin = {
+			name: 'custom-timeline',
+			views: [
+				{
+					name: 'timeline',
+					label: 'Timeline',
+					supportsResources: true,
+					range: (date) => ({ start: date, end: date }),
+				},
+			],
+		}
+		const cal = mountCalendar(container, {
+			initialDate: '2026-11-19T09:00:00Z',
+			timezone: 'UTC',
+			resources: [{ id: 'r1', title: 'Room A' }],
+			plugins: [yearPlugin(), agendaPlugin(), customResourceViewPlugin],
+		})
+
+		expect(
+			container.querySelector('[data-testid="view-btn-day"]') !== null
+		).toBe(true)
+		expect(
+			container.querySelector('[data-testid="view-btn-week"]') !== null
+		).toBe(true)
+		expect(
+			container.querySelector('[data-testid="view-btn-month"]') !== null
+		).toBe(true)
+		expect(
+			container.querySelector('[data-testid="view-btn-timeline"]') !== null
+		).toBe(true)
+		expect(
+			container.querySelector('[data-testid="view-btn-year"]') === null
+		).toBe(true)
+		expect(
+			container.querySelector('[data-testid="view-btn-agenda"]') === null
+		).toBe(true)
+
+		const menuBtn = container.querySelector<HTMLButtonElement>(
+			'[data-testid="view-menu-btn"]'
+		)
+		menuBtn?.click()
+		await flushPreact()
+		expect(
+			container.querySelector('[data-testid="view-menu-item-timeline"]') !==
+				null
+		).toBe(true)
+		expect(
+			container.querySelector('[data-testid="view-menu-item-year"]') === null
+		).toBe(true)
+		expect(
+			container.querySelector('[data-testid="view-menu-item-agenda"]') === null
+		).toBe(true)
+
+		cal.destroy()
 	})
 })

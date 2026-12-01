@@ -425,4 +425,59 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 			'[data-testid="base-ui-date-picker-popover"] [data-testid="header-date-picker-grid"]'
 		)
 	})
+
+	test('floating overlay scrollbar has zero border gutter and scrolls grid when dragged', async ({
+		page,
+	}) => {
+		await openDemo(page)
+		await page.getByRole('button', { name: 'Week', exact: true }).click()
+
+		const gridBody = page.getByTestId('calendar-body')
+		const viewport = gridBody.locator('[data-ilamy-slot="grid-scroll"]')
+		const floatingScrollbar = gridBody.locator(
+			'[data-ilamy-part="floating-scrollbar"][data-orientation="vertical"]'
+		)
+		const thumb = floatingScrollbar.locator(
+			'[data-ilamy-part="floating-scrollbar-thumb"]'
+		)
+
+		await expect(floatingScrollbar).toBeAttached()
+		await expect(thumb).toBeAttached()
+
+		const metrics = await page.evaluate(() => {
+			const body = document.querySelector('[data-testid="calendar-body"]')!
+			const vp = body.querySelector('[data-ilamy-slot="grid-scroll"]')!
+			const sb = body.querySelector(
+				'[data-ilamy-part="floating-scrollbar"][data-orientation="vertical"]'
+			)!
+			return {
+				sbPosition: getComputedStyle(sb).position,
+				bodyWidthDiff: Math.round(
+					body.getBoundingClientRect().width - vp.clientWidth
+				),
+			}
+		})
+		expect(metrics.sbPosition).toBe('absolute')
+		expect(metrics.bodyWidthDiff).toBeLessThanOrEqual(2)
+
+		const initialTop = await viewport.evaluate((el) => el.scrollTop)
+		const thumbBox = await thumb.boundingBox()
+		if (!thumbBox) throw new Error('Expected vertical floating scrollbar thumb')
+
+		await page.mouse.move(
+			thumbBox.x + thumbBox.width / 2,
+			thumbBox.y + thumbBox.height / 2
+		)
+		await page.mouse.down()
+		await page.mouse.move(
+			thumbBox.x + thumbBox.width / 2,
+			thumbBox.y + thumbBox.height / 2 + 80,
+			{ steps: 6 }
+		)
+		await page.mouse.up()
+
+		await expect
+			.poll(() => viewport.evaluate((el) => el.scrollTop))
+			.not.toBe(initialTop)
+	})
 })

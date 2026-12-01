@@ -13,7 +13,7 @@
 		--ilamy-surface-dark: #18181b;
 		--ilamy-muted-light: #f4f4f5;
 		--ilamy-muted-dark: #27272a;
-		--ilamy-muted-fg-light: #71717a;
+		--ilamy-muted-fg-light: #52525b;
 		--ilamy-muted-fg-dark: #a1a1aa;
 		--ilamy-border-light: #e4e4e7;
 		--ilamy-border-dark: #27272a;
@@ -23,8 +23,6 @@
 		--ilamy-primary-fg-dark: #18181b;
 		--ilamy-danger-light: #ef4444;
 		--ilamy-danger-dark: #f87171;
-		--ilamy-scrollbar-thumb-light: #a1a1aa;
-		--ilamy-scrollbar-thumb-dark: #52525b;
 
 		--ilamy-bg: var(--background, var(--ilamy-bg-light));
 		--ilamy-fg: var(--foreground, var(--ilamy-fg-light));
@@ -37,7 +35,8 @@
 		--ilamy-danger: var(--destructive, var(--ilamy-danger-light));
 		--ilamy-radius: var(--radius, 0.5rem);
 		--ilamy-font: var(--font-sans, inherit);
-		--ilamy-scrollbar-thumb: var(--ilamy-scrollbar-thumb-light);
+		--ilamy-resource-col-width: 160px;
+		--ilamy-resource-daily-col-width: 176px;
 
 		color-scheme: light dark;
 		display: flex;
@@ -46,6 +45,13 @@
 		height: 100%;
 		min-height: 0;
 		box-sizing: border-box;
+	}
+
+	@media (max-width: 639px) {
+		:where([data-ilamy-root]) {
+			--ilamy-resource-col-width: 5rem;
+			--ilamy-resource-daily-col-width: 5rem;
+		}
 	}
 
 	:where([data-ilamy-root]) :where([data-ilamy-slot], [data-ilamy-part], [data-ilamy-part] *) {
@@ -84,7 +90,6 @@
 			--ilamy-primary: var(--primary, var(--ilamy-primary-dark));
 			--ilamy-primary-fg: var(--primary-foreground, var(--ilamy-primary-fg-dark));
 			--ilamy-danger: var(--destructive, var(--ilamy-danger-dark));
-			--ilamy-scrollbar-thumb: var(--ilamy-scrollbar-thumb-dark);
 		}
 	}
 
@@ -107,7 +112,6 @@
 			--ilamy-primary: var(--primary, light-dark(var(--ilamy-primary-light), var(--ilamy-primary-dark)));
 			--ilamy-primary-fg: var(--primary-foreground, light-dark(var(--ilamy-primary-fg-light), var(--ilamy-primary-fg-dark)));
 			--ilamy-danger: var(--destructive, light-dark(var(--ilamy-danger-light), var(--ilamy-danger-dark)));
-			--ilamy-scrollbar-thumb: light-dark(var(--ilamy-scrollbar-thumb-light), var(--ilamy-scrollbar-thumb-dark));
 		}
 	}
 
@@ -267,6 +271,7 @@
 
 	/* Calendar body & independent scroll viewport */
 	:where([data-ilamy-slot='grid']) {
+		position: relative;
 		container-type: inline-size;
 		container-name: ilamy-grid;
 		display: flex;
@@ -315,28 +320,49 @@
 		width: 100%;
 		overflow: auto;
 		position: relative;
-		scrollbar-width: thin;
-		scrollbar-color: var(--ilamy-scrollbar-thumb) transparent;
+		scrollbar-width: none;
 	}
 
-	@supports not (scrollbar-color: auto) {
-		:where([data-ilamy-slot='grid-scroll']) {
-			scrollbar-width: auto;
-		}
+	:where([data-ilamy-slot='grid-scroll'])::-webkit-scrollbar {
+		display: none;
+	}
 
-		:where([data-ilamy-slot='grid-scroll'])::-webkit-scrollbar {
-			width: 8px;
-			height: 8px;
-		}
+	:where([data-ilamy-part='floating-scrollbar']) {
+		position: absolute;
+		z-index: 40;
+		display: flex;
+		padding: 2px;
+		touch-action: none;
+		user-select: none;
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity 150ms ease;
+	}
 
-		:where([data-ilamy-slot='grid-scroll'])::-webkit-scrollbar-thumb {
-			background: var(--ilamy-scrollbar-thumb);
-			border-radius: 9999px;
-		}
+	:where([data-ilamy-slot='grid']:hover [data-ilamy-part='floating-scrollbar']),
+	:where([data-ilamy-part='floating-scrollbar'][data-active='true']) {
+		opacity: 1;
+	}
 
-		:where([data-ilamy-slot='grid-scroll'])::-webkit-scrollbar-track {
-			background: transparent;
-		}
+	:where([data-ilamy-part='floating-scrollbar'][data-orientation='vertical']) {
+		inset-inline-end: 0;
+		width: 10px;
+	}
+
+	:where([data-ilamy-part='floating-scrollbar'][data-orientation='horizontal']) {
+		inset-block-end: 0;
+		height: 10px;
+	}
+
+	:where([data-ilamy-part='floating-scrollbar-thumb']) {
+		position: relative;
+		border-radius: 9999px;
+		pointer-events: auto;
+		cursor: grab;
+	}
+
+	:where([data-ilamy-part='floating-scrollbar-thumb']:active) {
+		cursor: grabbing;
 	}
 
 	/* Month / Day / Resource grid structural rows */
@@ -603,14 +629,24 @@
 	}
 
 	/* Horizontal resource timeline */
+	:where([data-ilamy-part='res-h-frame']) {
+		display: flex;
+		flex-direction: column;
+		min-height: 100%;
+		min-width: 100%;
+		width: max-content;
+	}
+
 	:where([data-ilamy-part='res-h-header']) {
 		display: grid;
+		flex-shrink: 0;
 		min-width: 100%;
 		width: max-content;
 	}
 
 	:where([data-ilamy-part='res-h-row']) {
 		display: grid;
+		flex: 1 0 auto;
 		min-width: 100%;
 		width: max-content;
 	}
@@ -640,6 +676,13 @@
 		gap: 0.125rem;
 		padding-inline: 8px;
 		white-space: nowrap;
+	}
+
+	:where([data-ilamy-part='res-h-hour-cell']) {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
 	}
 
 	/* Event bars, continuation stripes, and VS Code resize handles */
@@ -701,7 +744,7 @@
 
 	:where([data-ilamy-slot='event-bar'][data-drag-axis='vertical'] [data-ilamy-part='event-label']) {
 		position: sticky;
-		top: calc(var(--ilamy-sticky-top, 0px) + 0.25rem);
+		top: calc(var(--ilamy-sticky-top, 0px) + 0.125rem);
 		display: block;
 		max-width: 100%;
 		white-space: normal;

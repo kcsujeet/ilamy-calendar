@@ -221,6 +221,7 @@ export const MonthCell = ({
 	role,
 	isLastCol,
 	weekNumber,
+	hideDayNumber = false,
 }: {
 	cellModel: MonthCellViewModel
 	cellLayout?: HorizontalCellLayout
@@ -230,6 +231,7 @@ export const MonthCell = ({
 	role?: 'gridcell'
 	isLastCol?: boolean
 	weekNumber?: number
+	hideDayNumber?: boolean
 }) => {
 	const state = controller.getState()
 	const { cellInfo, date, key: dateKey, isToday: isTodayCell } = cellModel
@@ -286,11 +288,13 @@ export const MonthCell = ({
 			onClick={handleClick}
 			style={slotPropsResolved.style}
 		>
-			<MonthCellHeader
-				day={date.day}
-				isTodayCell={isTodayCell}
-				weekNumber={weekNumber}
-			/>
+			{!hideDayNumber && (
+				<MonthCellHeader
+					day={date.day}
+					isTodayCell={isTodayCell}
+					weekNumber={weekNumber}
+				/>
+			)}
 			<HorizontalCellContent
 				cellLayout={cellLayout}
 				moreLink={moreLink}
@@ -368,6 +372,25 @@ const MonthOverlayEvent = ({
 	)
 }
 
+const resolveOverlayDragPreviewPositions = (
+	dragPreviewEvent: DomCalendarEvent | null | undefined,
+	days: ZonedDate[],
+	resource?: Resource
+) => {
+	if (!dragPreviewEvent) return []
+	if (
+		resource &&
+		String(dragPreviewEvent.resourceId ?? '') !== String(resource.id)
+	) {
+		return []
+	}
+	return layoutHorizontal({
+		events: [dragPreviewEvent],
+		days,
+		dayMaxEvents: 100,
+	}).positionedEvents
+}
+
 export const MonthEventsOverlay = ({
 	days,
 	layout,
@@ -378,6 +401,7 @@ export const MonthEventsOverlay = ({
 	resource,
 	dragPreviewEvent,
 	role,
+	topOffsetPx = MONTH_HEADER_OFFSET_PX,
 }: {
 	days: ZonedDate[]
 	layout: HorizontalLayoutResult
@@ -388,22 +412,15 @@ export const MonthEventsOverlay = ({
 	resource?: Resource
 	dragPreviewEvent?: DomCalendarEvent | null
 	role?: 'gridcell'
+	topOffsetPx?: number
 }) => {
 	const rowBarHeight = options.eventHeight ?? ROW_BAR_HEIGHT_PX
 	const rowBarGap = options.eventSpacing ?? ROW_BAR_GAP_PX
-	const previewForResource =
-		dragPreviewEvent &&
-		(!resource ||
-			String(dragPreviewEvent.resourceId ?? '') === String(resource.id))
-			? dragPreviewEvent
-			: null
-	const previewPositions = previewForResource
-		? layoutHorizontal({
-				events: [previewForResource],
-				days,
-				dayMaxEvents: 100,
-			}).positionedEvents
-		: []
+	const previewPositions = resolveOverlayDragPreviewPositions(
+		dragPreviewEvent,
+		days,
+		resource
+	)
 
 	const rowFirstDay = days.at(0)
 	const rowLastDay = days.at(-1)
@@ -416,7 +433,7 @@ export const MonthEventsOverlay = ({
 		<div
 			data-ilamy-part="month-events-overlay"
 			role={role}
-			style={{ top: `${MONTH_HEADER_OFFSET_PX}px` }}
+			style={{ top: `${topOffsetPx}px` }}
 			tabIndex={role ? -1 : undefined}
 		>
 			{layout.positionedEvents.map((pos) => (

@@ -30,12 +30,10 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 		expect(baseCss).toContain('@media (prefers-color-scheme: dark)')
 	})
 
-	it('includes WCAG scrollbar-color + WebKit fallback inside @supports not (scrollbar-color: auto)', () => {
-		expect(baseCss).toContain('scrollbar-width: thin')
-		expect(baseCss).toContain('scrollbar-color:')
-		expect(baseCss).toContain('@supports not (scrollbar-color: auto)')
-		expect(baseCss).toContain('scrollbar-width: auto')
+	it('hides scrollbar gutters on grid-scroll while preserving scrolling', () => {
+		expect(baseCss).toContain('scrollbar-width: none')
 		expect(baseCss).toContain('::-webkit-scrollbar')
+		expect(baseCss).toContain('display: none')
 	})
 
 	it('gates visual theme rules on :not([data-unstyled]) and avoids double outer borders', () => {

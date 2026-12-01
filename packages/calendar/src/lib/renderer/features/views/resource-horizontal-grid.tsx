@@ -56,7 +56,7 @@ import {
 import { ResourceHeaderContent } from './resource-header-content'
 
 const HOUR_COL_WIDTH_PX = 81
-const RESOURCE_COL_WIDTH_PX = 136
+const RESOURCE_COL_WIDTH_PX = 160
 const DAILY_RESOURCE_WIDTH_PX = 176
 const ROW_MIN_HEIGHT_PX = 60
 const HOURLY_BAR_HEIGHT_PX = 24
@@ -149,107 +149,128 @@ const ResourceDailyGrid = ({
 			data-testid={rendererKeys.testId.modeView(mode)}
 			ref={viewportRef}
 		>
-			<div
-				className={joinClassNames(options.viewHeaderClassName)}
-				data-ilamy-part="res-h-header"
-				data-ilamy-slot="grid-header"
-				data-sticky={isSticky ? 'true' : undefined}
-				data-sticky-inset={isSticky ? 'top' : undefined}
-				style={{ gridTemplateColumns: colTemplate }}
-			>
+			<div data-ilamy-part="res-h-frame">
 				<div
-					className={resHeaderSlot.className}
-					data-ilamy-part="header-corner"
-					data-ilamy-slot="resource-header"
-					data-sticky="true"
-					data-sticky-inset="left"
-					style={resHeaderSlot.style}
-				>
-					{actions.t('resource')}
-				</div>
-				{days.map((day, dIdx) => {
-					const todayDay = isToday(day)
-					const label = options.dayHeaderFormat
-						? formatters.formatDayHeader(day)
-						: formatDate(
-								day,
-								{ weekday: 'short', day: 'numeric' },
-								state.locale
-							)
-					return (
-						<div
-							className={dayHeaderSlot.className}
-							data-ilamy-part="res-h-day-group"
-							data-ilamy-slot="day-header"
-							data-last-col={dIdx === days.length - 1 ? 'true' : undefined}
-							data-today={todayDay ? 'true' : undefined}
-							key={rendererKeys.key.weekdayCol('day-hdr', dIdx)}
-							style={dayHeaderSlot.style}
-						>
-							<span
-								data-ilamy-part="col-header-label"
-								data-ilamy-today-badge={todayDay ? '' : undefined}
-								title={label}
-							>
-								{label}
-							</span>
-						</div>
-					)
-				})}
-			</div>
-
-			{rows.map(({ resource, dailyLayout }) => (
-				<div
-					data-ilamy-part="res-h-row"
-					data-resource-id={String(resource.id)}
-					key={resource.id}
+					className={joinClassNames(options.viewHeaderClassName)}
+					data-ilamy-part="res-h-header"
+					data-ilamy-slot="grid-header"
+					data-sticky={isSticky ? 'true' : undefined}
+					data-sticky-inset={isSticky ? 'top' : undefined}
 					style={{ gridTemplateColumns: colTemplate }}
 				>
-					<ResourceLabelCell
-						actions={actions}
-						controller={controller}
-						options={options}
-						resource={resource}
-					/>
 					<div
-						data-ilamy-part="grid-row-grid"
-						data-ilamy-slot="grid-row"
-						style={{
-							gridColumn: `2 / span ${days.length}`,
-							gridTemplateColumns: `repeat(${days.length}, minmax(${minDayWidth}, 1fr))`,
-						}}
+						className={resHeaderSlot.className}
+						data-ilamy-part="header-corner"
+						data-ilamy-slot="resource-header"
+						data-sticky="true"
+						data-sticky-inset="left"
+						style={resHeaderSlot.style}
 					>
-						{days.map((day, idx) => (
-							<MonthCell
-								actions={actions}
-								cellLayout={dailyLayout?.columnLayouts.at(idx)}
-								cellModel={buildFallbackMonthCell(
-									day,
-									currentMonth,
-									options,
-									resource
-								)}
-								controller={controller}
-								isLastCol={idx === days.length - 1}
-								key={rendererKeys.key.weekdayCol('res-day', idx)}
-								options={options}
-							/>
-						))}
-						{dailyLayout && (
-							<MonthEventsOverlay
-								actions={actions}
-								controller={controller}
-								days={days}
-								dragPreviewEvent={dragPreviewEvent}
-								formatters={formatters}
-								layout={dailyLayout}
-								options={options}
-								resource={resource}
-							/>
-						)}
+						{actions.t('resources')}
 					</div>
+					{days.map((day, dIdx) => {
+						const todayDay = isToday(day)
+						const hasCustomFormat = Boolean(options.dayHeaderFormat)
+						const formattedDay = formatters.formatDayHeader(day)
+						const weekdayLabel = formatDate(
+							day,
+							{ weekday: 'short' },
+							state.locale
+						)
+						return (
+							<div
+								className={dayHeaderSlot.className}
+								data-ilamy-part="res-h-day-group"
+								data-ilamy-slot="day-header"
+								data-last-col={dIdx === days.length - 1 ? 'true' : undefined}
+								data-today={todayDay ? 'true' : undefined}
+								key={rendererKeys.key.weekdayCol('day-hdr', dIdx)}
+								style={dayHeaderSlot.style}
+							>
+								{hasCustomFormat ? (
+									<span
+										data-ilamy-part="col-header-label"
+										data-ilamy-today-badge={todayDay ? '' : undefined}
+										title={formattedDay}
+									>
+										{formattedDay}
+									</span>
+								) : (
+									<>
+										<span
+											data-ilamy-today-badge={todayDay ? '' : undefined}
+											data-testid={todayDay ? 'day-number-today' : undefined}
+										>
+											{day.day}
+										</span>
+										<span
+											data-ilamy-part="col-header-label"
+											title={weekdayLabel}
+										>
+											{weekdayLabel}
+										</span>
+									</>
+								)}
+							</div>
+						)
+					})}
 				</div>
-			))}
+
+				{rows.map(({ resource, dailyLayout }) => (
+					<div
+						data-ilamy-part="res-h-row"
+						data-resource-id={String(resource.id)}
+						key={resource.id}
+						style={{ gridTemplateColumns: colTemplate }}
+					>
+						<ResourceLabelCell
+							actions={actions}
+							controller={controller}
+							options={options}
+							resource={resource}
+						/>
+						<div
+							data-ilamy-part="grid-row-grid"
+							data-ilamy-slot="grid-row"
+							style={{
+								gridColumn: `2 / span ${days.length}`,
+								gridTemplateColumns: `repeat(${days.length}, minmax(${minDayWidth}, 1fr))`,
+							}}
+						>
+							{days.map((day, idx) => (
+								<MonthCell
+									actions={actions}
+									cellLayout={dailyLayout?.columnLayouts.at(idx)}
+									cellModel={buildFallbackMonthCell(
+										day,
+										currentMonth,
+										options,
+										resource
+									)}
+									controller={controller}
+									hideDayNumber
+									isLastCol={idx === days.length - 1}
+									key={rendererKeys.key.weekdayCol('res-day', idx)}
+									options={options}
+								/>
+							))}
+							{dailyLayout && (
+								<MonthEventsOverlay
+									actions={actions}
+									controller={controller}
+									days={days}
+									dragPreviewEvent={dragPreviewEvent}
+									formatters={formatters}
+									layout={dailyLayout}
+									options={options}
+									resource={resource}
+									topOffsetPx={4}
+								/>
+							)}
+						</div>
+					</div>
+				))}
+			</div>
 		</div>
 	)
 }
@@ -906,7 +927,7 @@ const renderHourlyTimelineView = ({
 	formatters: CalendarFormatters
 }) => {
 	const totalCols = model.days.length * model.hours.length
-	const colTemplate = `${RESOURCE_COL_WIDTH_PX}px repeat(${totalCols}, minmax(${HOUR_COL_WIDTH_PX}px, 1fr))`
+	const colTemplate = `var(--ilamy-resource-col-width, ${RESOURCE_COL_WIDTH_PX}px) repeat(${totalCols}, minmax(${HOUR_COL_WIDTH_PX}px, 1fr))`
 	const precomputedHourSlots = buildPrecomputedHourSlots(
 		model.hourSlots,
 		options.snapDuration
@@ -917,34 +938,36 @@ const renderHourlyTimelineView = ({
 			data-testid="dom-resource-hourly-grid"
 			ref={viewportRef}
 		>
-			<ResourceHourlyHeader
-				actions={actions}
-				colTemplate={colTemplate}
-				currentNow={currentNow}
-				days={model.days}
-				formatters={formatters}
-				hours={model.hours}
-				options={options}
-			/>
-			{model.rows.map((rowModel, rowIdx) => (
-				<ResourceHourlyRow
+			<div data-ilamy-part="res-h-frame">
+				<ResourceHourlyHeader
 					actions={actions}
 					colTemplate={colTemplate}
-					controller={controller}
+					currentNow={currentNow}
 					days={model.days}
-					dragPreviewEvent={dragPreviewEvent}
 					formatters={formatters}
-					hourSlots={model.hourSlots}
-					hoursCount={model.hours.length}
-					key={rowModel.resource.id}
-					mode={mode}
-					nowIndicatorPercent={model.nowIndicatorPercent}
+					hours={model.hours}
 					options={options}
-					precomputedHourSlots={precomputedHourSlots}
-					rowModel={rowModel}
-					showNowDot={rowIdx === 0}
 				/>
-			))}
+				{model.rows.map((rowModel, rowIdx) => (
+					<ResourceHourlyRow
+						actions={actions}
+						colTemplate={colTemplate}
+						controller={controller}
+						days={model.days}
+						dragPreviewEvent={dragPreviewEvent}
+						formatters={formatters}
+						hourSlots={model.hourSlots}
+						hoursCount={model.hours.length}
+						key={rowModel.resource.id}
+						mode={mode}
+						nowIndicatorPercent={model.nowIndicatorPercent}
+						options={options}
+						precomputedHourSlots={precomputedHourSlots}
+						rowModel={rowModel}
+						showNowDot={rowIdx === 0}
+					/>
+				))}
+			</div>
 		</div>
 	)
 }
@@ -972,7 +995,7 @@ const renderDailyTimelineView = ({
 }) => {
 	const days = model.days
 	const minDayWidth = days.length <= 7 ? '0px' : '81px'
-	const colTemplate = `${DAILY_RESOURCE_WIDTH_PX}px repeat(${days.length}, minmax(${minDayWidth}, 1fr))`
+	const colTemplate = `var(--ilamy-resource-daily-col-width, ${DAILY_RESOURCE_WIDTH_PX}px) repeat(${days.length}, minmax(${minDayWidth}, 1fr))`
 	return (
 		<ResourceDailyGrid
 			actions={actions}

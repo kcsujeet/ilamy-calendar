@@ -20,6 +20,7 @@ import {
 	attachCalendarInteractions,
 	type InteractionPreview,
 } from '../../interactions/calendar-pointer-engine'
+import { FloatingScrollbars } from '../components/floating-scrollbars'
 import { SlotHost } from '../components/slot-host'
 import {
 	EventFormDialog,
@@ -678,6 +679,7 @@ export interface CalendarAppProps {
 
 export const CalendarApp = (props: CalendarAppProps) => {
 	const rootRef = useRef<HTMLDivElement>(null)
+	const gridRef = useRef<HTMLDivElement>(null)
 	const {
 		state,
 		ownerState,
@@ -727,6 +729,7 @@ export const CalendarApp = (props: CalendarAppProps) => {
 				data-calendar-viewport="true"
 				data-ilamy-slot="grid"
 				data-testid="calendar-body"
+				ref={gridRef}
 				style={gridSlot.style}
 			>
 				<ActiveCalendarView
@@ -738,6 +741,10 @@ export const CalendarApp = (props: CalendarAppProps) => {
 					scrollRequest={props.scrollRequest}
 					view={state.view}
 					visibleEvents={visibleEvents}
+				/>
+				<FloatingScrollbars
+					containerRef={gridRef}
+					watchKey={`${state.view}:${state.currentDate}:${ownerState.hasResourceAxis}:${ownerState.orientation}:${props.options.weekViewGranularity ?? ''}`}
 				/>
 			</div>
 

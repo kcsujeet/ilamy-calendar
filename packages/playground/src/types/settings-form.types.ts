@@ -250,7 +250,7 @@ export const defaultSettings: PlaygroundSettings = {
 	nowIndicator: true,
 	weekNumbers: 'default',
 	weekNumberCalculation: 'local',
-	showEventTimes: true,
+	showEventTimes: false,
 	showEventEnd: false,
 	// Off by default; when enabled in v4.0 business hours shade non-business
 	// cells without blocking drops unless eventConstraint/selectConstraint is on.

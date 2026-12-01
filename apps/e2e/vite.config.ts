@@ -29,6 +29,16 @@ export default defineConfig({
 		],
 	},
 	plugins: [react(), svelte(), tailwindcss()],
+	build: {
+		rollupOptions: {
+			input: {
+				main: fileURLToPath(new URL('./index.html', import.meta.url)),
+				zeroTailwind: fileURLToPath(
+					new URL('./zero-tailwind.html', import.meta.url)
+				),
+			},
+		},
+	},
 	resolve: {
 		tsconfigPaths: true,
 		alias: {

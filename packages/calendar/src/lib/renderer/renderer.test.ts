@@ -1539,4 +1539,155 @@ describe('lib/renderer Preact mountCalendar', () => {
 
 		cal.destroy()
 	})
+
+	it('renders horizontal resource month without per-row day numbers and vertical resource day with colored headers and no date sublabels', async () => {
+		const todayIso = new Date().toISOString()
+		const resources = [
+			{
+				id: 'room-a',
+				title: 'Conference Room A',
+				backgroundColor: '#dbeafe',
+				color: '#1e3a8a',
+			},
+			{
+				id: 'room-b',
+				title: 'Conference Room B',
+				backgroundColor: '#dcfce7',
+				color: '#166534',
+			},
+		]
+		const hContainer = document.createElement('div')
+		const hCal = mountCalendar(hContainer, {
+			initialView: 'month',
+			initialDate: todayIso,
+			timezone: 'UTC',
+			orientation: 'horizontal',
+			resources,
+		})
+		await flushPreact()
+
+		expect(
+			hContainer.querySelector('[data-ilamy-part="header-corner"]')?.textContent
+		).toBe('Resources')
+		expect(
+			hContainer.querySelectorAll('[data-ilamy-part="cell-day-num"]').length
+		).toBe(0)
+		expect(
+			hContainer.querySelectorAll('[data-testid="day-number-today"]').length
+		).toBe(1)
+		expect(
+			hContainer.querySelectorAll('[data-ilamy-part="res-h-frame"]').length
+		).toBe(1)
+		hCal.destroy()
+
+		const vContainer = document.createElement('div')
+		const vCal = mountCalendar(vContainer, {
+			initialView: 'day',
+			initialDate: todayIso,
+			timezone: 'UTC',
+			orientation: 'vertical',
+			resources,
+		})
+		await flushPreact()
+
+		const headerA = vContainer.querySelector<HTMLElement>(
+			'[data-testid="resource-header-room-a"]'
+		)
+		expect(headerA?.style.backgroundColor).toBeTruthy()
+		expect(headerA?.style.color).toBeTruthy()
+		expect(
+			headerA?.querySelector('[data-testid="day-number-today"]')
+		).toBeNull()
+		vCal.destroy()
+	})
+
+	it('renders a floating overlay scrollbar when grid-scroll overflows and updates scrollTop on thumb drag', async () => {
+		const origRo = globalThis.ResizeObserver
+		let roCallback: (() => void) | undefined
+		globalThis.ResizeObserver = class {
+			constructor(cb: () => void) {
+				roCallback = cb
+			}
+			observe() {}
+			disconnect() {}
+			unobserve() {}
+		} as unknown as typeof ResizeObserver
+
+		try {
+			const container = document.createElement('div')
+			const cal = mountCalendar(container, {
+				initialView: 'week',
+				initialDate: new Date().toISOString(),
+				timezone: 'UTC',
+			})
+			await flushPreact()
+
+			const gridBody = container.querySelector<HTMLElement>(
+				'[data-ilamy-slot="grid"]'
+			)
+			const viewport = container.querySelector<HTMLElement>(
+				'[data-ilamy-slot="grid-scroll"]'
+			)
+			expect(gridBody).not.toBeNull()
+			expect(viewport).not.toBeNull()
+
+			if (gridBody && viewport) {
+				Object.defineProperty(viewport, 'clientHeight', {
+					configurable: true,
+					value: 300,
+				})
+				Object.defineProperty(viewport, 'scrollHeight', {
+					configurable: true,
+					value: 1200,
+				})
+				Object.defineProperty(viewport, 'clientWidth', {
+					configurable: true,
+					value: 800,
+				})
+				Object.defineProperty(viewport, 'scrollWidth', {
+					configurable: true,
+					value: 800,
+				})
+				viewport.scrollTop = 0
+				roCallback?.()
+				await flushPreact()
+
+				const scrollbar = gridBody.querySelector<HTMLElement>(
+					'[data-ilamy-part="floating-scrollbar"][data-orientation="vertical"]'
+				)
+				const thumb = scrollbar?.querySelector<HTMLElement>(
+					'[data-ilamy-part="floating-scrollbar-thumb"]'
+				)
+				expect(scrollbar).not.toBeNull()
+				expect(thumb).not.toBeNull()
+
+				thumb?.dispatchEvent(
+					new PointerEvent('pointerdown', {
+						bubbles: true,
+						pointerId: 1,
+						clientY: 10,
+					})
+				)
+				thumb?.dispatchEvent(
+					new PointerEvent('pointermove', {
+						bubbles: true,
+						pointerId: 1,
+						clientY: 110,
+					})
+				)
+				thumb?.dispatchEvent(
+					new PointerEvent('pointerup', {
+						bubbles: true,
+						pointerId: 1,
+						clientY: 110,
+					})
+				)
+				expect(viewport.scrollTop).toBeGreaterThan(0)
+			}
+
+			cal.destroy()
+		} finally {
+			globalThis.ResizeObserver = origRo
+		}
+	})
 })

@@ -277,7 +277,7 @@ export const MATRIX_STYLEX_SLOT_PROPS: CalendarSlotProps = {
 			'--ilamy-fg': '#0f172a',
 			'--ilamy-surface': '#f8fafc',
 			'--ilamy-muted': '#f1f5f9',
-			'--ilamy-muted-fg': '#64748b',
+			'--ilamy-muted-fg': '#475569',
 			'--ilamy-border': '#e2e8f0',
 			'--ilamy-primary': '#2563eb',
 			'--ilamy-primary-fg': '#ffffff',

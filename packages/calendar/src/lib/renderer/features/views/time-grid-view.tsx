@@ -18,6 +18,7 @@ import {
 	type HorizontalPositionedEvent,
 	isBusinessDay,
 	isSameDay,
+	isToday,
 	layoutHorizontal,
 	layoutVertical,
 	now,
@@ -167,13 +168,12 @@ const VerticalResourceDayGrid = ({
 	visibleEvents: DomCalendarEvent[]
 	dragPreviewEvent: DomCalendarEvent | null
 }) => {
-	const { viewportRef, state, isSticky, dayHeaderSlot, resHeaderSlot } =
-		useMonthViewportSetup(
-			controller,
-			options,
-			actions.ownerState,
-			`v-res-${mode}`
-		)
+	const { viewportRef, state, isSticky, dayHeaderSlot } = useMonthViewportSetup(
+		controller,
+		options,
+		actions.ownerState,
+		`v-res-${mode}`
+	)
 	const current = resolveAnchorDate(controller) ?? now(state.timezone)
 	useScrollToTime({
 		viewportRef,
@@ -219,32 +219,43 @@ const VerticalResourceDayGrid = ({
 						data-sticky-inset="left"
 						style={dayHeaderSlot.style}
 					>
-						{mode === 'week' && options.weekNumbers !== false ? (
+						{mode === 'week' && options.weekNumbers !== false && (
 							<WeekNumberCorner
 								day={firstDay}
 								locale={state.locale}
 								options={options}
 								weekLabel={actions.t('week')}
 							/>
-						) : (
-							actions.t('resources')
 						)}
 					</div>
-					{state.resources.map((resource) => (
-						<div
-							className={resHeaderSlot.className}
-							data-ilamy-slot="resource-header"
-							data-testid={rendererKeys.testId.resourceHeader(resource.id)}
-							key={resource.id}
-							style={resHeaderSlot.style}
-						>
-							<ResourceHeaderContent
-								controller={controller}
-								options={options}
-								resource={resource}
-							/>
-						</div>
-					))}
+					{state.resources.map((resource) => {
+						const slotProps = buildSlotProps(
+							options.slotProps,
+							'resourceHeader',
+							actions.ownerState,
+							undefined,
+							{
+								backgroundColor: resource.backgroundColor,
+								color: resource.color,
+							}
+						)
+						return (
+							<div
+								className={slotProps.className}
+								data-ilamy-slot="resource-header"
+								data-resource-id={String(resource.id)}
+								data-testid={rendererKeys.testId.resourceHeader(resource.id)}
+								key={resource.id}
+								style={slotProps.style}
+							>
+								<ResourceHeaderContent
+									controller={controller}
+									options={options}
+									resource={resource}
+								/>
+							</div>
+						)
+					})}
 				</div>
 			</div>
 
@@ -257,19 +268,42 @@ const VerticalResourceDayGrid = ({
 					data-sticky-inset="left"
 					data-testid="dom-time-axis"
 				>
-					{days.map((day) => (
-						<div
-							data-ilamy-part="time-axis-hour"
-							key={dayKey(day)}
-							style={{ height: `${HOUR_ROW_HEIGHT_PX}px` }}
-						>
-							{formatDate(
-								day,
-								{ weekday: 'short', day: 'numeric' },
-								state.locale
-							)}
-						</div>
-					))}
+					{days.map((day) => {
+						const todayDay = isToday(day)
+						return (
+							<div
+								data-ilamy-part="time-axis-hour"
+								data-today={todayDay ? 'true' : undefined}
+								key={dayKey(day)}
+								style={{
+									height: `${HOUR_ROW_HEIGHT_PX}px`,
+									display: 'flex',
+									flexDirection: 'column',
+									alignItems: 'center',
+									justifyContent: 'center',
+									padding: '0 0.25rem',
+									textAlign: 'center',
+								}}
+							>
+								<span
+									data-ilamy-today-badge={todayDay ? '' : undefined}
+									data-testid={todayDay ? 'day-number-today' : undefined}
+								>
+									{day.day}
+								</span>
+								<span
+									data-ilamy-part="col-header-label"
+									style={{
+										lineHeight: '1.1',
+										marginTop: '0.125rem',
+										color: todayDay ? 'var(--ilamy-primary)' : undefined,
+									}}
+								>
+									{formatDate(day, { weekday: 'short' }, state.locale)}
+								</span>
+							</div>
+						)
+					})}
 				</div>
 
 				{state.resources.map((resource) => (
@@ -520,6 +554,13 @@ const buildColumnHeaderDivProps = (
 	const isRes = Boolean(col.resource)
 	const headerSlot = isRes ? resHeaderSlot : dayHeaderSlot
 	const resourceId = col.resource ? String(col.resource.id) : undefined
+	const style = col.resource
+		? {
+				...headerSlot.style,
+				backgroundColor: col.resource.backgroundColor,
+				color: col.resource.color,
+			}
+		: headerSlot.style
 	return {
 		className: headerSlot.className,
 		'data-date': dayKey(col.day),
@@ -532,7 +573,7 @@ const buildColumnHeaderDivProps = (
 					JS_WEEKDAY_LONG[getFields(col.day).dayOfWeek]
 				),
 		'data-today': col.isToday ? 'true' : undefined,
-		style: headerSlot.style,
+		style,
 	}
 }
 
@@ -570,7 +611,7 @@ const TimeGridColumnHeader = ({
 					useBadge={hasCustomFormat}
 				/>
 			)}
-			{(col.resource || !hasCustomFormat) && sublabel && (
+			{!col.resource && !hasCustomFormat && sublabel && (
 				<HeaderDayLabel
 					isTodayCol={col.isToday}
 					label={sublabel}
@@ -617,7 +658,6 @@ const ResourceWeekHeaderRows = ({
 	actions,
 	formatters,
 	dayHeaderSlot,
-	resHeaderSlot,
 }: {
 	model: TimeGridViewModel
 	colTemplate: string
@@ -626,7 +666,6 @@ const ResourceWeekHeaderRows = ({
 	actions: RendererActions
 	formatters: CalendarFormatters
 	dayHeaderSlot: ReturnType<typeof buildSlotProps>
-	resHeaderSlot: ReturnType<typeof buildSlotProps>
 }) => {
 	const state = controller.getState()
 	const firstCol = model.columns.at(0)
@@ -659,19 +698,27 @@ const ResourceWeekHeaderRows = ({
 				</div>
 				{state.resources.map((resource, rIdx) => {
 					const startCol = 2 + rIdx * dayCount
+					const resourceSlot = buildSlotProps(
+						options.slotProps,
+						'resourceHeader',
+						actions.ownerState,
+						undefined,
+						{
+							backgroundColor: resource.backgroundColor,
+							color: resource.color,
+							gridColumn: `${startCol} / span ${dayCount}`,
+							borderBottom: '1px solid var(--ilamy-border)',
+						}
+					)
 					return (
 						<div
-							className={resHeaderSlot.className}
+							className={resourceSlot.className}
 							data-ilamy-part="time-col-header"
 							data-ilamy-slot="resource-header"
 							data-resource-id={String(resource.id)}
 							data-testid={rendererKeys.testId.resourceHeader(resource.id)}
 							key={rendererKeys.key.slot('res-hdr', resource.id)}
-							style={{
-								...resHeaderSlot.style,
-								gridColumn: `${startCol} / span ${dayCount}`,
-								borderBottom: '1px solid var(--ilamy-border)',
-							}}
+							style={resourceSlot.style}
 						>
 							<ResourceHeaderContent
 								controller={controller}
@@ -695,9 +742,13 @@ const ResourceWeekHeaderRows = ({
 					style={dayHeaderSlot.style}
 				/>
 				{model.columns.map((col, colIdx) => {
-					const label = options.dayHeaderFormat
-						? formatters.formatDayHeader(col.day)
-						: col.sublabel
+					const hasCustomFormat = Boolean(options.dayHeaderFormat)
+					const formattedDay = formatters.formatDayHeader(col.day)
+					const weekdayLabel = formatDate(
+						col.day,
+						{ weekday: 'short' },
+						state.locale
+					)
 					return (
 						<div
 							className={dayHeaderSlot.className}
@@ -715,7 +766,27 @@ const ResourceWeekHeaderRows = ({
 							)}
 							style={dayHeaderSlot.style}
 						>
-							<HeaderDayLabel isTodayCol={col.isToday} label={label} useBadge />
+							{hasCustomFormat ? (
+								<HeaderDayLabel
+									isTodayCol={col.isToday}
+									label={formattedDay}
+									useBadge
+								/>
+							) : (
+								<>
+									<HeaderDayLabel
+										isTodayCol={col.isToday}
+										label={weekdayLabel}
+										useBadge={false}
+									/>
+									<HeaderDayLabel
+										isTodayCol={col.isToday}
+										label={String(col.day.day)}
+										marginTop="0.125rem"
+										useBadge
+									/>
+								</>
+							)}
 						</div>
 					)
 				})}
@@ -859,7 +930,6 @@ const TimeGridHeaderRow = ({
 				formatters={formatters}
 				model={model}
 				options={options}
-				resHeaderSlot={resHeaderSlot}
 			/>
 		)
 	}

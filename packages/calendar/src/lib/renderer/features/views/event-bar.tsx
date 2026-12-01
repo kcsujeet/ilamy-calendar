@@ -282,7 +282,7 @@ const buildTruncationAttrs = (
 const PREVIEW_BAR_STYLES = {
 	pointerEvents: 'none',
 	boxShadow:
-		'0 10px 25px rgb(0 0 0 / 0.2), inset 0 0 0 2px var(--ilamy-fg, #18181b)',
+		'0 8px 20px rgb(0 0 0 / 0.14), inset 0 0 0 1.5px color-mix(in srgb, var(--ilamy-muted-fg, #71717a) 60%, transparent)',
 	border: '1.5px solid var(--ilamy-bg, #ffffff)',
 } as const
 

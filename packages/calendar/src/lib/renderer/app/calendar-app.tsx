@@ -408,7 +408,7 @@ const useCalendarInteractionsBinding = ({
 				selection.startCell.element.dataset.selectRange = 'true'
 				selection.endCell.element.dataset.selectRange = 'true'
 				selection.endCell.element.style.outline =
-					'2px solid var(--ilamy-primary, #18181b)'
+					'1.5px solid color-mix(in srgb, var(--ilamy-muted-fg, #71717a) 55%, transparent)'
 			},
 			onMoveCommit: (event, placement, info) => {
 				const cur = latestRef.current

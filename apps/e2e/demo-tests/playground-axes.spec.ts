@@ -829,4 +829,49 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 			}
 		}
 	})
+
+	test('dragging renders soft drop-cell tint without dark per-cell outlines or harsh dark preview ring', async ({
+		page,
+	}) => {
+		await openDemo(page)
+		const bar = page
+			.locator('[data-ilamy-part="event-bar"][data-draggable="true"]')
+			.first()
+		await expect(bar).toBeVisible()
+		const box = await bar.boundingBox()
+		if (!box) throw new Error('Expected draggable event bar bounding box')
+
+		const startX = box.x + Math.min(20, box.width / 2)
+		const startY = box.y + box.height / 2
+		await page.mouse.move(startX, startY)
+		await page.mouse.down()
+		for (let i = 1; i <= 10; i++) {
+			await page.mouse.move(startX + i * 8, startY + i * 8)
+		}
+
+		const dragVisuals = await page.evaluate(() => {
+			const cells = Array.from(
+				document.querySelectorAll<HTMLElement>('[data-drop-target="true"]')
+			)
+			const preview = document.querySelector<HTMLElement>(
+				'[data-ilamy-part="event-drag-preview"]'
+			)
+			return {
+				cellCount: cells.length,
+				outlineStyles: cells.map((c) => getComputedStyle(c).outlineStyle),
+				allHaveTint: cells.every(
+					(c) => c.querySelector('[data-ilamy-drop-tint="true"]') !== null
+				),
+				previewBoxShadow: preview ? getComputedStyle(preview).boxShadow : '',
+			}
+		})
+		await page.mouse.up()
+
+		expect(dragVisuals.cellCount).toBeGreaterThan(0)
+		expect(dragVisuals.outlineStyles.every((s) => s === 'none')).toBe(true)
+		expect(dragVisuals.allHaveTint).toBe(true)
+		expect(dragVisuals.previewBoxShadow).not.toBe('none')
+		expect(dragVisuals.previewBoxShadow).not.toContain('rgb(24, 24, 27)')
+		expect(dragVisuals.previewBoxShadow).not.toContain('rgb(9, 9, 11)')
+	})
 })

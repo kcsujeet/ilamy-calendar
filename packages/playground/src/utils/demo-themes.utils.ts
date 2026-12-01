@@ -477,15 +477,13 @@ const TAILWIND_SLOT_PROPS: CalendarSlotProps = {
 	},
 	cell: {
 		className:
-			"bg-background [&[data-outside-month='true']]:bg-muted/35 [&[data-outside-month='true']]:text-muted-foreground [&[data-drop-target='valid']]:outline-2 [&[data-drop-target='valid']]:outline-primary [&[data-drop-target='valid']]:-outline-offset-2",
+			"bg-background [&[data-outside-month='true']]:bg-muted/35 [&[data-outside-month='true']]:text-muted-foreground",
 	},
 	cellToday: {
-		className:
-			"bg-background [&[data-drop-target='valid']]:outline-2 [&[data-drop-target='valid']]:outline-primary [&[data-drop-target='valid']]:-outline-offset-2",
+		className: 'bg-background',
 	},
 	cellNonBusiness: {
-		className:
-			"bg-muted/55 text-muted-foreground [&[data-drop-target='valid']]:outline-2 [&[data-drop-target='valid']]:outline-primary [&[data-drop-target='valid']]:-outline-offset-2",
+		className: 'bg-muted/55 text-muted-foreground',
 	},
 	cellDisabled: {
 		className: 'bg-muted text-muted-foreground opacity-55 cursor-not-allowed',

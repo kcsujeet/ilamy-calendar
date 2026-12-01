@@ -113,4 +113,16 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 			/@container ilamy-header \(min-width:\s*50rem\)\s*\{[\s\S]*\[data-ilamy-slot=['"]view-switcher['"]\]\)\s*\{[^}]*display:\s*inline-flex[\s\S]*\[data-ilamy-part=['"]view-menu['"]\]\)\s*\{[^}]*display:\s*none/
 		)
 	})
+
+	it('uses subtle grey outline only for selection ranges and keeps drop-target cells outline-free', () => {
+		expect(themeCss).not.toMatch(
+			/\[data-drop-target=['"](?:true|valid)['"]\]\)\s*\{[^}]*outline:/
+		)
+		expect(themeCss).toMatch(
+			/\[data-ilamy-slot=['"]cell['"]\]\[data-drop-target=['"]invalid['"]\]\)\s*\{[^}]*outline:\s*2px dashed var\(--ilamy-danger\)/
+		)
+		expect(themeCss).toMatch(
+			/\[data-ilamy-slot=['"]cell['"]\]\[data-select-range=['"]true['"]\]\)\s*\{[^}]*var\(--ilamy-muted-fg\)/
+		)
+	})
 })

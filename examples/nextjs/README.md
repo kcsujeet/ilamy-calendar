@@ -77,13 +77,21 @@ bun run dev  # Uses bunx to run Next.js with Bun
 nextjs/
 ├── src/
 │   ├── app/
-│   │   ├── layout.tsx       # Root layout
-│   │   ├── page.tsx         # Home page
-│   │   └── globals.css      # Global styles with Tailwind v4
+│   │   ├── layout.tsx                   # Root layout with route nav
+│   │   ├── page.tsx                     # / (Plain CSS)
+│   │   ├── unstyled/page.tsx            # /unstyled
+│   │   ├── tailwind-radix/page.tsx      # /tailwind-radix
+│   │   ├── tailwind-base-ui/page.tsx    # /tailwind-base-ui
+│   │   ├── mui/page.tsx                 # /mui
+│   │   └── globals.css                  # Global styles with Tailwind v4
 │   └── components/
-│       └── calendar.tsx     # Calendar component with 'use client'
+│       ├── plain-css/
+│       ├── unstyled/
+│       ├── tailwind-radix/
+│       ├── tailwind-base-ui/
+│       └── mui/
 ├── package.json
-├── next.config.mjs
+├── next.config.ts
 └── tsconfig.json
 ```
 

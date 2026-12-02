@@ -395,11 +395,15 @@ import { icalPlugin } from '@ilamy/calendar/plugins/ical';
 
 ## Examples
 
-Explore the [examples directory](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples) for complete implementation patterns:
+Explore the [examples directory](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples) for complete implementation patterns across frameworks, CSS strategies, and component libraries:
 
-- [Next.js](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/nextjs) — Integration with Next.js and Tailwind CSS.
-- [Astro](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/astro) — Static site integration with Astro.
-- [Vite](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/vite) — Fast, minimal setup using Vite.
+- [Vite + React 19](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/vite) — Plain CSS, Unstyled, Tailwind + Radix/Base UI, StyleX + Radix, and MUI.
+- [Next.js App Router](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/nextjs) — Dedicated App Router routes for Plain CSS, Unstyled, Tailwind + Radix/Base UI, and MUI.
+- [Astro 7](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/astro) — `client:only="react"` pages for Plain CSS, Unstyled, Tailwind + Radix/Base UI, and MUI.
+- [Vue 3.5](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/vue) — Plain CSS, Unstyled, and Tailwind + Reka UI scoped slots.
+- [Svelte 5](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/svelte) — Plain CSS, Unstyled, and Tailwind + Bits UI slots.
+- [Solid 2.0](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/solid) — Plain CSS, Unstyled, and Tailwind + Solid slot components.
+- [Angular 22](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/angular) — Standalone zoneless `<ilamy-calendar>` with Plain CSS, Unstyled, and Tailwind + custom `SlotMount`.
 
 ---
 

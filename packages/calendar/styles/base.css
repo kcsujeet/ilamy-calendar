@@ -337,6 +337,11 @@
 		scrollbar-width: none;
 	}
 
+	:where([data-ilamy-part='month-grid']) {
+		display: flex;
+		flex-direction: column;
+	}
+
 	:where([data-ilamy-slot='grid-scroll'])::-webkit-scrollbar {
 		display: none;
 	}

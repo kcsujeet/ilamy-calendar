@@ -376,4 +376,247 @@ test.describe('Phase 3 QA Protocol: Cross-Framework Renderer Parity & Defect Cla
 			expect(createPayloads[fw]).toEqual(createPayloads.react)
 		}
 	})
+
+	test('Zero double borders across Day, Week, Resource (horizontal/vertical), and Agenda views in plain and tailwind CSS modes', async ({
+		page,
+	}) => {
+		for (const css of ['plain', 'tailwind'] as const) {
+			// 1. Day view (with all-day row): day-banner must have 0px right & bottom borders
+			await page.goto(`/?scenario=basic&view=day&framework=vue&css=${css}`)
+			await page.waitForSelector('[data-testid="dom-day-view"]')
+			const dayWithAllDay = await page.evaluate(() => {
+				const banner = document.querySelector('[data-ilamy-part="day-banner"]')
+				const allDayRow = document.querySelector(
+					'[data-ilamy-part="all-day-row"]'
+				)
+				const gridHeader = document.querySelector(
+					'[data-ilamy-slot="grid-header"]'
+				)
+				const lastAllDayCell = document.querySelector(
+					'[data-ilamy-part="all-day-cell"][data-last-col="true"]'
+				)
+				const hours = document.querySelectorAll(
+					'[data-ilamy-part="time-axis-hour"]'
+				)
+				const lastHour = hours.item(hours.length - 1)
+				const lastSlot = document.querySelector(
+					'[data-ilamy-part="time-slot"][data-last-row="true"]'
+				)
+				return {
+					bannerRight: banner ? getComputedStyle(banner).borderRightWidth : '',
+					bannerBottom: banner
+						? getComputedStyle(banner).borderBottomWidth
+						: '',
+					allDayTop: allDayRow
+						? getComputedStyle(allDayRow).borderTopWidth
+						: '',
+					allDayBottom: allDayRow
+						? getComputedStyle(allDayRow).borderBottomWidth
+						: '',
+					gridHeaderBottom: gridHeader
+						? getComputedStyle(gridHeader).borderBottomWidth
+						: '',
+					lastAllDayRight: lastAllDayCell
+						? getComputedStyle(lastAllDayCell).borderRightWidth
+						: '',
+					lastHourBottom: lastHour
+						? getComputedStyle(lastHour).borderBottomWidth
+						: '',
+					lastSlotBottom: lastSlot
+						? getComputedStyle(lastSlot).borderBottomWidth
+						: '',
+				}
+			})
+			expect(dayWithAllDay, `${css} Day with allDay`).toEqual({
+				bannerRight: '0px',
+				bannerBottom: '0px',
+				allDayTop: '1px',
+				allDayBottom: '1px',
+				gridHeaderBottom: '0px',
+				lastAllDayRight: '0px',
+				lastHourBottom: '0px',
+				lastSlotBottom: '0px',
+			})
+
+			// 2. Day view (without all-day row): grid-header owns single 1px bottom border
+			await page.goto(
+				`/?scenario=basic&view=day&allDaySlot=false&framework=vue&css=${css}`
+			)
+			await page.waitForSelector('[data-testid="dom-day-view"]')
+			const dayNoAllDay = await page.evaluate(() => {
+				const banner = document.querySelector('[data-ilamy-part="day-banner"]')
+				const gridHeader = document.querySelector(
+					'[data-ilamy-slot="grid-header"]'
+				)
+				return {
+					bannerRight: banner ? getComputedStyle(banner).borderRightWidth : '',
+					bannerBottom: banner
+						? getComputedStyle(banner).borderBottomWidth
+						: '',
+					gridHeaderBottom: gridHeader
+						? getComputedStyle(gridHeader).borderBottomWidth
+						: '',
+				}
+			})
+			expect(dayNoAllDay, `${css} Day without allDay`).toEqual({
+				bannerRight: '0px',
+				bannerBottom: '0px',
+				gridHeaderBottom: '1px',
+			})
+
+			// 3. Week view
+			await page.goto(`/?scenario=basic&view=week&framework=vue&css=${css}`)
+			await page.waitForSelector('[data-testid="dom-week-view"]')
+			const weekCheck = await page.evaluate(() => {
+				const headerRow = document.querySelector(
+					'[data-ilamy-part="time-grid-header-row"]'
+				)
+				const lastHeaderCol = headerRow?.lastElementChild
+				const hours = document.querySelectorAll(
+					'[data-ilamy-part="time-axis-hour"]'
+				)
+				const lastHour = hours.item(hours.length - 1)
+				return {
+					headerRowBottom: headerRow
+						? getComputedStyle(headerRow).borderBottomWidth
+						: '',
+					lastHeaderColRight: lastHeaderCol
+						? getComputedStyle(lastHeaderCol).borderRightWidth
+						: '',
+					lastHourBottom: lastHour
+						? getComputedStyle(lastHour).borderBottomWidth
+						: '',
+				}
+			})
+			expect(weekCheck, `${css} Week`).toEqual({
+				headerRowBottom: '0px',
+				lastHeaderColRight: '0px',
+				lastHourBottom: '0px',
+			})
+
+			// 4. Horizontal Resource Month (daily): no extra bottom border on res-h-day-group or last row
+			await page.goto(
+				`/?scenario=resources&view=month&orientation=horizontal&framework=vue&css=${css}`
+			)
+			await page.waitForSelector('[data-ilamy-part="res-h-day-group"]')
+			const resHMonth = await page.evaluate(() => {
+				const dayGroup = document.querySelector(
+					'[data-ilamy-part="res-h-day-group"]'
+				)
+				const lastDayGroup = document.querySelector(
+					'[data-ilamy-part="res-h-day-group"][data-last-col="true"]'
+				)
+				const rows = document.querySelectorAll('[data-ilamy-part="res-h-row"]')
+				const lastRow = rows.item(rows.length - 1)
+				const lastResHdr = lastRow?.querySelector(
+					'[data-ilamy-slot="resource-header"]'
+				)
+				const lastCell = lastRow?.querySelector('[data-ilamy-slot="cell"]')
+				return {
+					dayGroupBottom: dayGroup
+						? getComputedStyle(dayGroup).borderBottomWidth
+						: '',
+					lastDayGroupRight: lastDayGroup
+						? getComputedStyle(lastDayGroup).borderRightWidth
+						: '',
+					lastResHdrBottom: lastResHdr
+						? getComputedStyle(lastResHdr).borderBottomWidth
+						: '',
+					lastCellBottom: lastCell
+						? getComputedStyle(lastCell).borderBottomWidth
+						: '',
+				}
+			})
+			expect(resHMonth, `${css} Horizontal Resource Month`).toEqual({
+				dayGroupBottom: '0px',
+				lastDayGroupRight: '0px',
+				lastResHdrBottom: '0px',
+				lastCellBottom: '0px',
+			})
+
+			// 5. Horizontal Resource Week (hourly): hourly day-group has 1px bottom, last row has 0px bottom
+			await page.goto(
+				`/?scenario=resources&view=week&orientation=horizontal&granularity=hourly&framework=vue&css=${css}`
+			)
+			await page.waitForSelector('[data-testid="dom-resource-hourly-grid"]')
+			const resHHourly = await page.evaluate(() => {
+				const dayGroup = document.querySelector(
+					'[data-ilamy-part="res-h-day-group"][data-hourly="true"]'
+				)
+				const hourCell = document.querySelector(
+					'[data-ilamy-part="res-h-hour-cell"]'
+				)
+				const rows = document.querySelectorAll('[data-ilamy-part="res-h-row"]')
+				const lastRow = rows.item(rows.length - 1)
+				const lastResHdr = lastRow?.querySelector(
+					'[data-ilamy-slot="resource-header"]'
+				)
+				const lastTrackCell = lastRow?.querySelector(
+					'[data-ilamy-part="res-h-track"] > [data-ilamy-slot="cell"]'
+				)
+				return {
+					dayGroupBottom: dayGroup
+						? getComputedStyle(dayGroup).borderBottomWidth
+						: '',
+					hourCellBottom: hourCell
+						? getComputedStyle(hourCell).borderBottomWidth
+						: '',
+					lastResHdrBottom: lastResHdr
+						? getComputedStyle(lastResHdr).borderBottomWidth
+						: '',
+					lastTrackCellBottom: lastTrackCell
+						? getComputedStyle(lastTrackCell).borderBottomWidth
+						: '',
+				}
+			})
+			expect(resHHourly, `${css} Horizontal Resource Hourly`).toEqual({
+				dayGroupBottom: '1px',
+				hourCellBottom: '0px',
+				lastResHdrBottom: '0px',
+				lastTrackCellBottom: '0px',
+			})
+
+			// 6. Vertical Resource Day: last resource header has 0px right border & last time-axis-hour has 0px bottom
+			await page.goto(
+				`/?scenario=resources&view=day&orientation=vertical&framework=vue&css=${css}`
+			)
+			await page.waitForSelector('[data-testid="dom-day-view"]')
+			const resVDay = await page.evaluate(() => {
+				const headerRow = document.querySelector(
+					'[data-ilamy-part="time-grid-header-row"]'
+				)
+				const lastResHdr = headerRow?.lastElementChild
+				const hours = document.querySelectorAll(
+					'[data-ilamy-part="time-axis-hour"]'
+				)
+				const lastHour = hours.item(hours.length - 1)
+				return {
+					headerRowBottom: headerRow
+						? getComputedStyle(headerRow).borderBottomWidth
+						: '',
+					lastResHdrRight: lastResHdr
+						? getComputedStyle(lastResHdr).borderRightWidth
+						: '',
+					lastHourBottom: lastHour
+						? getComputedStyle(lastHour).borderBottomWidth
+						: '',
+				}
+			})
+			expect(resVDay, `${css} Vertical Resource Day`).toEqual({
+				headerRowBottom: '0px',
+				lastResHdrRight: '0px',
+				lastHourBottom: '0px',
+			})
+
+			// 7. Agenda view: last agenda-day has 0px bottom border
+			await page.goto(`/?scenario=basic&view=agenda&framework=vue&css=${css}`)
+			await page.waitForSelector('[data-testid="agenda-view"]')
+			const agendaLastBottom = await page.evaluate(() => {
+				const days = document.querySelectorAll('[data-ilamy-part="agenda-day"]')
+				const lastDay = days.item(days.length - 1)
+				return lastDay ? getComputedStyle(lastDay).borderBottomWidth : ''
+			})
+			expect(agendaLastBottom, `${css} Agenda last day bottom`).toBe('0px')
+		}
+	})
 })

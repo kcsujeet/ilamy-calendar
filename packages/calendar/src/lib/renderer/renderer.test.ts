@@ -1749,4 +1749,75 @@ describe('lib/renderer Preact mountCalendar', () => {
 
 		cal.destroy()
 	})
+
+	it('does not scroll away from 00:00 when neither scrollTime nor scrollToNow is provided', async () => {
+		const origRect = Element.prototype.getBoundingClientRect
+		Element.prototype.getBoundingClientRect = function () {
+			const hourAttr = this.getAttribute('data-hour')
+			if (hourAttr !== null) {
+				const hour = Number(hourAttr)
+				const pos = hour * 60
+				return {
+					top: pos,
+					left: pos,
+					width: 60,
+					height: 60,
+					right: pos + 60,
+					bottom: pos + 60,
+					x: pos,
+					y: pos,
+					toJSON: () => ({}),
+				} as DOMRect
+			}
+			return origRect.call(this)
+		}
+
+		try {
+			const weekContainer = createContainer()
+			const weekCal = mountCalendar(weekContainer, {
+				initialDate: '2026-11-19T09:00:00Z',
+				initialView: 'week',
+				timezone: 'UTC',
+			})
+			await flushPreact()
+			const weekVp = weekContainer.querySelector<HTMLElement>(
+				'[data-ilamy-slot="grid-scroll"]'
+			)
+			expect(weekVp).not.toBeNull()
+			expect(weekVp?.scrollTop ?? -1).toBe(0)
+			weekCal.destroy()
+
+			const resContainer = createContainer()
+			const resCal = mountCalendar(resContainer, {
+				initialDate: '2026-11-19T09:00:00Z',
+				initialView: 'day',
+				orientation: 'horizontal',
+				resources: [{ id: 'r1', title: 'Room A' }],
+				timezone: 'UTC',
+			})
+			await flushPreact()
+			const resVp = resContainer.querySelector<HTMLElement>(
+				'[data-ilamy-slot="grid-scroll"]'
+			)
+			expect(resVp).not.toBeNull()
+			expect(resVp?.scrollLeft ?? -1).toBe(0)
+			resCal.destroy()
+		} finally {
+			Element.prototype.getBoundingClientRect = origRect
+		}
+	})
+
+	it('marks single-day banner with data-last-col so day-header separator rules never double the right border', async () => {
+		const container = createContainer()
+		const cal = mountCalendar(container, {
+			initialDate: '2026-12-01T09:00:00Z',
+			initialView: 'day',
+			timezone: 'UTC',
+		})
+		await flushPreact()
+		const banner = container.querySelector('[data-ilamy-part="day-banner"]')
+		expect(banner).not.toBeNull()
+		expect(banner?.getAttribute('data-last-col')).toBe('true')
+		cal.destroy()
+	})
 })

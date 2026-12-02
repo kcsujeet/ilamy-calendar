@@ -125,4 +125,46 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 			/\[data-ilamy-slot=['"]cell['"]\]\[data-select-range=['"]true['"]\]\)\s*\{[^}]*var\(--ilamy-muted-fg\)/
 		)
 	})
+
+	it('stretches month-row elements vertically inside flex-column month-grid scroll container', () => {
+		expect(baseCss).toMatch(
+			/\[data-ilamy-part=['"]month-grid['"]\]\)\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column/
+		)
+		expect(baseCss).toMatch(
+			/\[data-ilamy-part=['"]month-row['"]\]\)\s*\{[^}]*flex:\s*1\s+1\s+0%/
+		)
+	})
+
+	it('avoids double borders on day-banner, time-axis-hour, res-h-day-group, week-num-cell, and agenda-day', () => {
+		expect(themeCss).not.toMatch(
+			/\[data-ilamy-part=['"]day-banner['"]\]\)\s*\{[^}]*border-block-end:/
+		)
+		expect(themeCss).toMatch(
+			/\[data-ilamy-slot=['"]day-header['"]\]:not\(:last-child\):not\(\[data-last-col=['"]true['"]\]\):not\(\[data-ilamy-part=['"]day-banner['"]\]\)/
+		)
+		expect(themeCss).not.toMatch(
+			/\[data-ilamy-part=['"]time-axis-hour['"]\]\)\s*\{[^}]*border-block-end:/
+		)
+		expect(themeCss).toMatch(
+			/\[data-ilamy-part=['"]time-axis-hour['"]\]:not\(:last-child\)\)\s*\{[^}]*border-block-end:/
+		)
+		expect(themeCss).not.toMatch(
+			/\[data-ilamy-part=['"]res-h-day-group['"]\]\)\s*\{[^}]*border-block-end:/
+		)
+		expect(themeCss).toMatch(
+			/\[data-ilamy-part=['"]res-h-day-group['"]\]\[data-hourly=['"]true['"]\]\)\s*\{[^}]*border-block-end:/
+		)
+		expect(themeCss).not.toMatch(
+			/\[data-unstyled=['"]true['"]\]\)\s*\[data-ilamy-part=['"]week-num-cell['"]\]\)\s*\{[^}]*border-block-end:/
+		)
+		expect(themeCss).toMatch(
+			/\[data-ilamy-part=['"]month-row['"]\]:not\(:last-child\)\s*\[data-ilamy-part=['"]week-num-cell['"]\]\)\s*\{[^}]*border-block-end:/
+		)
+		expect(themeCss).not.toMatch(
+			/\[data-ilamy-part=['"]agenda-day['"]\]\)\s*\{[^}]*border-block-end:/
+		)
+		expect(themeCss).toMatch(
+			/\[data-ilamy-part=['"]agenda-day['"]\]:not\(:last-child\)\)\s*\{[^}]*border-block-end:/
+		)
+	})
 })

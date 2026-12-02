@@ -58,8 +58,13 @@ bun run dev
 vite/
 ├── src/
 │   ├── components/
-│   │   └── Calendar.tsx     # Calendar component
-│   ├── App.tsx              # Root app component
+│   │   ├── plain-css/
+│   │   ├── unstyled/
+│   │   ├── tailwind-radix/
+│   │   ├── tailwind-base-ui/
+│   │   ├── stylex-radix/
+│   │   └── mui/
+│   ├── App.tsx              # Tab switcher across all 6 combinations
 │   ├── main.tsx             # Entry point
 │   └── index.css            # Global styles with @ilamy/calendar/styles.css + Tailwind v4
 ├── index.html

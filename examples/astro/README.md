@@ -10,10 +10,10 @@ The calendar **must** use the `client:only="react"` directive. Other directives 
 
 ```astro
 ---
-import Calendar from '../components/Calendar'
+import { PlainCssCalendar } from '../components/plain-css/plain-css-calendar'
 ---
 
-<Calendar client:only="react" />
+<PlainCssCalendar client:only="react" />
 ```
 
 ### 2. Astro Configuration with Vite
@@ -91,11 +91,19 @@ bun run dev  # Uses bunx to run Astro with Bun
 astro/
 ├── src/
 │   ├── components/
-│   │   └── Calendar.tsx     # React calendar component
+│   │   ├── plain-css/
+│   │   ├── unstyled/
+│   │   ├── tailwind-radix/
+│   │   ├── tailwind-base-ui/
+│   │   └── mui/
 │   ├── layouts/
-│   │   └── Layout.astro     # Base layout
+│   │   └── Layout.astro     # Base layout with route nav
 │   ├── pages/
-│   │   └── index.astro      # Home page with client:only directive
+│   │   ├── index.astro
+│   │   ├── unstyled.astro
+│   │   ├── tailwind-radix.astro
+│   │   ├── tailwind-base-ui.astro
+│   │   └── mui.astro
 │   └── styles/
 │       └── global.css       # Global styles with Tailwind v4
 ├── package.json

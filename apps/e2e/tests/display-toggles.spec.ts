@@ -206,6 +206,40 @@ test.describe('scrollTime minutes', () => {
 		expect(Math.abs(scrolled - rowMiddle)).toBeLessThanOrEqual(TOLERANCE_PX)
 	})
 
+	test('week time grid opens at 12 AM (top) when neither scrollTime nor scrollToNow is set', async ({
+		page,
+	}) => {
+		await gotoScenario(page, {
+			scenario: 'basic',
+			view: 'week',
+			settings: { height: '500px' },
+		})
+
+		const scrollTop = await page.evaluate(
+			() =>
+				document.querySelector('[data-testid="dom-week-view"]')?.scrollTop ?? -1
+		)
+		expect(scrollTop).toBe(0)
+	})
+
+	test('resource day timeline opens at 12 AM (start) when neither scrollTime nor scrollToNow is set', async ({
+		page,
+	}) => {
+		await gotoScenario(page, {
+			scenario: 'seed-resources',
+			view: 'day',
+			orientation: 'horizontal',
+			settings: { height: '500px' },
+		})
+
+		const scrollLeft = await page.evaluate(
+			() =>
+				document.querySelector('[data-testid="dom-resource-hourly-grid"]')
+					?.scrollLeft ?? -1
+		)
+		expect(scrollLeft).toBe(0)
+	})
+
 	test('scrollToNow lands at the start of the 2 PM row at 14:30', async ({
 		page,
 	}) => {

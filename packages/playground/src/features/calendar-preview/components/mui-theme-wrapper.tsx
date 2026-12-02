@@ -520,6 +520,7 @@ export function MuiThemeWrapper({
 					},
 				},
 				shape: { borderRadius: 10 },
+				typography: { fontFamily: 'inherit' },
 			}),
 		[mode, palette.primary, palette.primaryDark]
 	)

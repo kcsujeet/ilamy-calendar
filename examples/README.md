@@ -1,89 +1,44 @@
-# ilamy Calendar - Framework Examples
+# @ilamy/calendar Examples
 
-This directory contains integration examples for using ilamy Calendar with popular frameworks.
+Standalone starter and reference applications covering every supported framework, host router, CSS strategy, and component library for `@ilamy/calendar` v4.
 
-## Available Examples
+## Directory
 
-### [Next.js](./nextjs)
+| Project | Stack | Included Reference Combinations |
+| --- | --- | --- |
+| [vite](./vite) | React 19 + Vite 8 | `plain-css/`, `unstyled/`, `tailwind-radix/`, `tailwind-base-ui/`, `stylex-radix/`, `mui/` |
+| [nextjs](./nextjs) | React 19 + Next.js 16 (App Router routes) | `plain-css/`, `unstyled/`, `tailwind-radix/`, `tailwind-base-ui/`, `mui/` |
+| [astro](./astro) | React 19 + Astro 7 (`client:only="react"` pages) | `plain-css/`, `unstyled/`, `tailwind-radix/`, `tailwind-base-ui/`, `mui/` |
+| [vue](./vue) | Vue 3.5 + Vite 8 (`@ilamy/calendar/vue`) | `plain-css/`, `unstyled/`, `tailwind-reka-ui/` |
+| [svelte](./svelte) | Svelte 5 + Vite 8 (`@ilamy/calendar/svelte`) | `plain-css/`, `unstyled/`, `tailwind-bits-ui/` |
+| [solid](./solid) | Solid 2.0 + Vite 8 (`@ilamy/calendar/solid`) | `plain-css/`, `unstyled/`, `tailwind-custom-slots/` |
+| [angular](./angular) | Angular 22 standalone (`@ilamy/calendar/angular`) | `plain-css/`, `unstyled/`, `tailwind-custom-slots/` |
 
-Complete example showing how to integrate ilamy Calendar with Next.js 15 using the App Router.
+## Looking for a Specific Combination?
 
-**Key features:**
-
-- Uses `'use client'` directive for client-side rendering
-- Tailwind CSS v4 configuration
-- TypeScript support
-- Works with both App Router and Pages Router
-
-[View Next.js Example →](./nextjs)
-
-### [Astro](./astro)
-
-Complete example showing how to integrate ilamy Calendar with Astro 5+ using React integration.
-
-**Key features:**
-
-- Uses `client:only="react"` directive (required)
-- Astro React integration with Vite
-- Tailwind CSS v4 via `@tailwindcss/vite` plugin
-- TypeScript support
-
-[View Astro Example →](./astro)
+- **Next.js + MUI** → [examples/nextjs/src/components/mui](./nextjs/src/components/mui) & [examples/nextjs/src/app/mui/page.tsx](./nextjs/src/app/mui/page.tsx)
+- **Next.js + Tailwind + Base UI** → [examples/nextjs/src/components/tailwind-base-ui](./nextjs/src/components/tailwind-base-ui) & [examples/nextjs/src/app/tailwind-base-ui/page.tsx](./nextjs/src/app/tailwind-base-ui/page.tsx)
+- **Astro + Tailwind + Base UI** → [examples/astro/src/components/tailwind-base-ui](./astro/src/components/tailwind-base-ui) & [examples/astro/src/pages/tailwind-base-ui.astro](./astro/src/pages/tailwind-base-ui.astro)
+- **Vite + StyleX + Radix UI** → [examples/vite/src/components/stylex-radix](./vite/src/components/stylex-radix)
+- **Vue 3.5 + Tailwind + Reka UI** → [examples/vue/src/components/tailwind-reka-ui](./vue/src/components/tailwind-reka-ui)
+- **Svelte 5 + Tailwind + Bits UI** → [examples/svelte/src/components/tailwind-bits-ui](./svelte/src/components/tailwind-bits-ui)
+- **Solid 2.0 + Tailwind + Custom Slots** → [examples/solid/src/components/tailwind-custom-slots](./solid/src/components/tailwind-custom-slots)
+- **Angular 22 + Tailwind + Custom SlotMount** → [examples/angular/src/app/components/tailwind-custom-slots](./angular/src/app/components/tailwind-custom-slots)
 
 ## Quick Start
 
-Each example is a standalone project. To run an example:
+Each folder is a self-contained project with its own `package.json`, `bunfig.toml`, and `README.md`.
 
 ```bash
-# Navigate to the example directory
-cd nextjs  # or cd astro
-
-# Install dependencies
-npm install
-# or
-bun install  # Uses isolated installs (see bunfig.toml)
-
-# Run the development server
-npm run dev
-# or
+cd examples/vite   # or nextjs, astro, vue, svelte, solid, angular
+bun install
 bun run dev
 ```
 
-### Bun Users
-
-Both examples include a `bunfig.toml` file that enables [isolated installs](https://bun.com/docs/pm/isolated-installs). This prevents lockfile conflicts with parent directories and ensures clean dependency management.
-
-## Common Integration Requirements
-
-All examples require the calendar package and its peer dependencies:
+To verify every example install, build, and live Playwright render from the repo root:
 
 ```bash
-npm install @ilamy/calendar react react-dom tailwindcss
+bun run verify:examples
 ```
 
-No `dayjs` installation or plugin setup is required — pass ISO 8601 strings or native `Date` objects directly.
-
-## Framework-Specific Notes
-
-### Next.js
-
-- Calendar components must use `'use client'` directive
-- Compatible with both App Router (Next.js 13+) and Pages Router
-- Server components can pass props to client calendar components
-
-### Astro
-
-- **Must use `client:only="react"`** - other directives like `client:load` or `client:idle` will not work
-- Requires `@astrojs/react` integration
-- Uses Vite-based Tailwind CSS setup with `@tailwindcss/vite` plugin
-- Calendar component is a standard React component
-
-## Documentation
-
-For complete documentation, visit [ilamy.dev/docs](https://ilamy.dev/docs)
-
-## Need Help?
-
-- [Documentation](https://ilamy.dev/docs)
-- [GitHub Issues](https://github.com/kcsujeet/ilamy-calendar/issues)
-- [FAQ](https://ilamy.dev/docs/help/faq)
+> **Note for standalone copies:** Inside this monorepo, `@ilamy/calendar` points to `file:../../packages/calendar` so changes in `packages/calendar` are validated directly. When copying an example outside the repo, replace that dependency with `"^4.0.0"`.

@@ -827,6 +827,7 @@ const TimeGridSingleDayBanner = ({
 			className={dayHeaderSlot.className}
 			data-ilamy-part="day-banner"
 			data-ilamy-slot="day-header"
+			data-last-col="true"
 			data-testid="day-view-header"
 			style={dayHeaderSlot.style}
 		>
@@ -1703,8 +1704,7 @@ const VerticalTimeGrid = ({
 
 	useScrollToTime({
 		viewportRef,
-		scrollTime:
-			options.scrollTime ?? (options.scrollToNow ? undefined : '08:00'),
+		scrollTime: options.scrollTime,
 		scrollToNow: options.scrollToNow,
 		scrollRequest,
 		enabled: !actions.ownerState.hasResourceAxis || state.resources.length > 0,

@@ -137,7 +137,6 @@
 
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='day-banner']) {
 		background-color: var(--ilamy-bg);
-		border-block-end: 1px solid var(--ilamy-border);
 		padding: 0.625rem 0.75rem;
 		font-size: 1rem;
 		font-weight: 600;
@@ -147,7 +146,7 @@
 		background-color: var(--ilamy-border);
 	}
 
-	:where([data-ilamy-root]:not([data-unstyled='true']) :not([data-ilamy-grid-lines='true']) > [data-ilamy-slot='day-header']:not(:last-child):not([data-last-col='true'])) {
+	:where([data-ilamy-root]:not([data-unstyled='true']) :not([data-ilamy-grid-lines='true']) > [data-ilamy-slot='day-header']:not(:last-child):not([data-last-col='true']):not([data-ilamy-part='day-banner'])) {
 		border-inline-end: 1px solid var(--ilamy-border);
 	}
 
@@ -202,6 +201,9 @@
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='time-axis-hour']) {
 		color: var(--ilamy-muted-fg);
 		font-size: 11px;
+	}
+
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='time-axis-hour']:not(:last-child)) {
 		border-block-end: 1px solid color-mix(in srgb, var(--ilamy-border) 60%, transparent);
 	}
 
@@ -232,8 +234,11 @@
 		background-color: color-mix(in srgb, var(--ilamy-muted) 25%, var(--ilamy-bg));
 		color: var(--ilamy-muted-fg);
 		border-inline-end: 1px solid var(--ilamy-border);
-		border-block-end: 1px solid var(--ilamy-border);
 		font-size: 11px;
+	}
+
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='month-row']:not(:last-child) [data-ilamy-part='week-num-cell']) {
+		border-block-end: 1px solid var(--ilamy-border);
 	}
 
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='week-num-header']) {
@@ -307,10 +312,13 @@
 	/* Horizontal hourly header hour cells */
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='res-h-day-group']) {
 		background-color: var(--ilamy-bg);
-		border-block-end: 1px solid var(--ilamy-border);
 		padding-block: 0.375rem;
 		font-size: 0.75rem;
 		font-weight: 500;
+	}
+
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='res-h-day-group'][data-hourly='true']) {
+		border-block-end: 1px solid var(--ilamy-border);
 	}
 
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='res-h-day-group']:not(:last-child):not([data-last-col='true'])) {
@@ -489,8 +497,11 @@
 	}
 
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='agenda-day']) {
-		border-block-end: 1px solid var(--ilamy-border);
 		padding: 0.75rem 0.5rem;
+	}
+
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='agenda-day']:not(:last-child)) {
+		border-block-end: 1px solid var(--ilamy-border);
 	}
 
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='agenda-day-num']) {

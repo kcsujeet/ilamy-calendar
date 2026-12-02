@@ -2204,3 +2204,37 @@ test.describe('an all-day event on a vertical day grid (#322)', () => {
 		})
 	}
 })
+
+test.describe('Month grid height fill', () => {
+	test('fills the month grid height with zero bottom gap on sparse months', async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 700 })
+		await gotoScenario(page, {
+			scenario: 'basic',
+			view: 'month',
+		})
+
+		const geometry = await page.evaluate(() => {
+			const viewport = document.querySelector('[data-testid="dom-month-view"]')
+			const rows = Array.from(
+				document.querySelectorAll('[data-ilamy-part="month-row"]')
+			)
+			if (!viewport || rows.length === 0) return null
+			const scrollRect = viewport.getBoundingClientRect()
+			const lastRowRect = rows[rows.length - 1].getBoundingClientRect()
+			return {
+				rowCount: rows.length,
+				scrollBottom: Math.round(scrollRect.bottom),
+				lastRowBottom: Math.round(lastRowRect.bottom),
+				lastRowHeight: Math.round(lastRowRect.height),
+				gap: Math.round(scrollRect.bottom - lastRowRect.bottom),
+			}
+		})
+
+		expect(geometry).not.toBeNull()
+		expect(geometry?.rowCount).toBeGreaterThanOrEqual(5)
+		expect(geometry?.lastRowHeight).toBeGreaterThan(60)
+		expect(Math.abs(geometry?.gap ?? 999)).toBeLessThanOrEqual(2)
+	})
+})

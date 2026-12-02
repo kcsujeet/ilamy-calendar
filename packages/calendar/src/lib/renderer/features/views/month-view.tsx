@@ -107,6 +107,7 @@ export const MonthView = ({
 	return (
 		<div
 			aria-label={actions.t('month')}
+			data-ilamy-part="month-grid"
 			data-ilamy-slot="grid-scroll"
 			data-testid="dom-month-view"
 			ref={viewportRef}

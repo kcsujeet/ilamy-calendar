@@ -1053,8 +1053,7 @@ export const ResourceHorizontalGrid = ({
 
 	useScrollToTime({
 		viewportRef,
-		scrollTime:
-			options.scrollTime ?? (options.scrollToNow ? undefined : '08:00'),
+		scrollTime: options.scrollTime,
 		scrollToNow: options.scrollToNow,
 		scrollRequest,
 		enabled: isHourly

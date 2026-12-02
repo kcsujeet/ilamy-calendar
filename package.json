@@ -36,7 +36,8 @@
 		"release": "bun run build:lib && bun run check:dist-types && bun run publish:lib",
 		"release:dry": "bun run build:lib && bun run check:dist-types && cd packages/calendar && bun publish --dry-run",
 		"pre-commit": "bun run check:fix",
-		"prepare": "bunx husky"
+		"prepare": "bunx husky",
+		"verify:examples": "bun scripts/verify-examples.ts"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.8",

@@ -1,17 +1,30 @@
 import { expect, type Page, test } from '@playwright/test'
 import {
-	gotoScenario,
+	gotoScenario as gotoRawScenario,
 	releasePointer,
+	type ScenarioOptions,
 	settleAnimations,
 } from './support/harness'
 import { MonthGrid, TimeGrid } from './support/pages'
 
 /**
+ * Drag and resize require `@ilamy/calendar/plugins/interaction`; tests in this
+ * spec opt into `plugins: ['interaction']` by default unless they call
+ * `gotoRawScenario`.
+ */
+const gotoScenario = (page: Page, options: ScenarioOptions) =>
+	gotoRawScenario(page, {
+		...options,
+		plugins: ['interaction', ...(options.plugins ?? [])],
+	})
+
+/**
  * Drag and drop, deliberately last and deliberately narrow.
  *
- * `@dnd-kit` responds to real pointer sequences rather than to a synthetic
- * `dragstart`, so these need explicit move steps: a press, several small moves
- * so the sensor passes its activation constraint, then a release. That makes
+ * The pointer interaction engine responds to real pointer sequences rather than
+ * to a synthetic `dragstart`, so these need explicit move steps: a press,
+ * several small moves so the gesture passes its activation constraint, then a
+ * release. That makes
  * them the most timing-sensitive tests here.
  *
  * If they prove unstable they come out of the gate and stay an agent-driven
@@ -433,9 +446,9 @@ test.describe('drag and drop', () => {
 		page,
 	}) => {
 		// The offset only shows itself when the grab is NOT at the bar's start.
-		// dnd-kit has not measured the draggable at drag start, so reading its
-		// rect there yields no offset at all and the event silently re-anchors
-		// to its own start. Grab the THIRD column (Mar 12) and release one
+		// Without measuring the dragged element at drag start, the grab yields no
+		// offset at all and the event silently re-anchors to its own start.
+		// Grab the THIRD column (Mar 12) and release one
 		// column right: holding the grab point moves the event by exactly one
 		// day, while losing it would jump the start to the release column.
 		await gotoScenario(page, { scenario: 'timed-multi-day', view: 'month' })
@@ -471,9 +484,9 @@ test.describe('drag and drop', () => {
 		// The train rule, and FullCalendar's: an event moves BY a delta
 		// (https://fullcalendar.io/docs/eventDrop), so pushing it from the middle
 		// must not drag its start to your hand. A week view draws one bar per day
-		// column, and dnd-kit measures such a bar as its LABEL (28px) rather than
-		// the column (~1463px), which clamped the grab fraction to 1 and read
-		// every grab as the segment's end. One column right with no vertical
+		// column, and measuring the bar's label (28px) rather than the full
+		// column (~1463px) would clamp the grab fraction to 1 and treat every
+		// grab as the segment's end. One column right with no vertical
 		// movement then shifted the event by 13 hours instead of a day.
 		await gotoScenario(page, {
 			scenario: 'timed-multi-day',
@@ -590,9 +603,10 @@ test.describe('drag and drop', () => {
 		})
 		const grid = new TimeGrid(page)
 
-		// The nights this event covers are refused cells, and it starts anyway.
+		// The nights this event covers are shaded non-business cells; in v4.0
+		// business hours only shade without blocking drops unless constrained.
 		const nightCell = grid.slotAt('2025-03-11T02:00')
-		await expect(nightCell).toHaveAttribute('data-disabled', 'true')
+		await expect(nightCell).toHaveAttribute('data-non-business', 'true')
 
 		const businessSlot = grid.slotAt('2025-03-11T10:00')
 		const slotBox = await businessSlot.boundingBox()
@@ -629,13 +643,16 @@ test.describe('drag and drop', () => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'month',
-			settings: { businessHours: '9-17' },
+			settings: {
+				businessHours: '9-17',
+				eventConstraint: 'businessHours',
+			},
 		})
 		const month = new MonthGrid(page)
 
-		// 2025-03-08 is a Saturday, so business hours leave it disabled.
+		// 2025-03-08 is a Saturday: shaded by businessHours and refused by eventConstraint.
 		const closedDay = month.cellOn('2025-03-08')
-		await expect(closedDay).toHaveAttribute('data-disabled', 'true')
+		await expect(closedDay).toHaveAttribute('data-non-business', 'true')
 
 		await pressAndMoveTo(
 			page,
@@ -657,7 +674,10 @@ test.describe('drag and drop', () => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'month',
-			settings: { businessHours: '9-17' },
+			settings: {
+				businessHours: '9-17',
+				eventConstraint: 'businessHours',
+			},
 		})
 		const month = new MonthGrid(page)
 
@@ -688,7 +708,7 @@ test.describe('drag and drop', () => {
 		await expect
 			.poll(() =>
 				bar.evaluate((el) => {
-					const dimmed = el.closest('.opacity-50')
+					const dimmed = el.closest('[data-drag-origin="true"]')
 					return dimmed === null ? 'not dimmed' : 'dimmed'
 				})
 			)
@@ -696,13 +716,12 @@ test.describe('drag and drop', () => {
 		await releasePointer(page)
 	})
 
-	test('leaves the event alone when drag and drop is disabled', async ({
+	test('leaves the event alone and opens dialog on click when interaction plugin is omitted', async ({
 		page,
 	}) => {
-		await gotoScenario(page, {
+		await gotoRawScenario(page, {
 			scenario: 'basic',
 			view: 'month',
-			settings: { disableDragAndDrop: 'true' },
 		})
 		const month = new MonthGrid(page)
 
@@ -717,21 +736,25 @@ test.describe('drag and drop', () => {
 		const event = await month.eventNamed('Earlier in the month')
 
 		expect(event.start).toMatch(/^2025-03-04/)
+
+		// Plain event click still works without interactionPlugin.
+		await month.event('Earlier in the month').first().click()
+		await expect(page.getByRole('dialog')).toBeVisible()
 	})
 })
 
-// `editable`, `eventStartEditable` and `eventAllow` (roadmap 3.3.2): who may
-// move, and where a move may land.
+// `draggableEvents`, `event.editable` and `eventAllow`: who may move, and where
+// a move may land.
 test.describe('edit permissions', () => {
 	const MOVED_FROM = /^2025-03-04/
 
-	test('editable=false moves nothing and reports no change', async ({
+	test('draggableEvents=false and resizableEvents=none move nothing and report no change', async ({
 		page,
 	}) => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'month',
-			settings: { editable: 'false' },
+			settings: { draggableEvents: 'false', resizableEvents: 'none' },
 		})
 		const month = new MonthGrid(page)
 
@@ -746,13 +769,13 @@ test.describe('edit permissions', () => {
 		expect(await month.eventChanges()).toEqual([])
 	})
 
-	test('eventStartEditable=true lets events move under editable=false', async ({
+	test('draggableEvents=true and resizableEvents=none still let events move', async ({
 		page,
 	}) => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'month',
-			settings: { editable: 'false', eventStartEditable: 'true' },
+			settings: { draggableEvents: 'true', resizableEvents: 'none' },
 		})
 		const month = new MonthGrid(page)
 
@@ -821,16 +844,15 @@ test.describe('edit permissions', () => {
 	}) => {
 		await gotoScenario(page, { scenario: 'edit-permissions', view: 'month' })
 		const month = new MonthGrid(page)
-		// `bar` is the positioned wrapper; the element dnd-kit decorates is the
-		// one inside it that wears the cursor class.
-		const barOf = (eventId: string) =>
-			month.bar(eventId).locator('[class*="cursor-"]').first()
+		// `bar` is the positioned wrapper; the interactive element inside it
+		// carries the cursor and drag attributes.
+		const barOf = (eventId: string) => month.bar(eventId).first()
 		const lockedBar = barOf('locked-1')
 		const freeBar = barOf('free-1')
 
 		const dragAttributesOn = (bar: typeof lockedBar) =>
 			bar.evaluate((element) => ({
-				describedBy: element.hasAttribute('aria-describedby'),
+				draggable: element.getAttribute('data-draggable'),
 				disabled: element.hasAttribute('aria-disabled'),
 				role: element.hasAttribute('role'),
 			}))
@@ -838,12 +860,12 @@ test.describe('edit permissions', () => {
 		// opens it with Enter or Space (WCAG 2.1.1; accessibility.spec.ts). The
 		// role used to be absent, which left the bar unreachable without a mouse.
 		expect(await dragAttributesOn(lockedBar)).toEqual({
-			describedBy: false,
+			draggable: 'false',
 			disabled: false,
 			role: true,
 		})
 		expect(await dragAttributesOn(freeBar)).toMatchObject({
-			describedBy: true,
+			draggable: 'true',
 			role: true,
 		})
 
@@ -857,7 +879,7 @@ test.describe('edit permissions', () => {
 		await gotoScenario(page, {
 			scenario: 'edit-permissions',
 			view: 'month',
-			settings: { editable: 'false' },
+			settings: { draggableEvents: 'false', resizableEvents: 'none' },
 		})
 		const month = new MonthGrid(page)
 
@@ -1087,7 +1109,7 @@ test.describe('change info', () => {
 		const grid = new TimeGrid(page)
 		const skippedHourCell = page
 			.locator(
-				'[data-testid^="vertical-cell-"][data-start="2025-03-09T07:30:00.000Z"]'
+				'[data-ilamy-part="time-slot"][data-start="2025-03-09T07:30:00.000Z"]'
 			)
 			.first()
 		await expect(skippedHourCell).toBeAttached()
@@ -1133,9 +1155,8 @@ test.describe('change info', () => {
 })
 
 // Resizing an event by dragging an edge (kcsujeet/ilamy-calendar#93). A handle
-// is a pointer affordance on the end edge, and on the start edge with
-// `eventResizableFromStart`; FullCalendar's equivalent is `eventResizableFromStart`
-// (https://fullcalendar.io/docs/eventResizableFromStart).
+// is a pointer affordance controlled by `resizableEvents`: `'end'` (default),
+// `'start'`, `'both'`, or `'none'`.
 test.describe('resize', () => {
 	/**
 	 * Opens a scenario and waits out the header animations. A handle is a few
@@ -1215,7 +1236,7 @@ test.describe('resize', () => {
 		await releasePointer(page)
 	})
 
-	test('the start handle needs eventResizableFromStart, then drags the start earlier', async ({
+	test('the start handle needs resizableEvents="start" or "both", then drags the start earlier', async ({
 		page,
 	}) => {
 		await openSettled(page, {
@@ -1225,6 +1246,21 @@ test.describe('resize', () => {
 		})
 		await expect(page.locator('[data-resize-handle="start"]')).toHaveCount(0)
 
+		// `start` renders only the start handle and omits the end handle.
+		await openSettled(page, {
+			scenario: 'basic',
+			view: 'week',
+			settings: {
+				slot: 30,
+				scrollTime: '09:00',
+				resizableEvents: 'start',
+			},
+		})
+		await expect(page.locator('[data-resize-handle="start"]')).not.toHaveCount(
+			0
+		)
+		await expect(page.locator('[data-resize-handle="end"]')).toHaveCount(0)
+
 		// Tall, so dragging up has nothing to auto-scroll.
 		await page.setViewportSize({ width: 1280, height: 1800 })
 		await openSettled(page, {
@@ -1233,7 +1269,7 @@ test.describe('resize', () => {
 			settings: {
 				slot: 30,
 				scrollTime: '00:00',
-				eventResizableFromStart: 'true',
+				resizableEvents: 'both',
 			},
 		})
 		const grid = new TimeGrid(page)
@@ -1326,7 +1362,7 @@ test.describe('resize', () => {
 			orientation: 'horizontal',
 		})
 		const grid = new TimeGrid(page)
-		const bar = page.getByTestId('horizontal-event-res-1')
+		const bar = page.getByTestId('calendar-event-res-1')
 
 		// Released over ANOTHER resource's 11:00 hour: the end follows the time,
 		// the booking stays with Room A.
@@ -1369,7 +1405,7 @@ test.describe('resize', () => {
 		expect(row.end).toBe('2025-03-12T12:00:00.000Z')
 	})
 
-	test('eventDurationEditable=false shows no handle and still moves the event', async ({
+	test('resizableEvents="none" shows no handle and still moves the event', async ({
 		page,
 	}) => {
 		await openSettled(page, {
@@ -1378,7 +1414,7 @@ test.describe('resize', () => {
 			settings: {
 				slot: 30,
 				scrollTime: '09:00',
-				eventDurationEditable: 'false',
+				resizableEvents: 'none',
 			},
 		})
 		const grid = new TimeGrid(page)
@@ -1452,7 +1488,7 @@ test.describe('resize', () => {
 		})
 		const grid = new TimeGrid(page)
 		const occurrence = page
-			.locator('[data-testid^="vertical-event-standup"]')
+			.locator('[data-testid^="calendar-event-standup"]')
 			.nth(3)
 
 		// 09:00-09:15 on Wednesday the 12th, to 09:00-10:00.
@@ -1485,7 +1521,7 @@ test.describe('resize', () => {
 		})
 		const grid = new TimeGrid(page)
 		const handle = handleOf(
-			grid.allDayRow.getByTestId('horizontal-event-allday-1'),
+			grid.allDayRow.getByTestId('calendar-event-allday-1'),
 			'end'
 		)
 
@@ -1518,12 +1554,7 @@ test.describe('resize', () => {
 		})
 		const grid = new TimeGrid(page)
 		const wrapperBox = await grid.bars('short-1').first().boundingBox()
-		const visibleBox = await grid
-			.bars('short-1')
-			.first()
-			.locator('[class*="cursor-"]')
-			.first()
-			.boundingBox()
+		const visibleBox = await grid.bars('short-1').first().boundingBox()
 		const slotBox = await grid.slotAt('2025-03-12T09:00').boundingBox()
 		if (!wrapperBox || !visibleBox || !slotBox) {
 			throw new Error('the bar and its slot need a layout')
@@ -1542,7 +1573,11 @@ test.describe('resize', () => {
 			scenario: 'resource-hours',
 			view: 'week',
 			orientation: 'vertical',
-			settings: { slot: 30, scrollTime: '00:00' },
+			settings: {
+				slot: 30,
+				scrollTime: '00:00',
+				eventConstraint: 'businessHours',
+			},
 		})
 		const grid = new TimeGrid(page)
 
@@ -1572,7 +1607,11 @@ test.describe('resize', () => {
 			scenario: 'resource-hours',
 			view: 'week',
 			orientation: 'vertical',
-			settings: { slot: 30, scrollTime: '00:00' },
+			settings: {
+				slot: 30,
+				scrollTime: '00:00',
+				eventConstraint: 'businessHours',
+			},
 		})
 		const grid = new TimeGrid(page)
 
@@ -1767,7 +1806,7 @@ test.describe('a drop that crosses a boundary', () => {
 			const grid = new TimeGrid(page)
 			await settleAnimations(page)
 			const from = await at(
-				page.locator('[data-testid="horizontal-event-allday-1"]').first(),
+				page.locator('[data-testid="calendar-event-allday-1"]').first(),
 				grabbedAt,
 				0.5
 			)
@@ -1837,7 +1876,7 @@ test.describe('a drop that crosses a boundary', () => {
 			(event) => event.id === 'night-shift'
 		)
 		expect(moved?.end).toBe('2025-03-09T12:00:00.000Z')
-		expect(mirrorText).toContain('8:00pm – 8:00am')
+		expect(mirrorText).toContain('8:00 PM – 8:00 AM')
 		const [change] = await grid.eventChanges()
 		expect(change?.endDelta).toEqual(change?.delta)
 	})
@@ -1849,7 +1888,7 @@ const settleScroll = async (page: Page) => {
 	let still = 0
 	while (still < 4) {
 		const now = await page.evaluate(() => {
-			const cell = document.querySelector('[data-testid^="vertical-cell-"]')
+			const cell = document.querySelector('[data-ilamy-part="time-slot"]')
 			let scroller = cell?.parentElement ?? null
 			while (scroller && scroller.scrollHeight <= scroller.clientHeight + 1) {
 				scroller = scroller.parentElement
@@ -1866,11 +1905,11 @@ const settleScroll = async (page: Page) => {
 /*
  * A wheel turned during a drag moves the grid under a pointer that stays where
  * it is, and the drop has to follow the slot now under it. The sticky all-day
- * strip is what makes that hard: dnd-kit moves its measured box with the scroll
- * though the strip stays put, so after the wheel it sits over the pointer in
- * dnd-kit's eyes and a drop landed on it (the event turned all-day, or a start
- * resize did nothing). The pointer is held in the middle of the grid: near an
- * edge the drag scrolls itself, and the drop then depends on timing.
+ * strip stays put while the scrollable grid moves, so hit-testing against
+ * stale pre-scroll coordinates would wrongly land on the strip (turning the
+ * event all-day, or making a start resize do nothing). The pointer is held in
+ * the middle of the grid: near an edge the drag scrolls itself, and the drop
+ * then depends on timing.
  */
 test.describe('the wheel turned while a drag is held', () => {
 	type Mode = 'move' | 'resize-start'
@@ -1912,14 +1951,14 @@ test.describe('the wheel turned while a drag is held', () => {
 				snapDuration: 15,
 				scrollTime: '07:00',
 				height: '420px',
-				eventResizableFromStart: 'true',
+				resizableEvents: 'both',
 				seed: probeRow(scenario === 'seed-resources' ? 'r1' : undefined),
 			},
 		})
 		await settleAnimations(page)
 		const grid = new TimeGrid(page)
-		// Just inside where dnd-kit will measure the all-day strip once the wheel
-		// has turned: its drawn bottom edge, moved down by the scroll.
+		// Aim at where a stale pre-scroll bounding box of the all-day strip would
+		// have drifted after the wheel turn: its drawn bottom edge shifted down.
 		const strip = await page
 			.locator('[data-all-day="true"]')
 			.first()
@@ -1953,7 +1992,7 @@ test.describe('the wheel turned while a drag is held', () => {
 				const cell = document
 					.elementsFromPoint(px, py)
 					.find((el) =>
-						(el.getAttribute('data-testid') ?? '').startsWith('vertical-cell-')
+						(el.getAttribute('data-testid') ?? '').startsWith('time-slot-')
 					)
 				return cell?.getAttribute('data-start') ?? null
 			},
@@ -2017,11 +2056,9 @@ test.describe('the wheel turned while a drag is held', () => {
 
 /*
  * The all-day strip sits in the sticky header, so it stays where it is drawn
- * while the grid scrolls under it. dnd-kit moves a droppable's measured box
- * with the scroll of its scrollable ancestors, sticky or not, so once the grid
- * has scrolled since the drag began (a wheel turn, or the drag scrolling itself
- * as the pointer nears the strip at the top edge) the strip is measured below
- * where it is drawn and a drop on it hit nothing.
+ * while the grid scrolls under it. Hit-testing must read the strip's live
+ * viewport position rather than shifting its box by ancestor scroll offsets,
+ * otherwise a drop on the strip after the grid has scrolled misses it.
  */
 test.describe('a drop on the all-day strip after the grid has scrolled', () => {
 	type ScrolledAt = 'before the drag' | 'during the drag'
@@ -2192,7 +2229,7 @@ test.describe('a drop on the all-day strip after the grid has scrolled', () => {
 					await turnWheel(page)
 				}
 				const bar = await getBox(
-					page.locator('[data-testid^="horizontal-event-A"]').first()
+					page.locator('[data-testid^="calendar-event-A"]').first()
 				)
 				const strip = await getBox(
 					page.locator('[data-all-day="true"]').first()
@@ -2209,9 +2246,7 @@ test.describe('a drop on the all-day strip after the grid has scrolled', () => {
 						document
 							.elementsFromPoint(px, py)
 							.find((el) =>
-								(el.getAttribute('data-testid') ?? '').startsWith(
-									'vertical-cell-'
-								)
+								(el.getAttribute('data-testid') ?? '').startsWith('time-slot-')
 							)
 							?.getAttribute('data-start') ?? null,
 					[to.x, to.y]

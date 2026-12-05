@@ -6,11 +6,9 @@ import { TimeGrid } from './support/pages'
 /*
  * A browser in Europe/London, Lisbon or Dublin, and a calendar with NO
  * `timezone` prop, so the calendar's zone is the browser's. These zones read an
- * offset of 0 in winter. dayjs turns a zero offset into a UTC-flagged instance
- * (`dayjs/plugin/utc`, `utc()` via `utcOffset(0)`), and a zoneless string read
- * through `dayjs.tz()` with no zone set came back flagged: `add(1, 'day')` then
- * added 24 hours and `startOf('day')` rounded in UTC, an hour off after the
- * spring change on Sunday 30 March 2025 (01:00 GMT to 02:00 BST).
+ * offset of 0 in winter. Treating offset 0 as plain UTC caused `add(1, 'day')`
+ * to add 24 hours and `startOf('day')` to round in UTC, ending an hour off
+ * after the spring change on Sunday 30 March 2025 (01:00 GMT to 02:00 BST).
  *
  * `tz=none` in the harness leaves the prop unset. New York with no prop and
  * London WITH the prop both passed before the fix; only the zero offset with no

@@ -10,10 +10,10 @@ The calendar **must** use the `client:only="react"` directive. Other directives 
 
 ```astro
 ---
-import Calendar from '../components/Calendar'
+import { PlainCssCalendar } from '../components/plain-css/plain-css-calendar'
 ---
 
-<Calendar client:only="react" />
+<PlainCssCalendar client:only="react" />
 ```
 
 ### 2. Astro Configuration with Vite
@@ -34,32 +34,15 @@ export default defineConfig({
 })
 ```
 
-### 3. Dayjs Configuration
-
-Configure dayjs with required plugins in your React component:
-
-```tsx
-import dayjs from 'dayjs'
-import utc from 'dayjs/plugin/utc'
-import timezone from 'dayjs/plugin/timezone'
-import isSameOrAfter from 'dayjs/plugin/isSameOrAfter'
-import isSameOrBefore from 'dayjs/plugin/isSameOrBefore'
-
-dayjs.extend(utc)
-dayjs.extend(timezone)
-dayjs.extend(isSameOrAfter)
-dayjs.extend(isSameOrBefore)
-```
-
-### 4. Dependencies
+### 3. Dependencies
 
 Make sure to install all required dependencies:
 
 ```bash
-npm install @astrojs/react @ilamy/calendar astro dayjs react react-dom tailwindcss
+npm install @astrojs/react @ilamy/calendar astro react react-dom tailwindcss
 npm install -D @tailwindcss/vite @types/react @types/react-dom typescript
 # or
-bun install @astrojs/react @ilamy/calendar astro dayjs react react-dom tailwindcss
+bun install @astrojs/react @ilamy/calendar astro react react-dom tailwindcss
 bun install -D @tailwindcss/vite @types/react @types/react-dom typescript
 ```
 
@@ -83,7 +66,6 @@ This will install:
 - React and React DOM
 - ilamy Calendar package
 - Tailwind CSS v4 and Vite plugin
-- All required dayjs plugins
 
 > **Note for Bun users:** This example uses [isolated installs](https://bun.com/docs/pm/isolated-installs) via `bunfig.toml` to avoid lockfile conflicts with parent directories.
 
@@ -109,11 +91,19 @@ bun run dev  # Uses bunx to run Astro with Bun
 astro/
 ├── src/
 │   ├── components/
-│   │   └── Calendar.tsx     # React calendar component
+│   │   ├── plain-css/
+│   │   ├── unstyled/
+│   │   ├── tailwind-radix/
+│   │   ├── tailwind-base-ui/
+│   │   └── mui/
 │   ├── layouts/
-│   │   └── Layout.astro     # Base layout
+│   │   └── Layout.astro     # Base layout with route nav
 │   ├── pages/
-│   │   └── index.astro      # Home page with client:only directive
+│   │   ├── index.astro
+│   │   ├── unstyled.astro
+│   │   ├── tailwind-radix.astro
+│   │   ├── tailwind-base-ui.astro
+│   │   └── mui.astro
 │   └── styles/
 │       └── global.css       # Global styles with Tailwind v4
 ├── package.json

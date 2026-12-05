@@ -23,7 +23,7 @@ The Resource Calendar extends the standard calendar with resource-based event or
 ## Basic Usage
 
 ```tsx
-import { IlamyCalendar } from '@ilamy/calendar'
+import { IlamyCalendar } from '@ilamy/calendar/react'
 import type { Resource, CalendarEvent } from '@ilamy/calendar'
 
 const resources: Resource[] = [
@@ -45,8 +45,8 @@ const events: CalendarEvent[] = [
   {
     id: 'event-1',
     title: 'Team Meeting',
-    start: dayjs('2025-08-04T09:00:00.000Z'),
-    end: dayjs('2025-08-04T10:00:00.000Z'),
+    start: '2025-08-04T09:00:00.000Z',
+    end: '2025-08-04T10:00:00.000Z',
     uid: 'event-1@ilamy.calendar',
     resourceId: 'room-a',
   },
@@ -138,8 +138,8 @@ Events assigned to a single resource using `resourceId`:
 const event: CalendarEvent = {
   id: 'meeting-1',
   title: 'Team Standup',
-  start: dayjs('2025-08-04T10:00:00.000Z'),
-  end: dayjs('2025-08-04T10:30:00.000Z'),
+  start: '2025-08-04T10:00:00.000Z',
+  end: '2025-08-04T10:30:00.000Z',
   uid: 'meeting-1@ilamy.calendar',
   resourceId: 'room-a', // Assigned to one resource
 }
@@ -153,8 +153,8 @@ Events that span multiple resources using `resourceIds`:
 const event: CalendarEvent = {
   id: 'all-hands',
   title: 'All Hands Meeting',
-  start: dayjs('2025-08-04T14:00:00.000Z'),
-  end: dayjs('2025-08-04T15:00:00.000Z'),
+  start: '2025-08-04T14:00:00.000Z',
+  end: '2025-08-04T15:00:00.000Z',
   uid: 'all-hands@ilamy.calendar',
   resourceIds: ['room-a', 'room-b', 'room-c'], // Spans multiple resources
 }
@@ -168,8 +168,8 @@ Events without resource assignment are handled gracefully:
 const event: CalendarEvent = {
   id: 'floating-event',
   title: 'No Resource Assigned',
-  start: dayjs('2025-08-04T12:00:00.000Z'),
-  end: dayjs('2025-08-04T13:00:00.000Z'),
+  start: '2025-08-04T12:00:00.000Z',
+  end: '2025-08-04T13:00:00.000Z',
   uid: 'floating-event@ilamy.calendar',
   // No resourceId or resourceIds
 }
@@ -266,7 +266,7 @@ the callback form `(fetchInfo, success, failure)` is not supported, only the Pro
 Access the resource calendar context from within custom components:
 
 ```tsx
-import { useIlamyCalendarContext } from '@ilamy/calendar'
+import { useIlamyCalendarContext } from '@ilamy/calendar/react'
 
 function CustomComponent() {
   const {
@@ -291,30 +291,30 @@ function CustomComponent() {
 ```typescript
 interface IlamyCalendarApi {
   // Standard calendar properties
-  readonly currentDate: Dayjs
+  readonly currentDate: ZonedDate
   readonly view: CalendarView
   readonly events: CalendarEvent[]
   readonly isEventFormOpen: boolean
   readonly selectedEvent: CalendarEvent | null
-  readonly selectedDate: Dayjs | null
+  readonly selectedDate: ZonedDate | null
   readonly firstDayOfWeek: number
 
   // Resource-specific properties
   readonly resources: Resource[]
 
   // Navigation methods
-  setCurrentDate: (date: Dayjs) => void
-  selectDate: (date: Dayjs) => void
-  setView: (view: CalendarView, date?: Dayjs) => void
+  setCurrentDate: (date: PublicDateInput) => void
+  selectDate: (date: PublicDateInput) => void
+  setView: (view: CalendarView, date?: PublicDateInput) => void
   nextPeriod: () => void
   prevPeriod: () => void
   today: () => void
 
   // Event management methods
-  addEvent: (event: CalendarEvent) => void
-  updateEvent: (eventId: string, updates: Partial<CalendarEvent>) => void
+  addEvent: (event: CalendarEventInput) => void
+  updateEvent: (eventId: string, updates: Partial<CalendarEventInput>) => void
   deleteEvent: (eventId: string) => void
-  openEventForm: (eventData?: Partial<CalendarEvent>) => void
+  openEventForm: (eventData?: Partial<CalendarEventInput>) => void
   closeEventForm: () => void
 
   // Resource-specific methods
@@ -402,8 +402,8 @@ Use `resourceIds` array to assign an event to multiple resources:
 const crossResourceEvent: CalendarEvent = {
   id: 'quarterly-review',
   title: 'Quarterly Business Review',
-  start: dayjs('2025-08-04T13:00:00.000Z'),
-  end: dayjs('2025-08-04T17:00:00.000Z'),
+  start: '2025-08-04T13:00:00.000Z',
+  end: '2025-08-04T17:00:00.000Z',
   uid: 'quarterly-review@ilamy.calendar',
   resourceIds: ['room-a', 'room-b', 'projector-1'], // Multiple resources
   color: '#8B5CF6',
@@ -431,7 +431,7 @@ Cross-resource events are displayed across all assigned resource rows:
 ### Working with Cross-Resource Events
 
 ```tsx
-import { useIlamyCalendarContext } from '@ilamy/calendar'
+import { useIlamyCalendarContext } from '@ilamy/calendar/react'
 
 function EventManager() {
   const { events, resources } = useIlamyCalendarContext()
@@ -468,7 +468,7 @@ Customize how resources are displayed using the `renderResource` prop:
 ### Basic Custom Rendering
 
 ```tsx
-import { IlamyCalendar } from '@ilamy/calendar'
+import { IlamyCalendar } from '@ilamy/calendar/react'
 import type { Resource } from '@ilamy/calendar'
 
 const CustomResourceRenderer = (resource: Resource) => (
@@ -617,10 +617,9 @@ const CustomEventRenderer = (event: CalendarEvent) => {
 ### Room Booking System
 
 ```tsx
-import { IlamyCalendar } from '@ilamy/calendar'
+import { IlamyCalendar } from '@ilamy/calendar/react'
 import type { CalendarEvent, CellInfo, Resource } from '@ilamy/calendar'
 import { useState } from 'react'
-import dayjs from 'dayjs'
 
 const RoomBookingCalendar = () => {
   const [events, setEvents] = useState<CalendarEvent[]>([])
@@ -709,8 +708,8 @@ const TeamScheduleCalendar = () => {
     {
       id: 'standup',
       title: 'Daily Standup',
-      start: dayjs('2025-08-04T10:00:00.000Z'),
-      end: dayjs('2025-08-04T10:15:00.000Z'),
+      start: '2025-08-04T10:00:00.000Z',
+      end: '2025-08-04T10:15:00.000Z',
       uid: 'standup@team.com',
       resourceIds: ['alice', 'bob', 'carol'], // All team members
       color: '#10B981',
@@ -718,8 +717,8 @@ const TeamScheduleCalendar = () => {
     {
       id: 'alice-coding',
       title: 'Feature Development',
-      start: dayjs('2025-08-04T11:00:00.000Z'),
-      end: dayjs('2025-08-04T15:00:00.000Z'),
+      start: '2025-08-04T11:00:00.000Z',
+      end: '2025-08-04T15:00:00.000Z',
       uid: 'alice-coding@team.com',
       resourceId: 'alice',
       color: '#3B82F6',
@@ -727,8 +726,8 @@ const TeamScheduleCalendar = () => {
     {
       id: 'bob-planning',
       title: 'Sprint Planning',
-      start: dayjs('2025-08-04T14:00:00.000Z'),
-      end: dayjs('2025-08-04T16:00:00.000Z'),
+      start: '2025-08-04T14:00:00.000Z',
+      end: '2025-08-04T16:00:00.000Z',
       uid: 'bob-planning@team.com',
       resourceId: 'bob',
       color: '#EF4444',
@@ -957,8 +956,8 @@ import { RRule } from 'rrule'
 const recurringMeeting: CalendarEvent = {
   id: 'weekly-standup',
   title: 'Weekly Team Standup',
-  start: dayjs('2025-08-04T10:00:00.000Z'),
-  end: dayjs('2025-08-04T10:30:00.000Z'),
+  start: '2025-08-04T10:00:00.000Z',
+  end: '2025-08-04T10:30:00.000Z',
   uid: 'weekly-standup@team.com',
   resourceIds: ['alice', 'bob', 'carol'],
   rrule: new RRule({
@@ -974,7 +973,7 @@ const recurringMeeting: CalendarEvent = {
 Export resource calendar events to iCalendar format:
 
 ```tsx
-import { downloadICalendar } from '@ilamy/calendar'
+import { downloadICalendar } from '@ilamy/calendar/plugins/ical'
 
 const handleExport = () => {
   const { events } = useIlamyCalendarContext()
@@ -989,13 +988,8 @@ See the [iCalendar Export Guide](./export-ical.md) for more details.
 The Resource Calendar is fully typed with comprehensive TypeScript definitions:
 
 ```typescript
-import type {
-  Resource,
-  CalendarEvent,
-  CellInfo,
-  IlamyCalendarProps,
-  IlamyCalendarApi,
-} from '@ilamy/calendar'
+import type { Resource, CalendarEvent, CellInfo } from '@ilamy/calendar'
+import type { IlamyCalendarProps, IlamyCalendarApi } from '@ilamy/calendar/react'
 
 // Type-safe resource definition
 const typedResource: Resource = {
@@ -1009,16 +1003,16 @@ const typedResource: Resource = {
 const typedEvent: CalendarEvent = {
   id: 'meeting-1',
   title: 'Team Meeting',
-  start: dayjs(),
-  end: dayjs().add(1, 'hour'),
+  start: '2025-08-04T09:00:00.000Z',
+  end: '2025-08-04T10:00:00.000Z',
   uid: 'meeting-1@company.com',
   resourceId: 'room-a',
 }
 
 // Type-safe cell click handler
-const handleCellClick = (info: CellInfo) => {
-  // CellInfo contains: { start: Dayjs, end: Dayjs, resource?: Resource, allDay?: boolean }
-  console.log('Clicked:', info.start, info.end, info.resource?.id)
+const handleCellClick = (info: CellClickInfo) => {
+  // CellClickInfo contains: { start: IsoDateString, end: IsoDateString, resourceId?: string | number, allDay?: boolean }
+  console.log('Clicked:', info.start, info.end, info.resourceId)
 }
 ```
 

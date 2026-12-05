@@ -37,7 +37,10 @@ const openSettled = async (
 	page: Page,
 	options: Parameters<typeof gotoScenario>[1]
 ) => {
-	await gotoScenario(page, options)
+	await gotoScenario(page, {
+		...options,
+		plugins: ['interaction', ...(options.plugins ?? [])],
+	})
 	await page.evaluate(() =>
 		Promise.all(document.getAnimations().map((animation) => animation.finished))
 	)
@@ -165,7 +168,7 @@ test.describe('persona 1: office scheduler', () => {
 			settings: {
 				slot: 30,
 				scrollTime: '00:00',
-				eventResizableFromStart: 'true',
+				resizableEvents: 'both',
 			},
 		})
 		const grid = new TimeGrid(page)
@@ -190,7 +193,7 @@ test.describe('persona 1: office scheduler', () => {
 			settings: {
 				slot: 30,
 				scrollTime: '00:00',
-				eventResizableFromStart: 'true',
+				resizableEvents: 'both',
 			},
 		})
 		const grid = new TimeGrid(page)
@@ -293,7 +296,7 @@ test.describe('persona 1: office scheduler', () => {
 			})
 			const grid = new TimeGrid(page)
 			const occurrence = page
-				.locator('[data-testid^="vertical-event-standup"]')
+				.locator('[data-testid^="calendar-event-standup"]')
 				.nth(3)
 			// Wed 12th 09:00-09:15 -> 09:00-10:00.
 			await dragTo(
@@ -319,7 +322,7 @@ test.describe('persona 1: office scheduler', () => {
 				)
 			// Report what the consumer holds; assert the visible week.
 			const heights = await page
-				.locator('[data-testid^="vertical-event-standup"]')
+				.locator('[data-testid^="calendar-event-standup"]')
 				.evaluateAll((els) =>
 					els.map((el) => ({
 						id: el.getAttribute('data-testid'),
@@ -494,7 +497,7 @@ test.describe('persona 2: resource planner', () => {
 			orientation: 'horizontal',
 		})
 		const grid = new TimeGrid(page)
-		const bar = page.getByTestId('horizontal-event-res-2')
+		const bar = page.getByTestId('calendar-event-res-2')
 		const barBox = await bar.boundingBox()
 		const handleBox = await handleOf(bar, 'end').boundingBox()
 		if (!barBox || !handleBox) {
@@ -527,10 +530,10 @@ test.describe('persona 2: resource planner', () => {
 			scenario: 'resources',
 			view: 'day',
 			orientation: 'horizontal',
-			settings: { eventResizableFromStart: 'true' },
+			settings: { resizableEvents: 'both' },
 		})
 		const grid = new TimeGrid(page)
-		const bar = page.getByTestId('horizontal-event-res-3')
+		const bar = page.getByTestId('calendar-event-res-3')
 		await dragTo(
 			page,
 			handleOf(bar, 'start'),
@@ -554,7 +557,7 @@ test.describe('persona 2: resource planner', () => {
 			orientation: 'horizontal',
 		})
 		const grid = new TimeGrid(page)
-		const bar = page.getByTestId('horizontal-event-res-4')
+		const bar = page.getByTestId('calendar-event-res-4')
 		await bar.scrollIntoViewIfNeeded()
 		await page.waitForTimeout(300)
 		const box = await handleOf(bar, 'end').boundingBox()
@@ -610,7 +613,7 @@ test.describe('persona 2: resource planner', () => {
 			settings: {
 				slot: 30,
 				scrollTime: '00:00',
-				eventResizableFromStart: 'true',
+				resizableEvents: 'both',
 			},
 		})
 		const grid = new TimeGrid(page)
@@ -635,7 +638,7 @@ test.describe('persona 2: resource planner', () => {
 			orientation: 'horizontal',
 		})
 		const grid = new TimeGrid(page)
-		const bar = page.getByTestId('horizontal-event-res-1')
+		const bar = page.getByTestId('calendar-event-res-1')
 		const handle = handleOf(bar, 'end')
 		const start = await centre(handle)
 		await page.mouse.move(start.x, start.y)
@@ -671,7 +674,7 @@ test.describe('persona 2: resource planner', () => {
 		})
 		const handles = await page.locator('[data-resize-handle="end"]').count()
 		console.log('long-resource month end handles', handles)
-		const bar = page.getByTestId('horizontal-event-long-res-1')
+		const bar = page.getByTestId('calendar-event-long-res-1')
 		const grid = new TimeGrid(page)
 		const handle = handleOf(bar, 'end')
 		if ((await handle.count()) === 0) {
@@ -724,7 +727,7 @@ test.describe('persona 3: month planner', () => {
 		await openSettled(page, {
 			scenario: 'spanning-event',
 			view: 'month',
-			settings: { eventResizableFromStart: 'true' },
+			settings: { resizableEvents: 'both' },
 		})
 		await expect(page.locator('[data-resize-handle="end"]')).toHaveCount(1)
 		await expect(page.locator('[data-resize-handle="start"]')).toHaveCount(1)
@@ -750,7 +753,7 @@ test.describe('persona 3: month planner', () => {
 		await openSettled(page, {
 			scenario: 'all-day-events',
 			view: 'month',
-			settings: { eventResizableFromStart: 'true' },
+			settings: { resizableEvents: 'both' },
 		})
 		const month = new MonthGrid(page)
 		await dragTo(
@@ -803,7 +806,7 @@ test.describe('persona 3: month planner', () => {
 		await openSettled(page, {
 			scenario: 'basic',
 			view: 'month',
-			settings: { eventResizableFromStart: 'true' },
+			settings: { resizableEvents: 'both' },
 		})
 		const month = new MonthGrid(page)
 		await expect(month.event('Earlier in the month').first()).toBeVisible()
@@ -847,7 +850,7 @@ test.describe('persona 3: month planner', () => {
 		const grid = new TimeGrid(page)
 		await dragTo(
 			page,
-			handleOf(grid.allDayRow.getByTestId('horizontal-event-allday-2'), 'end'),
+			handleOf(grid.allDayRow.getByTestId('calendar-event-allday-2'), 'end'),
 			grid.allDayRow
 				.locator('[data-all-day="true"][data-start^="2025-03-11"]')
 				.first()
@@ -863,7 +866,12 @@ test.describe('persona 4: upgrader', () => {
 		await openSettled(page, {
 			scenario: 'basic',
 			view: 'week',
-			settings: { slot: 30, scrollTime: '09:00', editable: 'false' },
+			settings: {
+				slot: 30,
+				scrollTime: '09:00',
+				draggableEvents: 'false',
+				resizableEvents: 'none',
+			},
 		})
 		await expect(page.locator('[data-resize-handle]')).toHaveCount(0)
 	})
@@ -874,7 +882,7 @@ test.describe('persona 4: upgrader', () => {
 		await openSettled(page, {
 			scenario: 'all-day-events',
 			view: 'month',
-			settings: { editable: 'false' },
+			settings: { draggableEvents: 'false', resizableEvents: 'none' },
 		})
 		await expect(page.locator('[data-resize-handle]')).toHaveCount(0)
 	})
@@ -885,7 +893,7 @@ test.describe('persona 4: upgrader', () => {
 		await openSettled(page, {
 			scenario: 'all-day-events',
 			view: 'month',
-			settings: { editable: 'false', eventDurationEditable: 'true' },
+			settings: { draggableEvents: 'false', resizableEvents: 'end' },
 		})
 		const month = new MonthGrid(page)
 		await expect(page.locator('[data-resize-handle="end"]')).toHaveCount(2)
@@ -903,7 +911,7 @@ test.describe('persona 4: upgrader', () => {
 		await openSettled(page, {
 			scenario: 'all-day-events',
 			view: 'month',
-			settings: { editable: 'false', eventDurationEditable: 'true' },
+			settings: { draggableEvents: 'false', resizableEvents: 'end' },
 		})
 		const month = new MonthGrid(page)
 		await dragTo(page, month.bar('allday-1'), month.cellOn('2025-03-20'))
@@ -912,13 +920,18 @@ test.describe('persona 4: upgrader', () => {
 	})
 
 	for (const view of ['week', 'month'] as const) {
-		test(`disableDragAndDrop=true (${view}): no handles, no mirror`, async ({
+		test(`editable=false (${view}): no handles, no mirror`, async ({
 			page,
 		}) => {
 			await openSettled(page, {
 				scenario: view === 'week' ? 'basic' : 'all-day-events',
 				view,
-				settings: { slot: 30, scrollTime: '09:00', disableDragAndDrop: 'true' },
+				settings: {
+					slot: 30,
+					scrollTime: '09:00',
+					draggableEvents: 'false',
+					resizableEvents: 'none',
+				},
 			})
 			await expect(page.locator('[data-resize-handle]')).toHaveCount(0)
 			const grid = new TimeGrid(page)
@@ -926,13 +939,13 @@ test.describe('persona 4: upgrader', () => {
 		})
 	}
 
-	test('disableDragAndDrop=true: does not mount dnd-kit (no aria-roledescription=draggable)', async ({
+	test('editable omitted (v4 default false): leaves drag interactions disabled (no aria-roledescription=draggable)', async ({
 		page,
 	}) => {
-		await openSettled(page, {
+		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'week',
-			settings: { slot: 30, scrollTime: '09:00', disableDragAndDrop: 'true' },
+			settings: { slot: 30, scrollTime: '09:00' },
 		})
 		await expect(
 			page.locator('[aria-roledescription="draggable"]')
@@ -947,14 +960,14 @@ test.describe('persona 4: upgrader', () => {
 			await openSettled(page, {
 				scenario: 'all-day-events',
 				view,
-				settings: { slot: 30, eventDurationEditable: 'false' },
+				settings: { slot: 30, resizableEvents: 'none' },
 			})
 			await expect(page.locator('[data-resize-handle]')).toHaveCount(0)
 		}
 		await openSettled(page, {
 			scenario: 'all-day-events',
 			view: 'month',
-			settings: { eventDurationEditable: 'false' },
+			settings: { resizableEvents: 'none' },
 		})
 		const month = new MonthGrid(page)
 		await dragTo(

@@ -22,7 +22,7 @@ const STYLEX_SLOT_DECL = (mode: 'dark' | 'light') => {
 }
 
 const TAILWIND_SLOT_DECL =
-	"tailwindSlotProps = { root: { className: 'bg-background text-foreground' }, grid: { className: 'bg-background border border-border rounded-none' }, dayHeader: { className: 'py-2 text-sm font-medium' }, eventBar: { className: 'rounded-sm text-xs font-medium bg-primary text-primary-foreground' } }"
+	"tailwindSlotProps = { root: { className: 'bg-background text-foreground' }, grid: { className: 'bg-background border border-border rounded-none' }, dayHeader: { className: 'py-2 text-sm font-medium' }, eventBar: { className: 'rounded-md text-xs font-medium bg-primary text-primary-foreground' } }"
 
 const cssImportPath = (cssMode: PlaygroundSettings['cssMode']): string =>
 	cssMode === 'unstyled' || cssMode === 'tailwind'

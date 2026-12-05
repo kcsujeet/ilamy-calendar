@@ -194,7 +194,7 @@ const EventBarContent = ({
 			/>
 		)
 	}
-	const canShowStripes = axis === 'horizontal' && !options.unstyled
+	const canShowStripes = axis === 'horizontal'
 	return (
 		<DefaultEventBarLabel
 			axis={axis}

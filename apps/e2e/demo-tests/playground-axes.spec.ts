@@ -874,4 +874,158 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 		expect(dragVisuals.previewBoxShadow).not.toContain('rgb(24, 24, 27)')
 		expect(dragVisuals.previewBoxShadow).not.toContain('rgb(9, 9, 11)')
 	})
+
+	test('Tailwind, Plain CSS, StyleX, and all 5 frameworks render consistent event bar radii, continuation stripes, selection vars, and today header accent', async ({
+		page,
+	}) => {
+		await openDemo(page)
+
+		const readMonthBarVisuals = () =>
+			page.evaluate(() => {
+				const root = document.querySelector('[data-ilamy-root]')
+				const normalBar = document.querySelector<HTMLElement>(
+					'[data-ilamy-slot="event-bar"]:not([data-truncated-start="true"]):not([data-truncated-end="true"])'
+				)
+				const normalContent = normalBar?.querySelector<HTMLElement>(
+					'[data-ilamy-part="event-bar-content"]'
+				)
+				const truncEndOnly = document.querySelector<HTMLElement>(
+					'[data-ilamy-slot="event-bar"][data-truncated-end="true"]:not([data-truncated-start="true"])'
+				)
+				const truncEndContent = truncEndOnly?.querySelector<HTMLElement>(
+					'[data-ilamy-part="event-bar-content"]'
+				)
+				const stripes = Array.from(
+					document.querySelectorAll<HTMLElement>(
+						'[data-ilamy-part="continuation-stripe"]'
+					)
+				)
+				const firstStripe = stripes[0] ?? null
+				return {
+					normalRadius: normalBar
+						? parseFloat(getComputedStyle(normalBar).borderTopLeftRadius)
+						: 0,
+					normalContentRadius: normalContent
+						? parseFloat(getComputedStyle(normalContent).borderTopLeftRadius)
+						: 0,
+					truncEndLeftRadius: truncEndOnly
+						? parseFloat(getComputedStyle(truncEndOnly).borderTopLeftRadius)
+						: 0,
+					truncEndRightRadius: truncEndOnly
+						? parseFloat(getComputedStyle(truncEndOnly).borderTopRightRadius)
+						: -1,
+					truncEndContentLeftRadius: truncEndContent
+						? parseFloat(getComputedStyle(truncEndContent).borderTopLeftRadius)
+						: 0,
+					truncEndContentRightRadius: truncEndContent
+						? parseFloat(getComputedStyle(truncEndContent).borderTopRightRadius)
+						: -1,
+					stripeCount: stripes.length,
+					firstStripeBg: firstStripe
+						? getComputedStyle(firstStripe).backgroundColor
+						: '',
+					selectionBg: root
+						? getComputedStyle(root)
+								.getPropertyValue('--ilamy-selection-bg')
+								.trim()
+						: '',
+					selectionBorder: root
+						? getComputedStyle(root)
+								.getPropertyValue('--ilamy-selection-border')
+								.trim()
+						: '',
+				}
+			})
+
+		for (const css of ['plain', 'tailwind', 'stylex'] as const) {
+			await page.getByTestId(`css-${css}`).click()
+			const m = await readMonthBarVisuals()
+			expect(m.normalRadius, `${css} normalRadius`).toBeGreaterThan(0)
+			expect(m.normalContentRadius, `${css} normalContentRadius`).toBeCloseTo(
+				m.normalRadius,
+				1
+			)
+			expect(m.truncEndLeftRadius, `${css} truncEndLeftRadius`).toBeGreaterThan(
+				0
+			)
+			expect(m.truncEndRightRadius, `${css} truncEndRightRadius`).toBe(0)
+			expect(
+				m.truncEndContentLeftRadius,
+				`${css} truncEndContentLeftRadius`
+			).toBeCloseTo(m.truncEndLeftRadius, 1)
+			expect(
+				m.truncEndContentRightRadius,
+				`${css} truncEndContentRightRadius`
+			).toBe(0)
+			expect(m.stripeCount, `${css} stripeCount`).toBeGreaterThan(0)
+			expect(m.firstStripeBg, `${css} stripe bg`).not.toBe('rgba(0, 0, 0, 0)')
+			expect(m.selectionBg, `${css} selectionBg`).not.toBe('')
+			expect(m.selectionBorder, `${css} selectionBorder`).not.toBe('')
+		}
+
+		// Unstyled keeps continuation stripes transparent when no slotProps are given
+		await page.getByTestId('css-unstyled').click()
+		const unstyledMetrics = await readMonthBarVisuals()
+		expect(unstyledMetrics.stripeCount).toBeGreaterThan(0)
+		expect(unstyledMetrics.firstStripeBg).toBe('rgba(0, 0, 0, 0)')
+
+		// All frameworks receive identical Tailwind styling parity
+		await page.getByTestId('css-tailwind').click()
+		const reactTw = await readMonthBarVisuals()
+		for (const fw of ['vue', 'svelte', 'solid', 'angular'] as const) {
+			await page.getByTestId(`framework-${fw}`).click()
+			await expect(
+				page
+					.getByTestId(`framework-stage-${fw}`)
+					.locator('[data-ilamy-slot="event-bar"]')
+					.first()
+			).toBeVisible()
+			const fwTw = await readMonthBarVisuals()
+			expect(fwTw.normalRadius, `${fw} normalRadius`).toBeCloseTo(
+				reactTw.normalRadius,
+				1
+			)
+			expect(fwTw.normalContentRadius, `${fw} contentRadius`).toBeCloseTo(
+				reactTw.normalContentRadius,
+				1
+			)
+			expect(fwTw.stripeCount, `${fw} stripeCount`).toBe(reactTw.stripeCount)
+			expect(fwTw.firstStripeBg, `${fw} stripeBg`).toBe(reactTw.firstStripeBg)
+		}
+
+		// Week view today column header uses primary color instead of muted in both Plain CSS and Tailwind
+		await page.getByTestId('framework-react').click()
+		await expect(
+			page
+				.getByTestId('ilamy-calendar')
+				.locator('[data-ilamy-slot="event-bar"]')
+				.first()
+		).toBeVisible()
+		await page.getByTestId('view-btn-week').click()
+		await expect(page.getByTestId('dom-week-view')).toBeVisible()
+
+		const readWeekTodayColors = () =>
+			page.evaluate(() => {
+				const todayHeader = document.querySelector<HTMLElement>(
+					'[data-ilamy-part="time-col-header"][data-today="true"]'
+				)
+				const otherHeader = document.querySelector<HTMLElement>(
+					'[data-ilamy-part="time-col-header"]:not([data-today="true"])'
+				)
+				return {
+					todayColor: todayHeader ? getComputedStyle(todayHeader).color : '',
+					otherColor: otherHeader ? getComputedStyle(otherHeader).color : '',
+				}
+			})
+
+		await page.getByTestId('css-plain').click()
+		const plainWeekColors = await readWeekTodayColors()
+		expect(plainWeekColors.todayColor).not.toBe('')
+		expect(plainWeekColors.todayColor).not.toBe(plainWeekColors.otherColor)
+
+		await page.getByTestId('css-tailwind').click()
+		const twWeekColors = await readWeekTodayColors()
+		expect(twWeekColors.todayColor).toBe(plainWeekColors.todayColor)
+		expect(twWeekColors.todayColor).not.toBe(twWeekColors.otherColor)
+	})
 })

@@ -1888,4 +1888,81 @@ describe('lib/renderer Preact mountCalendar', () => {
 		expect(banner?.getAttribute('data-last-col')).toBe('true')
 		cal.destroy()
 	})
+
+	it('renders continuation stripes on truncated horizontal segments even when unstyled is true', async () => {
+		const container = createContainer()
+		const cal = mountCalendar(container, {
+			initialDate: '2026-11-18T00:00:00Z',
+			initialView: 'month',
+			timezone: 'UTC',
+			unstyled: true,
+			events: [
+				{
+					id: 'span-unstyled',
+					title: 'Multi-week event',
+					start: '2026-11-12T00:00:00Z',
+					end: '2026-11-17T00:00:00Z',
+					allDay: true,
+				},
+				{
+					id: 'single-unstyled',
+					title: 'Single day event',
+					start: '2026-11-19T00:00:00Z',
+					end: '2026-11-20T00:00:00Z',
+					allDay: true,
+				},
+			],
+		})
+		await flushPreact()
+
+		const spanBars = container.querySelectorAll(
+			'[data-testid="calendar-event-span-unstyled"]'
+		)
+		expect(spanBars.length).toBe(2)
+
+		const firstSeg = spanBars[0]
+		const secondSeg = spanBars[1]
+		expect(
+			firstSeg?.querySelector(
+				'[data-ilamy-part="continuation-stripe"][data-edge="end"]'
+			)
+		).not.toBeNull()
+		expect(
+			firstSeg?.querySelector(
+				'[data-ilamy-part="continuation-stripe"][data-edge="start"]'
+			)
+		).toBeNull()
+		expect(
+			firstSeg
+				?.querySelector('[data-ilamy-part="event-bar-content"]')
+				?.getAttribute('data-has-end-stripe')
+		).toBe('true')
+
+		expect(
+			secondSeg?.querySelector(
+				'[data-ilamy-part="continuation-stripe"][data-edge="start"]'
+			)
+		).not.toBeNull()
+		expect(
+			secondSeg?.querySelector(
+				'[data-ilamy-part="continuation-stripe"][data-edge="end"]'
+			)
+		).toBeNull()
+		expect(
+			secondSeg
+				?.querySelector('[data-ilamy-part="event-bar-content"]')
+				?.getAttribute('data-has-start-stripe')
+		).toBe('true')
+
+		const singleBar = container.querySelector(
+			'[data-testid="calendar-event-single-unstyled"]'
+		)
+		expect(singleBar).not.toBeNull()
+		expect(
+			singleBar?.querySelectorAll('[data-ilamy-part="continuation-stripe"]')
+				.length
+		).toBe(0)
+
+		cal.destroy()
+	})
 })

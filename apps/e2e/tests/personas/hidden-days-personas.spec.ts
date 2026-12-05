@@ -41,7 +41,14 @@ const open = async (
 	page: Page,
 	options: Parameters<typeof gotoScenario>[1]
 ) => {
-	await gotoScenario(page, options)
+	let plugins = [...new Set(['interaction', ...(options.plugins ?? [])])]
+	if (options.view === 'year') {
+		plugins = [...new Set([...plugins, 'year'])]
+	}
+	await gotoScenario(page, {
+		...options,
+		plugins,
+	})
 	await settleAnimations(page)
 }
 
@@ -365,8 +372,11 @@ test.describe('persona 1: office worker (weekends=false)', () => {
 		await open(page, {
 			scenario: 'basic',
 			view: 'week',
-			plugins: ['drag-to-create'],
-			settings: { weekends: 'false', scrollTime: '09:00' },
+			settings: {
+				weekends: 'false',
+				scrollTime: '09:00',
+				dragToCreate: 'true',
+			},
 		})
 		const grid = new TimeGrid(page)
 		const from = grid.slotAt('2025-03-11T13:00')
@@ -382,8 +392,7 @@ test.describe('persona 1: office worker (weekends=false)', () => {
 		await open(page, {
 			scenario: 'basic',
 			view: 'month',
-			plugins: ['drag-to-create'],
-			settings: { weekends: 'false' },
+			settings: { weekends: 'false', dragToCreate: 'true' },
 		})
 		const month = new MonthGrid(page)
 		await pressAndMoveTo(
@@ -486,8 +495,8 @@ test.describe('persona 2: rota planner (hiddenDays=wednesday)', () => {
 				orientation,
 				settings: ROTA,
 			})
-			const bars = page.getByTestId('horizontal-event-long-res-1')
-			const vbars = page.getByTestId('vertical-event-long-res-1')
+			const bars = page.getByTestId('calendar-event-long-res-1')
+			const vbars = page.getByTestId('calendar-event-long-res-1')
 			console.log(
 				'RES month',
 				orientation,
@@ -523,7 +532,7 @@ test.describe('persona 2: rota planner (hiddenDays=wednesday)', () => {
 			settings: { ...ROTA, granularity: 'daily' },
 		})
 		const grid = new TimeGrid(page)
-		const bar = page.getByTestId('horizontal-event-res-4').first()
+		const bar = page.getByTestId('calendar-event-res-4').first()
 		await dragTo(page, bar, lane(page, 'r3', '2025-03-11'))
 		await expect
 			.poll(async () => (await grid.eventNamed('Room A, later')).resourceId)
@@ -543,7 +552,7 @@ test.describe('persona 2: rota planner (hiddenDays=wednesday)', () => {
 			settings: { ...ROTA, scrollTime: '12:00' },
 		})
 		const grid = new TimeGrid(page)
-		const bar = page.getByTestId('vertical-event-res-4').first()
+		const bar = page.getByTestId('calendar-event-res-4').first()
 		// r2, not r3: r3's Tuesday sits within the grid's auto-scroll zone at the
 		// 1280px viewport, so the held pointer scrolls the grid sideways for as
 		// long as the drag lasts and the drop lands on whichever day is under it
@@ -568,7 +577,7 @@ test.describe('persona 2: rota planner (hiddenDays=wednesday)', () => {
 			settings: ROTA,
 		})
 		const grid = new TimeGrid(page)
-		const bar = page.getByTestId('horizontal-event-res-4').first()
+		const bar = page.getByTestId('calendar-event-res-4').first()
 		await dragTo(page, bar, lane(page, 'r2', '2025-03-10'))
 		await expect
 			.poll(async () => (await grid.eventNamed('Room A, later')).resourceId)
@@ -636,7 +645,7 @@ test.describe('persona 2: rota planner (hiddenDays=wednesday)', () => {
 			view: 'week',
 			settings: { hiddenDays: 'friday', firstDayOfWeek: 'monday' },
 		})
-		await expect(page.getByTestId('horizontal-event-trip-1')).toHaveCount(1)
+		await expect(page.getByTestId('calendar-event-trip-1')).toHaveCount(1)
 	})
 })
 
@@ -866,7 +875,7 @@ test.describe('persona 3: edge-case hunter', () => {
 		await open(page, {
 			scenario: 'across-hidden-days',
 			view: 'month',
-			settings: { hiddenDays: 'wednesday', eventResizableFromStart: 'true' },
+			settings: { hiddenDays: 'wednesday', resizableEvents: 'both' },
 		})
 		const month = new MonthGrid(page)
 		const bar = month.bar('mid-1')
@@ -879,7 +888,7 @@ test.describe('persona 3: edge-case hunter', () => {
 		await open(page, {
 			scenario: 'across-hidden-days',
 			view: 'month',
-			settings: { hiddenDays: 'friday', eventResizableFromStart: 'true' },
+			settings: { hiddenDays: 'friday', resizableEvents: 'both' },
 		})
 		await expect(handleOf(month.bar('mid-1'), 'end')).toHaveCount(0)
 		await expect(handleOf(month.bar('mid-1'), 'start')).toHaveCount(1)
@@ -891,21 +900,21 @@ test.describe('persona 3: edge-case hunter', () => {
 		await open(page, {
 			scenario: 'across-hidden-days',
 			view: 'week',
-			settings: { hiddenDays: 'wednesday', eventResizableFromStart: 'true' },
+			settings: { hiddenDays: 'wednesday', resizableEvents: 'both' },
 		})
-		const bar = page.getByTestId('horizontal-event-mid-1')
+		const bar = page.getByTestId('calendar-event-mid-1')
 		await expect(handleOf(bar, 'start')).toHaveCount(0)
 		await expect(handleOf(bar, 'end')).toHaveCount(1)
 		await open(page, {
 			scenario: 'across-hidden-days',
 			view: 'week',
-			settings: { hiddenDays: 'friday', eventResizableFromStart: 'true' },
+			settings: { hiddenDays: 'friday', resizableEvents: 'both' },
 		})
 		await expect(
-			handleOf(page.getByTestId('horizontal-event-mid-1'), 'end')
+			handleOf(page.getByTestId('calendar-event-mid-1'), 'end')
 		).toHaveCount(0)
 		await expect(
-			handleOf(page.getByTestId('horizontal-event-mid-1'), 'start')
+			handleOf(page.getByTestId('calendar-event-mid-1'), 'start')
 		).toHaveCount(1)
 	})
 
@@ -915,7 +924,7 @@ test.describe('persona 3: edge-case hunter', () => {
 		await open(page, {
 			scenario: 'across-hidden-days',
 			view: 'month',
-			settings: { hiddenDays: 'monday', eventResizableFromStart: 'true' },
+			settings: { hiddenDays: 'monday', resizableEvents: 'both' },
 		})
 		const month = new MonthGrid(page)
 		const bars = month.bar('trip-1')
@@ -1171,7 +1180,7 @@ test.describe('extra probes', () => {
 			orientation: 'vertical',
 			settings: ROTA,
 		})
-		const bar = page.getByTestId('vertical-event-long-res-1')
+		const bar = page.getByTestId('calendar-event-long-res-1')
 		const box = await bar.first().boundingBox()
 		const cell = await lane(page, 'r1', '2025-03-04').boundingBox()
 		console.log(
@@ -1197,10 +1206,10 @@ test.describe('extra probes', () => {
 			settings: {
 				...ROTA,
 				granularity: 'daily',
-				eventResizableFromStart: 'true',
+				resizableEvents: 'both',
 			},
 		})
-		const bar = page.getByTestId('horizontal-event-long-res-1')
+		const bar = page.getByTestId('calendar-event-long-res-1')
 		console.log('RES week daily bars', await bar.count())
 		await expect(handleOf(bar, 'end')).toHaveCount(0)
 		await expect(handleOf(bar, 'start')).toHaveCount(0)
@@ -1300,12 +1309,12 @@ test.describe('extra probes', () => {
 		const dialog = page.getByRole('dialog')
 		console.log('PICKER visible', await dialog.count())
 		const text = await page
-			.locator('[data-slot="popover-content"]')
+			.locator('[data-ilamy-part="popover"]')
 			.first()
 			.innerText()
 		console.log('PICKER', text.replace(/\n/g, ' ').slice(0, 400))
 		const sat = page
-			.locator('[data-slot="popover-content"] button[data-day]')
+			.locator('[data-ilamy-part="popover"] button[data-day-key]')
 			.filter({ hasText: /^15$/ })
 			.first()
 		console.log('SAT15 buttons', await sat.count())
@@ -1368,7 +1377,7 @@ test.describe('extra probes', () => {
 		await open(page, {
 			scenario: 'across-hidden-days',
 			view: 'month',
-			settings: { weekends: 'false', eventResizableFromStart: 'true' },
+			settings: { weekends: 'false', resizableEvents: 'both' },
 		})
 		const month = new MonthGrid(page)
 		await dragTo(
@@ -1428,8 +1437,7 @@ test.describe('extra probes', () => {
 		await open(page, {
 			scenario: 'basic',
 			view: 'month',
-			plugins: ['drag-to-create'],
-			settings: { weekends: 'false' },
+			settings: { weekends: 'false', dragToCreate: 'true' },
 		})
 		const month = new MonthGrid(page)
 		await pressAndMoveTo(

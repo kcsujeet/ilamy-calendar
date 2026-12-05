@@ -1,0 +1,29 @@
+{
+  "name": "angular-ilamy-calendar-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "NG_CLI_ANALYTICS=false bunx ng serve",
+    "build": "NG_CLI_ANALYTICS=false bunx ng build",
+    "watch": "NG_CLI_ANALYTICS=false bunx ng build --watch"
+  },
+  "dependencies": {
+    "@angular/common": "22.3.0",
+    "@angular/compiler": "22.3.0",
+    "@angular/core": "22.3.0",
+    "@angular/platform-browser": "22.3.0",
+    "@ilamy/calendar": "file:../../packages/calendar",
+    "@tailwindcss/postcss": "4.3.5",
+    "rrule": "2.8.1",
+    "rxjs": "7.8.2",
+    "tailwindcss": "4.3.5",
+    "tslib": "2.9.1"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.0",
+    "@angular/cli": "22.3.0",
+    "@angular/compiler-cli": "22.3.0",
+    "typescript": "6.0.3"
+  }
+}

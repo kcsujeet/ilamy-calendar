@@ -51,20 +51,20 @@ test.describe('allDaySlot', () => {
 })
 
 test.describe('nowIndicator', () => {
-	test('is on by default', async ({ page }) => {
+	test('is off by default (D3)', async ({ page }) => {
 		await gotoScenario(page, { scenario: 'basic', view: 'week' })
 
-		await expect(page.getByTestId('current-time-indicator')).toHaveCount(1)
+		await expect(page.getByTestId('current-time-indicator')).toHaveCount(0)
 	})
 
-	test('false removes the now line', async ({ page }) => {
+	test('true shows the now line', async ({ page }) => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'week',
-			settings: { nowIndicator: 'false' },
+			settings: { nowIndicator: 'true' },
 		})
 
-		await expect(page.getByTestId('current-time-indicator')).toHaveCount(0)
+		await expect(page.getByTestId('current-time-indicator')).toHaveCount(1)
 	})
 })
 
@@ -141,15 +141,13 @@ test.describe('scrollTime minutes', () => {
 
 	const measureScroll = (
 		page: Page,
-		scrollTestId: string,
+		gridTestId: string,
 		axis: 'vertical' | 'horizontal',
 		hour = '08'
 	) =>
 		page.evaluate(
-			({ scrollTestId, axis, hour }) => {
-				const viewport = document.querySelector(
-					`[data-testid="${scrollTestId}"] [data-radix-scroll-area-viewport]`
-				)
+			({ gridTestId, axis, hour }) => {
+				const viewport = document.querySelector(`[data-testid="${gridTestId}"]`)
 				const first = viewport?.querySelector('[data-hour]')
 				const eight = viewport?.querySelector(`[data-hour="${hour}"]`)
 				if (!viewport || !first || !eight) {
@@ -168,7 +166,7 @@ test.describe('scrollTime minutes', () => {
 					rowMiddle: distance + extent / 2,
 				}
 			},
-			{ scrollTestId, axis, hour }
+			{ gridTestId, axis, hour }
 		)
 
 	test('week time grid lands halfway into the 8 AM row', async ({ page }) => {
@@ -180,7 +178,7 @@ test.describe('scrollTime minutes', () => {
 
 		const { scrolled, rowStart, rowMiddle } = await measureScroll(
 			page,
-			'vertical-grid-scroll',
+			'dom-week-view',
 			'vertical'
 		)
 
@@ -200,7 +198,7 @@ test.describe('scrollTime minutes', () => {
 
 		const { scrolled, rowStart, rowMiddle } = await measureScroll(
 			page,
-			'horizontal-grid-scroll',
+			'dom-resource-hourly-grid',
 			'horizontal'
 		)
 
@@ -208,7 +206,41 @@ test.describe('scrollTime minutes', () => {
 		expect(Math.abs(scrolled - rowMiddle)).toBeLessThanOrEqual(TOLERANCE_PX)
 	})
 
-	test('scrollToNow lands halfway into the 2 PM row at 14:30', async ({
+	test('week time grid opens at 12 AM (top) when neither scrollTime nor scrollToNow is set', async ({
+		page,
+	}) => {
+		await gotoScenario(page, {
+			scenario: 'basic',
+			view: 'week',
+			settings: { height: '500px' },
+		})
+
+		const scrollTop = await page.evaluate(
+			() =>
+				document.querySelector('[data-testid="dom-week-view"]')?.scrollTop ?? -1
+		)
+		expect(scrollTop).toBe(0)
+	})
+
+	test('resource day timeline opens at 12 AM (start) when neither scrollTime nor scrollToNow is set', async ({
+		page,
+	}) => {
+		await gotoScenario(page, {
+			scenario: 'seed-resources',
+			view: 'day',
+			orientation: 'horizontal',
+			settings: { height: '500px' },
+		})
+
+		const scrollLeft = await page.evaluate(
+			() =>
+				document.querySelector('[data-testid="dom-resource-hourly-grid"]')
+					?.scrollLeft ?? -1
+		)
+		expect(scrollLeft).toBe(0)
+	})
+
+	test('scrollToNow lands at the start of the 2 PM row at 14:30', async ({
 		page,
 	}) => {
 		// The clock is pinned at 09:00 UTC, which is 14:30 in Kolkata.
@@ -219,15 +251,56 @@ test.describe('scrollTime minutes', () => {
 			settings: { scrollToNow: 'true', height: '500px' },
 		})
 
-		const { scrolled, rowStart, rowMiddle } = await measureScroll(
+		const { scrolled, rowStart } = await measureScroll(
 			page,
-			'vertical-grid-scroll',
+			'dom-week-view',
 			'vertical',
 			'14'
 		)
 
-		expect(scrolled).toBeGreaterThan(rowStart + TOLERANCE_PX)
-		expect(Math.abs(scrolled - rowMiddle)).toBeLessThanOrEqual(TOLERANCE_PX)
+		expect(Math.abs(scrolled - rowStart)).toBeLessThanOrEqual(TOLERANCE_PX)
+	})
+
+	test('scrollToNow lands at the start of the 9 AM column in horizontal resource day timeline at 09:30', async ({
+		page,
+	}) => {
+		// Use 09:30 so the target offset fits well before horizontal maxScrollLeft on a 1280px viewport.
+		await gotoScenario(page, {
+			scenario: 'resources',
+			view: 'day',
+			orientation: 'horizontal',
+			now: '2025-03-12T09:30:00.000Z',
+			settings: { scrollToNow: 'true', height: '500px' },
+		})
+
+		const { scrolled, rowStart } = await measureScroll(
+			page,
+			'dom-resource-hourly-grid',
+			'horizontal',
+			'09'
+		)
+
+		expect(Math.abs(scrolled - rowStart)).toBeLessThanOrEqual(TOLERANCE_PX)
+	})
+
+	test('scrollToNow lands at the start of the 2 PM row with slotDuration=15 at 14:40', async ({
+		page,
+	}) => {
+		await gotoScenario(page, {
+			scenario: 'basic',
+			view: 'week',
+			now: '2025-03-12T14:40:00.000Z',
+			settings: { scrollToNow: 'true', slotDuration: 15, height: '500px' },
+		})
+
+		const { scrolled, rowStart } = await measureScroll(
+			page,
+			'dom-week-view',
+			'vertical',
+			'14'
+		)
+
+		expect(Math.abs(scrolled - rowStart)).toBeLessThanOrEqual(TOLERANCE_PX)
 	})
 })
 
@@ -296,11 +369,10 @@ test.describe('the week view numbers the week drawn', () => {
 })
 
 /*
- * 'local' week numbers come from dayjs `week()`, which read a zone whose offset
- * is 0 in winter (London) an hour short after the spring change, so the rows
- * from April on were a week early. They are US weeks here: Sunday start, week 1
- * holds 1 January (29 Dec 2024 to 4 Jan 2025), so Sunday 30 March 2025 is
- * week 14. The rows are the same with the zone on the prop and with none.
+ * 'local' week numbers follow Sunday-start local calendar weeks (week 1 holds
+ * 1 January: 29 Dec 2024 to 4 Jan 2025), so Sunday 30 March 2025 is week 14
+ * without drifting a week early after DST transitions (such as London).
+ * The rows are the same with the zone on the prop and with none.
  */
 test.describe('local week numbers of a London calendar', () => {
 	const monthRows = [
@@ -361,7 +433,7 @@ test.describe('weekNumbers in the daily resource week', () => {
 		await expect(page.getByTestId('week-number')).toHaveCount(0)
 		await expect(
 			page
-				.getByTestId('vertical-grid-header')
+				.locator('[data-ilamy-slot="grid-header"]')
 				.getByText('Week', { exact: true })
 		).toHaveCount(0)
 	})

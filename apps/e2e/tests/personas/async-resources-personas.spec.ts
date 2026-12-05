@@ -50,6 +50,7 @@ const open = (
 		scenario?: string
 		view?: 'day' | 'week' | 'month'
 		orientation?: 'vertical' | 'horizontal'
+		plugins?: readonly string[]
 		settings?: Record<string, string | number>
 	} = {}
 ) =>
@@ -57,6 +58,7 @@ const open = (
 		scenario: opts.scenario ?? 'resources',
 		view: opts.view ?? 'week',
 		orientation: opts.orientation ?? 'vertical',
+		plugins: opts.plugins,
 		settings: opts.settings ?? {
 			resourcesFetch: 'delayed',
 			fetchDelay: 400,
@@ -353,7 +355,11 @@ test.describe('persona 3: planner dragging while resources reload', () => {
 		await open(page, {
 			view: 'month',
 			orientation: 'horizontal',
-			settings: { resourcesFetch: 'delayed', fetchDelay: 200 },
+			settings: {
+				resourcesFetch: 'delayed',
+				fetchDelay: 200,
+			},
+			plugins: ['interaction'],
 		})
 		const month = await (async () => {
 			await expect(new ResourceAxis(page).resource('Room B')).toBeVisible()
@@ -382,7 +388,11 @@ test.describe('persona 3: planner dragging while resources reload', () => {
 		await open(page, {
 			view: 'month',
 			orientation: 'horizontal',
-			settings: { resourcesFetch: 'delayed', fetchDelay: 150 },
+			settings: {
+				resourcesFetch: 'delayed',
+				fetchDelay: 150,
+			},
+			plugins: ['interaction'],
 		})
 		const axis = new ResourceAxis(page)
 		await expect(axis.resource('Room B')).toBeVisible()
@@ -427,7 +437,11 @@ test.describe('persona 3: planner dragging while resources reload', () => {
 		await open(page, {
 			view: 'month',
 			orientation: 'horizontal',
-			settings: { resourcesFetch: 'delayed', fetchDelay: 150 },
+			settings: {
+				resourcesFetch: 'delayed',
+				fetchDelay: 150,
+			},
+			plugins: ['interaction'],
 		})
 		const axis = new ResourceAxis(page)
 		await expect(axis.resource('Room B')).toBeVisible()

@@ -1,0 +1,174 @@
+---
+title: Solid 2.0
+description: Use @ilamy/calendar/solid with <IlamyCalendar />, mountSolidCalendar, reactive signal slots, ref, and createIlamyCalendar.
+slug: docs/frameworks/solid
+---
+
+`@ilamy/calendar/solid` exports `<IlamyCalendar />`, `mountSolidCalendar` (for reactive `Accessor` options), `createIlamyCalendar` (a signal-backed headless store), and `createSolidSlotMount` with zero React dependencies.
+
+## Setup (`<IlamyCalendar />`)
+
+Import `@ilamy/calendar/styles.css` once in your entry file or global CSS (see [Installation](/docs/getting-started/installation)), then render `<IlamyCalendar />` inside a fixed-height container:
+
+```tsx title="CalendarApp.tsx"
+import type { CalendarEvent } from '@ilamy/calendar'
+import { IlamyCalendar } from '@ilamy/calendar/solid'
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
+import { createSignal } from 'solid-js'
+
+const plugins = [interactionPlugin({ dragToCreate: true })]
+
+export function CalendarApp() {
+  const [events] = createSignal<CalendarEvent[]>([
+    {
+      id: '1',
+      title: 'Team Standup',
+      start: '2026-11-19T09:30:00-05:00',
+      end: '2026-11-19T10:00:00-05:00',
+      backgroundColor: '#dbeafe',
+      color: '#1d4ed8',
+    },
+  ])
+
+  return (
+    <div style={{ height: '600px' }}>
+      <IlamyCalendar
+        events={events()}
+        plugins={plugins}
+        timezone="America/New_York"
+        nowIndicator
+        onEventsChange={(change) => console.log('Change:', change)}
+      />
+    </div>
+  )
+}
+```
+
+## Alternatives to React's `useIlamyCalendarContext`
+
+Solid has fine-grained signals and does not use `useIlamyCalendarContext()`. Use one of these three patterns instead:
+
+### 1. Inside Custom UI: Signal-Backed `slots` Functions
+
+Pass render functions of type `(ctx: Accessor<SlotContextMap[K]>) => Node` into `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`). Solid tracks `ctx()` reactively in place without unmounting:
+
+```tsx title="SolidSlots.tsx"
+import type { EventSlotContext, HeaderSlotContext } from '@ilamy/calendar'
+import { IlamyCalendar } from '@ilamy/calendar/solid'
+import type { Accessor } from 'solid-js'
+
+function CustomHeader(ctx: Accessor<HeaderSlotContext>) {
+  return (
+    <div class="flex items-center justify-between border-b p-2">
+      <div class="flex gap-1">
+        <button onClick={() => ctx().prevPeriod()}>Prev</button>
+        <button onClick={() => ctx().today()}>Today</button>
+        <button onClick={() => ctx().nextPeriod()}>Next</button>
+      </div>
+      <strong>{ctx().title}</strong>
+      <button onClick={() => ctx().openEventForm()}>+ New</button>
+    </div>
+  ) as unknown as Node
+}
+
+function CustomEventChip(ctx: Accessor<EventSlotContext>) {
+  return (
+    <div class="truncate px-1.5 py-0.5 text-xs font-semibold">
+      {ctx().event.title}
+    </div>
+  ) as unknown as Node
+}
+
+export function CalendarWithSlots() {
+  return (
+    <div style={{ height: '600px' }}>
+      <IlamyCalendar
+        events={events}
+        slots={{
+          header: CustomHeader,
+          event: CustomEventChip,
+        }}
+      />
+    </div>
+  )
+}
+```
+
+### 2. Controlling `<IlamyCalendar />` from Outside: `ref` (`MountedCalendar`)
+
+Pass `ref={(mounted) => ...}` on `<IlamyCalendar />`. Unlike React's `IlamyCalendarApi`, Solid's `ref` receives the full `MountedCalendar` handle (`controller`, `scrollToTime`, `refetchEvents`, `refetchResources`, `openEventForm`, `closeEventForm`, `addEvent`, `updateEvent`, `deleteEvent`, `getSnapshot`, `subscribeSnapshot`):
+
+```tsx title="SolidRefControl.tsx"
+import type { MountedCalendar } from '@ilamy/calendar'
+import { IlamyCalendar } from '@ilamy/calendar/solid'
+
+export function Planner() {
+  let cal: MountedCalendar | undefined
+
+  return (
+    <>
+      <div class="mb-2 flex gap-2">
+        <button onClick={() => cal?.controller.prevPeriod()}>Prev</button>
+        <button onClick={() => cal?.controller.today()}>Today</button>
+        <button onClick={() => cal?.controller.nextPeriod()}>Next</button>
+        <button onClick={() => cal?.controller.setView('week')}>Week</button>
+        <button onClick={() => cal?.scrollToTime('09:00')}>Jump to 9 AM</button>
+        <button onClick={() => cal?.openEventForm()}>+ Event</button>
+      </div>
+
+      <div style={{ height: '600px' }}>
+        <IlamyCalendar ref={(mounted) => (cal = mounted)} events={events} />
+      </div>
+    </>
+  )
+}
+```
+
+### 3. Reactive External State: `createIlamyCalendar` + `mountSolidCalendar`
+
+`createIlamyCalendar` returns Solid signal accessors (`state()`, `currentDate()`, `view()`, `events()`, `resources()`, `visibleRange()`) plus `controller` and all navigation/mutation actions, cleaning up automatically via `onCleanup`.
+
+To share `cal.controller` with a mounted calendar UI, mount it with `mountSolidCalendar(container, () => ({ controller: cal.controller, ... }))` (note that `<IlamyCalendar />` creates its own controller snapshot and does not forward a `controller` prop):
+
+```tsx title="SolidStoreSync.tsx"
+import { createIlamyCalendar, mountSolidCalendar } from '@ilamy/calendar/solid'
+import { createSignal } from 'solid-js'
+
+export function SignalSyncedCalendar() {
+  const [events] = createSignal(initialEvents)
+
+  const cal = createIlamyCalendar({
+    initialView: 'month',
+    timezone: 'America/New_York',
+  })
+
+  return (
+    <>
+      <div class="mb-2 flex items-center gap-2">
+        <span>{cal.view()} — {cal.visibleRange().start}</span>
+        <button onClick={() => cal.prevPeriod()}>Prev</button>
+        <button onClick={() => cal.today()}>Today</button>
+        <button onClick={() => cal.nextPeriod()}>Next</button>
+      </div>
+      <div
+        ref={(el) => {
+          mountSolidCalendar(el, () => ({
+            controller: cal.controller,
+            events: events(),
+            nowIndicator: true,
+          }))
+        }}
+        style={{ height: '600px' }}
+      />
+    </>
+  )
+}
+```
+
+:::tip[Mounted Snapshot Reactivity]
+When using `ref` on `<IlamyCalendar />` and you also want Solid UI outside the calendar to react to modal open state or visible events, subscribe to `mounted.subscribeSnapshot(...)` and read `mounted.getSnapshot()` inside a Solid signal.
+:::
+
+## Live Example
+
+Explore [examples/solid](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/solid) for Vite + Solid 2.0 examples covering Plain CSS, Unstyled + `slotProps`, and Tailwind CSS v4 with reactive Solid `slots.event` and `slots.eventForm`.

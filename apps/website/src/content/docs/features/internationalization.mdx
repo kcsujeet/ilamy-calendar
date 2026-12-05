@@ -1,26 +1,17 @@
 ---
 title: Internationalization
-description: Support for multiple languages and locales in ilamy Calendar.
+description: Localize dates, weekdays, and UI labels with BCP 47 locales, partial translations, or a custom translator function.
 slug: docs/features/internationalization
 ---
 
-Comprehensive guide to internationalizing your calendar with custom translations, locales, and formatting.
+Configure dates, weekdays, and UI text using any BCP 47 `locale` tag, a `translations` object, or a dynamic `translator` function. When both `translations` and `translator` are provided, `translator` takes priority.
 
-The calendar supports comprehensive internationalization through multiple approaches: locale-based formatting, custom translations object, or translator functions. If both translations and translator are provided, the translator function takes priority.
+## 1. Locale & Timezone Formatting
 
-## Basic Locale Setup
+Month, weekday, and time formatting uses the browser's built-in `Intl.DateTimeFormat` API — **no external locale imports are needed**. Pass any BCP 47 locale tag (such as `'en'`, `'fr'`, `'de'`, `'ja'`, `'ar-SA'`) and an optional IANA `timezone`:
 
-The simplest way to internationalize your calendar is by setting the locale and timezone props. This will automatically format dates according to the specified locale.
-
-:::important
-For proper date formatting, you must explicitly import the corresponding `dayjs` locale in your application. The calendar component uses `dayjs` internally but does not bundle all locales to keep the bundle size small.
-
-`dayjs` is a [peer dependency](/docs/getting-started/installation#peer-dependencies), so the calendar shares your app's `dayjs` instance. Importing the locale once in your app registers it for the calendar too — no extra syncing of locale data between copies is needed.
-:::
-
-```tsx title="Importing Locales"
-import { IlamyCalendar } from '@ilamy/calendar';
-import 'dayjs/locale/fr'; // Import the French locale
+```tsx title="Locale and Timezone"
+import { IlamyCalendar } from '@ilamy/calendar/react';
 
 function InternationalCalendar() {
   return (
@@ -28,211 +19,99 @@ function InternationalCalendar() {
       events={events}
       locale="fr"
       timezone="Europe/Paris"
-    />
-  );
-}
-```
-
-## Custom Translations
-
-For more control over the text displayed in your calendar, you can provide a custom translations object. This allows you to translate button labels, view names, and other UI text.
-
-The `translations` prop takes the full `Translations` type: every key must be present, so a missing translation is a compile error rather than a label that silently stays in English. To change only a few labels, spread `defaultTranslations` first.
-
-At runtime, a key the object lacks (plain JavaScript, a cast, or an object written before the key existed) shows the English default rather than the raw key name. The type still requires every key, so add new keys when you upgrade: 3.3 added nine for the date and time pickers.
-
-```tsx title="Custom Translations Object"
-import { IlamyCalendar, defaultTranslations, type Translations } from '@ilamy/calendar';
-
-const frenchTranslations: Translations = {
-  ...defaultTranslations, // every key, in English, until you translate it
-  today: 'Aujourd\'hui',
-  month: 'Mois',
-  week: 'Semaine',
-  day: 'Jour',
-  year: 'Année',
-  previous: 'Précédent',
-  next: 'Suivant',
-  // Translate the rest of the keys
-};
-
-function TranslatedCalendar() {
-  return (
-    <IlamyCalendar
-      events={events}
-      locale="fr"
-      translations={frenchTranslations}
       firstDayOfWeek="monday"
     />
   );
 }
 ```
 
-## Translator Function
+## 2. Partial `translations` Object
 
-For dynamic translations or integration with existing i18n libraries, you can provide a translator function. It receives a translation key and returns the translated string. Return the key itself for a label you do not translate.
+The `translations` prop accepts `Partial<Translations>` — pass only the labels you want to override, and any omitted keys fall back to the built-in English defaults (no need to spread `defaultTranslations` unless you want TypeScript validation of every key via `Translations`):
+
+```tsx title="Custom Translations"
+import { IlamyCalendar } from '@ilamy/calendar/react';
+import { defaultTranslations, type Translations } from '@ilamy/calendar';
+
+// Option A: override just the keys you need
+<IlamyCalendar
+  events={events}
+  locale="fr"
+  firstDayOfWeek="monday"
+  translations={{
+    today: "Aujourd'hui",
+    month: 'Mois',
+    week: 'Semaine',
+    day: 'Jour',
+    year: 'Année',
+    previous: 'Précédent',
+    next: 'Suivant',
+  }}
+/>
+
+// Option B: full typed Translations object
+const frenchTranslations: Translations = {
+  ...defaultTranslations,
+  today: "Aujourd'hui",
+  month: 'Mois',
+};
+```
+
+## 3. Dynamic `translator` Function
+
+Pass a `translator` function to integrate with i18n libraries such as `react-i18next` or `react-intl`. It receives a `TranslationKey` and returns the localized string (return the key itself as a fallback).
 
 ```tsx title="Translator Function"
-import { IlamyCalendar, type TranslatorFunction } from '@ilamy/calendar';
+import { IlamyCalendar } from '@ilamy/calendar/react';
+import type { TranslatorFunction } from '@ilamy/calendar';
 
-const translations: Record<string, string> = {
-  today: 'Aujourd\'hui',
+const labels: Record<string, string> = {
+  today: "Aujourd'hui",
   month: 'Mois',
   week: 'Semaine',
   day: 'Jour',
-  year: 'Année',
-  previous: 'Précédent',
-  next: 'Suivant',
 };
 
-const translator: TranslatorFunction = (key) => translations[key] ?? key;
+const translator: TranslatorFunction = (key) => labels[key] ?? key;
 
-function TranslatorCalendar() {
-
-  return (
-    <IlamyCalendar
-      events={events}
-      locale="fr"
-      translator={translator}
-      firstDayOfWeek="monday"
-    />
-  );
-}
+<IlamyCalendar
+  events={events}
+  locale="fr"
+  firstDayOfWeek="monday"
+  translator={translator}
+/>
 ```
 
-## Integration with i18n Libraries
+### Integrating with `react-i18next` or `react-intl`
 
-You can easily integrate the calendar with popular i18n libraries like react-i18next, react-intl, or others.
+```tsx
+// react-i18next
+const { t, i18n } = useTranslation();
+<IlamyCalendar
+  events={events}
+  locale={i18n.language}
+  translator={(key) => t(`calendar.${key}`)}
+/>
 
-### react-i18next Integration
-
-```tsx title="react-i18next Integration"
-import { IlamyCalendar } from '@ilamy/calendar';
-import { useTranslation } from 'react-i18next';
-
-function I18nCalendar() {
-  const { t, i18n } = useTranslation();
-
-  const translator = (key: string) => t(`calendar.${key}`);
-
-  return (
-    <IlamyCalendar
-      events={events}
-      locale={i18n.language}
-      translator={translator}
-      firstDayOfWeek="monday"
-    />
-  );
-}
-```
-
-### react-intl Integration
-
-```tsx title="react-intl Integration"
-import { IlamyCalendar } from '@ilamy/calendar';
-import { useIntl } from 'react-intl';
-
-function IntlCalendar() {
-  const intl = useIntl();
-
-  const translator = (key: string) => intl.formatMessage({ id: `calendar.${key}` });
-
-  return (
-    <IlamyCalendar
-      events={events}
-      locale={intl.locale}
-      translator={translator}
-      firstDayOfWeek="monday"
-    />
-  );
-}
+// react-intl
+const intl = useIntl();
+<IlamyCalendar
+  events={events}
+  locale={intl.locale}
+  translator={(key) => intl.formatMessage({ id: `calendar.${key}` })}
+/>
 ```
 
 ## Available Translation Keys
 
-The calendar supports a comprehensive set of translation keys for static UI text — common actions, event properties, recurrence options, and view types. You can find the complete list of available keys via the `TranslationKey` type which is exported from the calendar package.
+`TranslationKey` covers static UI text across the toolbar, event form, date/time pickers, and recurrence editor (such as `today`, `create`, `update`, `delete`, `cancel`, `month`, `week`, `day`, `year`, `agenda`, `repeat`, `daily`, `weekly`, `monthly`, `yearly`, `pickDate`, `selectTime`, `searchTime`, `noTimeFound`, `previousMonth`, `nextMonth`, and more).
 
 :::important
-Month and weekday names are **not** translation keys. They are localized through the active `dayjs` locale, so set the `locale` prop and import the matching `dayjs` locale (see [Basic Locale Setup](#basic-locale-setup)). Providing `january`/`monday`/`mon`-style keys via `translations` has no effect.
-
-**Changed in v1.8.0:** the month-name and day-name keys were removed from the `Translations` type. If you previously localized month or weekday names through `translations`, switch to a `dayjs` locale instead (e.g. `import 'dayjs/locale/de'` then `locale="de"`).
+Month and weekday names are localized automatically via `Intl.DateTimeFormat` for the active `locale` prop. Keys like `january` or `monday` are not part of `translations`.
 :::
-
-```typescript title="Using TranslationKey Type"
-import type { TranslationKey } from '@ilamy/calendar';
-
-// The TranslationKey type includes all available keys:
-// - Common actions: today, create, update, delete, cancel
-// - Pickers: pickDate, selectTime, searchTime, noTimeFound, previousMonth, nextMonth, ...
-// - Event related: event, events, title, description, location, etc.
-// - Recurrence: repeat, daily, weekly, monthly, yearly, etc.
-// - View types: month, week, day, year
-// (Month and weekday names come from the dayjs locale, not these keys.)
-
-const myTranslator = (key: TranslationKey) => {
-  // Your translation logic here
-  return myDictionary[key] ?? key;
-};
-```
-
-### Keys added in 3.3
-
-3.3 translates the date and time pickers and the month and year navigation of the date pickers, which were hard-coded in English. That adds nine keys: `selectTime`, `noTimeFound`, `pickDate`, `previousMonth`, `nextMonth`, `previousYear`, `nextYear`, `previousYears` and `nextYears`. A `translations` object written for 3.2 does not type-check until it has them; add them, or spread `defaultTranslations` and translate them later. A `translator` function needs no code change, but your dictionary needs these keys too, or the key itself is shown.
-
-## Types
-
-TypeScript type definitions for internationalization features.
-
-```typescript title="Internationalization Types"
-// In v2 `Translations` is a derived type alias (not an interface): every key
-// from the canonical English dictionary, mapped to a string.
-type Translations = Record<keyof typeof defaultTranslations, string>;
-
-// Translation key type (exported from package)
-type TranslationKey = keyof Translations;
-
-// Translator function type
-type TranslatorFunction = (key: TranslationKey | string) => string;
-```
-
-```typescript title="Using the types"
-import { defaultTranslations, type TranslatorFunction, type Translations } from '@ilamy/calendar';
-
-const frenchTranslations: Translations = {
-  ...defaultTranslations,
-  today: 'Aujourd\'hui',
-  month: 'Mois',
-  // ... translate the other keys
-};
-
-const dynamicTranslator: TranslatorFunction = (key) => {
-  // Custom translation logic
-  return getTranslation(key);
-};
-```
 
 ## Best Practices
 
-### Priority Order
-When both `translations` and `translator` are provided, the translator function takes priority. Use this to your advantage:
-- Provide fallback translations with the `translations` prop
-- Use `translator` for dynamic or complex translation logic
-- The translator can fall back to the static translations when needed
-
-### Performance
-- Memoize your translator function to avoid unnecessary re-renders
-- Use static translations objects when possible for better performance
-- Consider lazy loading translations for large applications
-
-### Locale Setup
-- Always set the `locale` prop for proper date formatting.
-- **Import necessary `dayjs` locales** in your entry file or component.
-- If your application supports many languages, you might need to import multiple locales:
-  ```tsx
-  import 'dayjs/locale/en';
-  import 'dayjs/locale/fr';
-  import 'dayjs/locale/es';
-  // etc.
-  ```
-- Set `firstDayOfWeek` to your locale's convention. The calendar does not take the week start from the `dayjs` locale (fr and de start on Monday, ar on Saturday): `firstDayOfWeek` decides it, `'sunday'` by default.
-- Use appropriate timezone settings for your users' locations.
+- Set `firstDayOfWeek` (`'sunday'` by default) to match your locale's convention (e.g. `'monday'` for most European locales).
+- Memoize dynamic `translator` functions when integrating external i18n hooks to avoid unnecessary re-renders.
+- Use valid IANA timezones (`'Europe/Paris'`, `'America/New_York'`, `'Asia/Tokyo'`) so wall-clock times and DST transitions stay accurate.

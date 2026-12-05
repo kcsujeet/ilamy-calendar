@@ -22,9 +22,10 @@ import { CalendarPage, MonthGrid, TimeGrid, YearGrid } from './support/pages'
  * Instants around a clock change, seen through the form, the grids and
  * navigation.
  *
- * A dayjs date keeps the UTC offset it was built with through `.add()`,
- * `.subtract()` and `.hour()`, so on a day the clocks change it reads the right
- * clock face while being an hour off as an instant: the previous day at
+ * Date arithmetic across a DST transition must use wall-clock zone semantics
+ * rather than preserving a fixed UTC offset through shifts; otherwise on a day
+ * the clocks change it reads the right clock face while being an hour off as an
+ * instant: the previous day at
  * midnight, or 10:00 where 9:00 was picked. Everything below is observed
  * through the real UI, in the zone whose clocks change, and asserts the instant
  * a consumer is handed. New York went forward on Sunday 9 March 2025 and back
@@ -111,7 +112,7 @@ test.describe('New York, the day the clocks go forward (9 Mar 2025)', () => {
 		await context.close()
 	})
 
-	test('ticking All day on the month cell keeps End Date on the day and saves one whole day', async ({
+	test('clicking the month cell opens All day checked (D11), keeps End Date on the day and saves one whole day', async ({
 		browser,
 	}) => {
 		const { context, page } = await newYorkPage(browser)
@@ -124,7 +125,7 @@ test.describe('New York, the day the clocks go forward (9 Mar 2025)', () => {
 		const month = new MonthGrid(page)
 		await month.cellOn('2025-03-09').click()
 		await formDialog(page).waitFor()
-		await allDayBox(page).click()
+		await expect(allDayBox(page)).toBeChecked()
 		await expect(dateButtons(page).nth(0)).toHaveText('Mar 9, 2025')
 		await expect(dateButtons(page).nth(1)).toHaveText('Mar 9, 2025')
 		await saveForm(page)
@@ -198,6 +199,7 @@ test.describe('New York, the day the clocks go forward (9 Mar 2025)', () => {
 		const month = new MonthGrid(page)
 		await month.cellOn('2025-03-09').click()
 		await formDialog(page).waitFor()
+		await allDayBox(page).click()
 		await pickTime(page, 'start', '9:00 AM')
 		await saveForm(page)
 		const row = await lastRow(month)
@@ -220,6 +222,7 @@ test.describe('New York, the week the clocks go back, in the year view', () => {
 			view: 'year',
 			timezone: NEW_YORK,
 			date: '2025-11-01T12:00:00.000Z',
+			plugins: ['year'],
 			settings: { externalToolbar: 'true' },
 		})
 		await new YearGrid(page).monthCards.first().waitFor()
@@ -234,7 +237,7 @@ test.describe('New York, the week the clocks go back, in the year view', () => {
 })
 
 // 1:30 AM happens twice on 2 November; the first (EDT) is the one kept. "Now"
-// is in January, when dayjs.tz() alone picked the second by today's offset.
+// is in January, so wall-clock disambiguation must pick the earlier occurrence.
 test.describe('New York, a time the clocks go back over, picked in winter', () => {
 	test('a picked 1:30 AM is saved as the first 1:30 AM', async ({
 		browser,
@@ -250,6 +253,7 @@ test.describe('New York, a time the clocks go back over, picked in winter', () =
 		const month = new MonthGrid(page)
 		await month.cellOn('2025-11-02').click()
 		await formDialog(page).waitFor()
+		await allDayBox(page).click()
 		await pickTime(page, 'start', '1:30 AM')
 		await saveForm(page)
 		const row = await lastRow(month)

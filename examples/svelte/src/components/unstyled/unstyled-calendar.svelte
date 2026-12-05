@@ -13,7 +13,6 @@
 			class="unstyled-mount"
 			{@attach ilamyCalendar({
 				dayMaxEvents: 3,
-				editable: true,
 				events: sampleEvents,
 				nowIndicator: true,
 				plugins: calendarPlugins,

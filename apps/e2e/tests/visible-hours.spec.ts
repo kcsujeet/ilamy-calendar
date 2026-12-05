@@ -26,8 +26,17 @@ const measureAgainstRow = (bar: Box | null, row: Box | null) => {
 	}
 }
 
-const openDay = (page: Page, settings: Record<string, string> = WINDOW) =>
-	gotoScenario(page, { scenario: 'visible-hours', view: 'day', settings })
+const openDay = (
+	page: Page,
+	settings: Record<string, string> = WINDOW,
+	plugins: ('recurrence' | 'agenda' | 'interaction' | 'year')[] = []
+) =>
+	gotoScenario(page, {
+		scenario: 'visible-hours',
+		view: 'day',
+		plugins,
+		settings,
+	})
 
 test.describe('visible hours: rows', () => {
 	test('a week shows 8 AM first and 5 PM last', async ({ page }) => {
@@ -91,7 +100,7 @@ test.describe('visible hours: events', () => {
 	})
 
 	test('a drag onto the last row lands in that hour', async ({ page }) => {
-		await openDay(page, { ...WINDOW, editable: 'true' })
+		await openDay(page, WINDOW, ['interaction'])
 		const grid = new TimeGrid(page)
 		const source = await grid.bars('vh-midday').first().boundingBox()
 		const target = await grid.slotAt('2025-03-12T17:00').boundingBox()

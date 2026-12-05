@@ -8,7 +8,6 @@ import type {
 	EventsChange,
 	IsoDateString,
 	SlotDuration,
-	SnapDuration,
 	TimeFormat,
 	Translations,
 	WeekDays,
@@ -63,8 +62,6 @@ export interface SharedCalendarProps {
 	eventSpacing: number
 	plugins: IlamyPlugin[]
 	disableCellClick: boolean
-	editable: boolean
-	eventResizableFromStart: boolean
 	disableEventClick: boolean
 	firstDayOfWeek: WeekDays
 	hiddenDays: WeekDays[]
@@ -74,7 +71,6 @@ export interface SharedCalendarProps {
 	scrollTime: string | undefined
 	scrollToNow: boolean
 	slotDuration: SlotDuration
-	snapDuration: SnapDuration | undefined
 	slotMinTime: string
 	slotMaxTime: string
 	weekends: boolean
@@ -186,8 +182,6 @@ export function resolveSharedCalendarProps(
 		eventSpacing: values.eventSpacing,
 		plugins,
 		disableCellClick: values.disableCellClick,
-		editable: !values.disableDragAndDrop,
-		eventResizableFromStart: values.eventResizableFromStart,
 		disableEventClick: values.disableEventClick,
 		firstDayOfWeek: values.firstDayOfWeek,
 		hiddenDays: values.hiddenDays,
@@ -197,7 +191,6 @@ export function resolveSharedCalendarProps(
 		scrollTime: values.scrollTime === 'none' ? undefined : values.scrollTime,
 		scrollToNow: values.scrollToNow,
 		slotDuration: values.slotDuration,
-		snapDuration: values.snapDuration === 0 ? undefined : values.snapDuration,
 		slotMinTime: values.slotMinTime,
 		slotMaxTime: values.slotMaxTime,
 		weekends: values.weekends,
@@ -274,7 +267,6 @@ export function buildDomCalendarOptions(params: {
 		eventHeight: values.eventHeight,
 		eventSpacing: values.eventSpacing,
 		slotDuration: values.slotDuration,
-		snapDuration: values.snapDuration === 0 ? undefined : values.snapDuration,
 		slotMinTime: values.slotMinTime,
 		slotMaxTime: values.slotMaxTime,
 		scrollTime: shared.scrollTime,
@@ -284,8 +276,6 @@ export function buildDomCalendarOptions(params: {
 		hideNonBusinessHours: values.hideNonBusinessHours,
 		eventConstraint: shared.eventConstraint,
 		selectConstraint: shared.selectConstraint,
-		editable: !values.disableDragAndDrop,
-		eventResizableFromStart: values.eventResizableFromStart,
 		nowIndicator: values.nowIndicator,
 		displayEventTime: values.showEventTimes,
 		displayEventEnd: values.showEventEnd,

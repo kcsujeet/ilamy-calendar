@@ -54,9 +54,9 @@
 			"types": "./dist/plugins/agenda.d.ts",
 			"import": "./dist/plugins/agenda.js"
 		},
-		"./plugins/drag-to-create": {
-			"types": "./dist/plugins/drag-to-create.d.ts",
-			"import": "./dist/plugins/drag-to-create.js"
+		"./plugins/interaction": {
+			"types": "./dist/plugins/interaction.d.ts",
+			"import": "./dist/plugins/interaction.js"
 		},
 		"./plugins/year": {
 			"types": "./dist/plugins/year.d.ts",

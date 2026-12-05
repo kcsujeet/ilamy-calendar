@@ -1,33 +1,28 @@
-import type {
-	BusinessHours,
-	CalendarConstraint,
-	CalendarEditFlags,
-	CalendarEvent,
-	CellInfo,
-	EventDropInfo,
-	Resource,
-} from '../../types/calendar.types'
-import { isRangeWithinBusinessHours } from '../../utils/core-business-hours.utils'
-import {
-	resolveDurationEditable,
-	resolveStartEditable,
-} from '../../utils/core-editability.utils'
-import { getCellMinutes, type TimeAxis } from '../../utils/helpers'
 import {
 	add,
+	type CalendarConstraint,
+	type CalendarEvent,
+	type EventDropInfo,
+	type EventResizeEdges,
+	type EventResizeMode,
 	elapsedDiff,
 	fromFields,
 	getFields,
 	isAfter,
 	isBefore,
+	isRangeWithinBusinessHours,
 	isSameInstant,
+	isSelectionAllowed,
 	parseDate,
+	type Resource,
+	type SelectionConstraintOptions,
 	startOf,
 	wallClockDiff,
+	wallClockMs,
 	withTime,
 	type ZonedDate,
-} from '../../utils/temporal'
-import { wallClockMs } from '../layout/core-layout-columns.utils'
+} from '@ilamy/calendar'
+import { getCellMinutes, type TimeAxis } from '../../../utils/helpers'
 import type { Rect } from './rect.utils'
 
 /** Grab offset from event start into the pressed drag segment. */
@@ -67,12 +62,8 @@ export interface PlacementCell {
 }
 
 /** Options evaluated when checking drag/resize/selection constraints. */
-export interface ConstraintCheckOptions extends CalendarEditFlags {
-	businessHours?: BusinessHours | BusinessHours[]
+export interface ConstraintCheckOptions extends SelectionConstraintOptions {
 	eventConstraint?: CalendarConstraint
-	selectConstraint?: CalendarConstraint
-	disableCellClick?: boolean
-	isCellDisabled?: (cell: CellInfo) => boolean
 	eventAllow?: (dropInfo: EventDropInfo, event: CalendarEvent) => boolean
 }
 
@@ -439,17 +430,29 @@ export const getResourceUpdates = (
 	return { resourceIds }
 }
 
-/** Whether `event` may be moved given calendar and event editability flags. */
+/** Whether `event` may be moved given plugin `draggableEvents` and per-event overrides. */
 export const canDragEvent = (
 	event: CalendarEvent,
-	options: CalendarEditFlags
-): boolean => resolveStartEditable(event, options)
+	draggableEvents = true
+): boolean => event.startEditable ?? event.editable ?? draggableEvents
 
-/** Whether `event` may be resized given calendar and event editability flags. */
-export const canResizeEvent = (
+/** Resolves enabled start/end resize handles for `event` given `mode` and per-event overrides. */
+export const resolveEventResizeEdges = (
 	event: CalendarEvent,
-	options: CalendarEditFlags
-): boolean => resolveDurationEditable(event, options)
+	mode: EventResizeMode = 'end'
+): EventResizeEdges => {
+	const allowed = event.durationEditable ?? event.editable ?? mode !== 'none'
+	if (!allowed) {
+		return { start: false, end: false }
+	}
+	if (mode === 'none') {
+		return { start: false, end: true }
+	}
+	return {
+		start: mode === 'start' || mode === 'both',
+		end: mode === 'end' || mode === 'both',
+	}
+}
 
 /** Evaluates disabled cell, business-hours constraint, and `eventAllow` for a drop. */
 export const isPlacementAllowed = (
@@ -490,24 +493,4 @@ export const isPlacementAllowed = (
 	return !options.eventAllow || options.eventAllow(dropInfo, event)
 }
 
-/** Evaluates `disableCellClick`, `isCellDisabled`, and `selectConstraint` for a cell range. */
-export const isSelectionAllowed = (
-	cell: CellInfo,
-	options: ConstraintCheckOptions,
-	timezone: string
-): boolean => {
-	if (options.disableCellClick) return false
-	if (options.isCellDisabled?.(cell)) return false
-	if (options.selectConstraint !== 'businessHours') return true
-
-	const start = parseDate(cell.start, timezone)
-	const end = parseDate(cell.end, timezone)
-	if (!(start && end)) return false
-	const effectiveHours = cell.resource?.businessHours ?? options.businessHours
-	return isRangeWithinBusinessHours({
-		start,
-		end,
-		allDay: Boolean(cell.allDay),
-		businessHours: effectiveHours,
-	})
-}
+export { isSelectionAllowed }

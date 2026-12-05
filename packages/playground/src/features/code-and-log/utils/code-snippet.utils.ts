@@ -48,6 +48,19 @@ interface PluginSnippetSpec {
 	call: (values: PlaygroundSettings) => string
 }
 
+const formatInteractionPluginCall = (v: PlaygroundSettings): string => {
+	const entries: string[] = []
+	if (!v.draggableEvents) entries.push('draggableEvents: false')
+	if (v.resizableEvents !== 'end') {
+		entries.push(`resizableEvents: '${v.resizableEvents}'`)
+	}
+	if (v.dragToCreate) entries.push('dragToCreate: true')
+	if (v.snapDuration !== 0) entries.push(`snapDuration: ${v.snapDuration}`)
+	return entries.length > 0
+		? `interactionPlugin({ ${entries.join(', ')} })`
+		: 'interactionPlugin()'
+}
+
 const PLUGIN_SNIPPET_SPECS: PluginSnippetSpec[] = [
 	{
 		enabled: (v) => v.enableRecurrencePlugin,
@@ -56,10 +69,10 @@ const PLUGIN_SNIPPET_SPECS: PluginSnippetSpec[] = [
 		call: () => 'recurrencePlugin()',
 	},
 	{
-		enabled: (v) => v.enableDragToCreatePlugin,
+		enabled: (v) => v.enableInteractionPlugin,
 		importLine:
-			"import { dragToCreatePlugin } from '@ilamy/calendar/plugins/drag-to-create'",
-		call: () => 'dragToCreatePlugin()',
+			"import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'",
+		call: formatInteractionPluginCall,
 	},
 	{
 		enabled: (v) => v.enableYearPlugin,
@@ -197,7 +210,6 @@ const buildDomOptionEntries = (
 		[pluginCalls.length > 0, `plugins: [${pluginCalls.join(', ')}]`],
 		[values.initialView !== 'month', `initialView: '${values.initialView}'`],
 		[Boolean(values.timezone), `timezone: '${values.timezone}'`],
-		[!values.disableDragAndDrop, 'editable: true'],
 		[values.nowIndicator, 'nowIndicator: true'],
 		[bh, `businessHours: [${formatBusinessHoursLiteral(values)}]`],
 		[
@@ -233,8 +245,6 @@ const buildReactPropLines = (
 				`weekViewGranularity="${values.weekViewGranularity}"`,
 			],
 			[pluginCalls.length > 0, `plugins={[${pluginCalls.join(', ')}]}`],
-			[!values.disableDragAndDrop, 'editable'],
-			[values.eventResizableFromStart, 'eventResizableFromStart'],
 			[values.initialView !== 'month', `initialView="${values.initialView}"`],
 			[values.locale !== 'en', `locale="${values.locale}"`],
 			[Boolean(values.timezone), `timezone="${values.timezone}"`],
@@ -248,7 +258,6 @@ const buildReactPropLines = (
 			[!values.showEventTimes, 'displayEventTime={false}'],
 			[values.showEventEnd, 'displayEventEnd'],
 			[values.slotDuration !== 60, `slotDuration={${values.slotDuration}}`],
-			[values.snapDuration !== 0, `snapDuration={${values.snapDuration}}`],
 			[bh, `businessHours={${formatBusinessHoursLiteral(values)}}`],
 			[bh && values.hideNonBusinessHours, 'hideNonBusinessHours'],
 			[
@@ -342,7 +351,6 @@ const generateVueSnippet = (values: PlaygroundSettings): string => {
 		[isUnstyled, 'unstyled'],
 		[values.initialView !== 'month', `initial-view="${values.initialView}"`],
 		[Boolean(values.timezone), `timezone="${values.timezone}"`],
-		[!values.disableDragAndDrop, 'editable'],
 		[values.nowIndicator, 'now-indicator'],
 		[true, '@events-change="handleEventsChange"'],
 	])
@@ -413,7 +421,6 @@ const generateSolidSnippet = (values: PlaygroundSettings): string => {
 		[pluginMeta.calls.length > 0, `plugins={[${pluginMeta.calls.join(', ')}]}`],
 		[values.initialView !== 'month', `initialView="${values.initialView}"`],
 		[Boolean(values.timezone), `timezone="${values.timezone}"`],
-		[!values.disableDragAndDrop, 'editable'],
 		[values.nowIndicator, 'nowIndicator'],
 		[true, 'onEventsChange={(change) => console.log(change)}'],
 	])

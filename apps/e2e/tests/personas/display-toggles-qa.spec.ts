@@ -78,7 +78,8 @@ test.describe('persona 1: shift planner (allDaySlot=false)', () => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'week',
-			settings: { allDaySlot: 'false', scrollTime: '09:00', editable: 'true' },
+			plugins: ['interaction'],
+			settings: { allDaySlot: 'false', scrollTime: '09:00' },
 		})
 		const grid = new TimeGrid(page)
 		await expect(grid.allDayRow).toHaveCount(0)
@@ -103,7 +104,8 @@ test.describe('persona 1: shift planner (allDaySlot=false)', () => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'day',
-			settings: { allDaySlot: 'false', scrollTime: '09:00', editable: 'true' },
+			plugins: ['interaction'],
+			settings: { allDaySlot: 'false', scrollTime: '09:00' },
 		})
 		const grid = new TimeGrid(page)
 		await expect(grid.allDayRow).toHaveCount(0)
@@ -152,7 +154,8 @@ test.describe('persona 1: shift planner (allDaySlot=false)', () => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'week',
-			settings: { allDaySlot: 'false', scrollTime: '00:00', editable: 'true' },
+			plugins: ['interaction'],
+			settings: { allDaySlot: 'false', scrollTime: '00:00' },
 		})
 		const grid = new TimeGrid(page)
 		await dragTo(
@@ -175,10 +178,10 @@ test.describe('persona 1: shift planner (allDaySlot=false)', () => {
 					scenario: 'resources',
 					view,
 					orientation,
+					plugins: ['interaction'],
 					settings: {
 						allDaySlot: 'false',
 						scrollTime: '08:00',
-						editable: 'true',
 					},
 				})
 				const grid = new TimeGrid(page)
@@ -237,8 +240,12 @@ test.describe('persona 1: shift planner (allDaySlot=false)', () => {
 			await gotoScenario(page, {
 				scenario: 'basic',
 				view,
-				plugins: ['drag-to-create'],
-				settings: { allDaySlot: 'false', scrollTime: '09:00' },
+				plugins: ['interaction'],
+				settings: {
+					allDaySlot: 'false',
+					scrollTime: '09:00',
+					dragToCreate: 'true',
+				},
 			})
 			const grid = new TimeGrid(page)
 			const from = grid.slotAt('2025-03-12T13:00')
@@ -473,7 +480,8 @@ test.describe('persona 2: European planner (ISO, Monday, weekNumbers)', () => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'month',
-			settings: { ...EU, editable: 'true' },
+			plugins: ['interaction'],
+			settings: { ...EU },
 		})
 		const month = new MonthGrid(page)
 		// Monday-start rows: 10 March is the first cell of its row, where the
@@ -502,7 +510,8 @@ test.describe('persona 2: European planner (ISO, Monday, weekNumbers)', () => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'month',
-			settings: { ...EU, editable: 'true' },
+			plugins: ['interaction'],
+			settings: { ...EU },
 		})
 		const month = new MonthGrid(page)
 		const cell = month.cellOn('2025-03-17')
@@ -523,7 +532,8 @@ test.describe('persona 2: European planner (ISO, Monday, weekNumbers)', () => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'month',
-			settings: { ...EU, editable: 'true' },
+			plugins: ['interaction'],
+			settings: { ...EU },
 		})
 		const month = new MonthGrid(page)
 		const numberBox = await month.weekNumbers.nth(1).boundingBox()
@@ -546,7 +556,8 @@ test.describe('persona 2: European planner (ISO, Monday, weekNumbers)', () => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'month',
-			settings: { ...EU, editable: 'true' },
+			plugins: ['interaction'],
+			settings: { ...EU },
 		})
 		const month = new MonthGrid(page)
 		await expect(month.weekNumbers.first()).toBeVisible()
@@ -591,7 +602,8 @@ test.describe('persona 2: European planner (ISO, Monday, weekNumbers)', () => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'month',
-			settings: { ...EU, editable: 'true' },
+			plugins: ['interaction'],
+			settings: { ...EU },
 		})
 		const month = new MonthGrid(page)
 		const number = await month.weekNumbers.first().boundingBox()
@@ -1044,7 +1056,7 @@ test.describe('persona 4: defaults (no new params)', () => {
 		expect(Math.abs(scrolled - rowStart)).toBeLessThanOrEqual(1)
 	})
 
-	test('week number is dayjs week() when unset (Sunday start): 11 for 9-15 Mar 2025', async ({
+	test('week number uses local Sunday-start count when unset: 11 for 9-15 Mar 2025', async ({
 		page,
 	}) => {
 		await gotoScenario(page, { scenario: 'basic', view: 'week' })

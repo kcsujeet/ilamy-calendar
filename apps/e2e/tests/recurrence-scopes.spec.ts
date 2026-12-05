@@ -75,12 +75,11 @@ const open = async (
 ) => {
 	await gotoScenario(page, {
 		scenario: 'seed',
-		plugins: ['recurrence', 'ical'],
+		plugins: ['recurrence', 'ical', 'interaction', ...(options.plugins ?? [])],
 		...options,
 		settings: {
 			seed: JSON.stringify(seed),
 			dayMaxEvents: 10,
-			editable: 'true',
 			scrollTime: '00:00',
 			slot: 30,
 			...options.settings,
@@ -653,7 +652,7 @@ test.describe('this and following in America/New_York', () => {
 	})
 })
 
-/** Presses, moves in steps so dnd-kit's sensor activates, and releases once the drag has caught up. */
+/** Presses, moves in steps so the pointer gesture activates, and releases once the drag has caught up. */
 const pressAndMove = async (page: Page, from: Locator, to: Locator) => {
 	const source = await from.boundingBox()
 	const target = await to.boundingBox()

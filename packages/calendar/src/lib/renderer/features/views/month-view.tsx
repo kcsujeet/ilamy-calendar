@@ -3,8 +3,8 @@ import {
 	buildMonthViewModel,
 	getFields,
 	type HeadlessCalendarController,
+	type InteractionPreview,
 } from '../../../../index'
-import type { InteractionPreview } from '../../../interactions/calendar-pointer-engine'
 import type {
 	DomCalendarEvent,
 	DomCalendarOptions,

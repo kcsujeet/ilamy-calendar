@@ -14,7 +14,6 @@ function MuiCalendarInner({ useCustomSlots }: { useCustomSlots: boolean }) {
 		<div className="h-[600px] w-full">
 			<IlamyCalendar
 				dayMaxEvents={3}
-				editable
 				events={sampleEvents}
 				nowIndicator
 				onEventsChange={(change) => console.log(change)}

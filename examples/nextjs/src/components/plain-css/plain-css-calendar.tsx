@@ -32,7 +32,6 @@ export function PlainCssCalendar() {
 				<IlamyCalendar
 					className="plain-css-calendar"
 					dayMaxEvents={3}
-					editable
 					events={sampleEvents}
 					nowIndicator
 					onEventsChange={(change) => console.log(change)}

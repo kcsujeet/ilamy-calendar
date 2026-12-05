@@ -9,19 +9,19 @@ import {
 import { CalendarPage, MonthGrid, TimeGrid } from '../support/pages'
 
 /**
- * In v4.0 `editable` defaults to `false` (D8); personas testing dragging opt
- * into `editable: 'true'` via this wrapper, while persona 1 tests default
- * `editable` omitted via `gotoRawScenario`.
+ * Drag and resize require `@ilamy/calendar/plugins/interaction`; personas testing
+ * dragging opt into `plugins: ['interaction']` via this wrapper, while
+ * persona 1 tests omitting the plugin via `gotoRawScenario`.
  */
 const gotoScenario = (page: Page, options: ScenarioOptions) =>
 	gotoRawScenario(page, {
 		...options,
-		settings: { editable: 'true', ...options.settings },
+		plugins: ['interaction', ...(options.plugins ?? [])],
 	})
 
 /**
- * QA personas for 3.3.2 (editable / eventStartEditable / eventAllow /
- * disableDragAndDrop alias). Real pointer drags only.
+ * QA personas for edit permissions (interaction plugin options, per-event
+ * `editable` / `startEditable` / `durationEditable`, and `eventAllow`).
  */
 
 const centre = async (locator: Locator) => {
@@ -63,7 +63,7 @@ const dragTo = async (page: Page, from: Locator, to: Locator) => {
 	await releasePointer(page)
 }
 
-/** A real pointer click; dnd-kit marks a non-draggable bar aria-disabled, which Playwright's click() refuses to act on. */
+/** A real pointer click; avoids synthetic click issues on disabled or non-draggable bars. */
 const pointerClick = async (page: Page, target: Locator) => {
 	const point = await centre(target)
 	await page.mouse.click(point.x, point.y)
@@ -156,8 +156,13 @@ test.describe('persona 1: read-only default (editable omitted, D8)', () => {
 			scenario: 'edit-permissions',
 			view: 'week',
 			date: WEEK_OF_MAR_5.date,
-			plugins: ['drag-to-create'],
-			settings: { scrollTime: '09:00' },
+			plugins: ['interaction'],
+			settings: {
+				dragToCreate: 'true',
+				draggableEvents: 'false',
+				resizableEvents: 'none',
+				scrollTime: '09:00',
+			},
 		})
 		const grid = new TimeGrid(page)
 		const from = grid.slotAt('2025-03-06T13:00')
@@ -173,7 +178,7 @@ test.describe('persona 1: read-only default (editable omitted, D8)', () => {
 		await gotoRawScenario(page, {
 			scenario: 'basic',
 			view: 'month',
-			settings: { editable: 'true' },
+			plugins: ['interaction'],
 		})
 		const month = new MonthGrid(page)
 		await dragTo(
@@ -406,7 +411,11 @@ test.describe('persona 3: resource dispatcher', () => {
 					scenario: 'resources',
 					view: 'day',
 					orientation: surface.orientation,
-					settings: { editable: 'false', scrollTime: '08:00' },
+					settings: {
+						draggableEvents: 'false',
+						resizableEvents: 'none',
+						scrollTime: '08:00',
+					},
 				})
 				const grid = new CalendarPage(page)
 				await pressAndMoveTo(
@@ -429,7 +438,11 @@ test.describe('persona 3: resource dispatcher', () => {
 				scenario: 'resources',
 				view: surface.view,
 				orientation: surface.orientation,
-				settings: { editable: 'false', scrollTime: '08:00' },
+				settings: {
+					draggableEvents: 'false',
+					resizableEvents: 'none',
+					scrollTime: '08:00',
+				},
 			})
 			const grid = new CalendarPage(page)
 			await pressAndMoveTo(
@@ -689,8 +702,8 @@ test.describe('persona 4: edge-case hunter', () => {
 			scenario: 'edit-permissions',
 			view: 'month',
 			settings: {
-				editable: 'false',
-				eventStartEditable: 'true',
+				draggableEvents: 'true',
+				resizableEvents: 'none',
 				eventAllow: 'no-weekends',
 			},
 		})
@@ -724,13 +737,13 @@ test.describe('persona 4: edge-case hunter', () => {
 			.toMatch(/^2025-03-06/)
 	})
 
-	test('flipping editable at runtime on a mounted calendar takes effect for the next drag', async ({
+	test('flipping draggableEvents at runtime on a mounted calendar takes effect for the next drag', async ({
 		page,
 	}) => {
 		await gotoScenario(page, {
 			scenario: 'edit-permissions',
 			view: 'month',
-			settings: { editable: 'false' },
+			settings: { draggableEvents: 'false', resizableEvents: 'none' },
 		})
 		const month = new MonthGrid(page)
 		await dragTo(
@@ -739,7 +752,7 @@ test.describe('persona 4: edge-case hunter', () => {
 			month.cellOn('2025-03-06')
 		)
 		expect((await month.eventNamed('Free event')).start).toMatch(/^2025-03-05/)
-		await setSettings(page, { editable: 'true' })
+		await setSettings(page, { draggableEvents: 'true' })
 		await dragTo(
 			page,
 			month.event('Free event').first(),
@@ -748,7 +761,7 @@ test.describe('persona 4: edge-case hunter', () => {
 		await expect
 			.poll(async () => (await month.eventNamed('Free event')).start)
 			.toMatch(/^2025-03-06/)
-		await setSettings(page, { editable: 'false' })
+		await setSettings(page, { draggableEvents: 'false' })
 		await dragTo(
 			page,
 			month.event('Free event').first(),
@@ -757,9 +770,7 @@ test.describe('persona 4: edge-case hunter', () => {
 		expect((await month.eventNamed('Free event')).start).toMatch(/^2025-03-06/)
 	})
 
-	test('toggling editable from omitted default to true at runtime works', async ({
-		page,
-	}) => {
+	test('attaching interactionPlugin at runtime works', async ({ page }) => {
 		await gotoRawScenario(page, {
 			scenario: 'edit-permissions',
 			view: 'month',
@@ -771,7 +782,7 @@ test.describe('persona 4: edge-case hunter', () => {
 			month.cellOn('2025-03-06')
 		)
 		expect((await month.eventNamed('Free event')).start).toMatch(/^2025-03-05/)
-		await setSettings(page, { editable: 'true' })
+		await setSettings(page, { plugins: 'interaction' })
 		await dragTo(
 			page,
 			month.event('Free event').first(),
@@ -783,7 +794,7 @@ test.describe('persona 4: edge-case hunter', () => {
 	})
 })
 
-test.describe('persona 5: touch user (CDP touch events, dnd-kit TouchSensor: 100ms hold)', () => {
+test.describe('persona 5: touch user (CDP touch events, 100ms hold activation)', () => {
 	test.use({ hasTouch: true })
 
 	const touchDrag = async (
@@ -911,15 +922,20 @@ test.describe('persona 6: misc interplay', () => {
 		expect(locked).toBe('pointer')
 	})
 
-	test('drag-to-create still creates under editable=false', async ({
+	test('drag-to-create still creates under draggableEvents=false', async ({
 		page,
 	}) => {
 		await gotoScenario(page, {
 			scenario: 'edit-permissions',
 			view: 'week',
 			date: '2025-03-05T09:00:00.000Z',
-			plugins: ['drag-to-create'],
-			settings: { editable: 'false', scrollTime: '09:00' },
+			plugins: ['interaction'],
+			settings: {
+				dragToCreate: 'true',
+				draggableEvents: 'false',
+				resizableEvents: 'none',
+				scrollTime: '09:00',
+			},
 		})
 		const grid = new TimeGrid(page)
 		await pressAndMoveTo(
@@ -938,8 +954,12 @@ test.describe('persona 6: misc interplay', () => {
 			scenario: 'edit-permissions',
 			view: 'week',
 			date: '2025-03-05T09:00:00.000Z',
-			plugins: ['drag-to-create'],
-			settings: { eventAllow: 'no-weekends', scrollTime: '09:00' },
+			plugins: ['interaction'],
+			settings: {
+				dragToCreate: 'true',
+				eventAllow: 'no-weekends',
+				scrollTime: '09:00',
+			},
 		})
 		const grid = new TimeGrid(page)
 		await pressAndMoveTo(
@@ -1015,7 +1035,11 @@ test.describe('persona 6: misc interplay', () => {
 		await gotoScenario(page, {
 			scenario: 'many-events',
 			view: 'month',
-			settings: { editable: 'false', dayMaxEvents: 2 },
+			settings: {
+				draggableEvents: 'false',
+				resizableEvents: 'none',
+				dayMaxEvents: 2,
+			},
 		})
 		const month = new MonthGrid(page)
 		await month.overflowIndicators.first().click()

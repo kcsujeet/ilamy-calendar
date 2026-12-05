@@ -103,7 +103,7 @@ const waitForScrollEdge = async (
 const openSettled = async (page: Page, options: ScenarioOptions) => {
 	await gotoScenario(page, {
 		...options,
-		settings: { editable: 'true', ...options.settings },
+		plugins: ['interaction', ...(options.plugins ?? [])],
 	})
 	await page.evaluate(() =>
 		Promise.all(document.getAnimations().map((animation) => animation.finished))
@@ -384,7 +384,7 @@ test.describe('persona 1: dispatcher (horizontal resource timeline)', () => {
 			settings: {
 				snapDuration: 15,
 				scrollTime: '08:00',
-				eventResizableFromStart: 'true',
+				resizableEvents: 'both',
 			},
 		})
 		const bar = page.getByTestId('calendar-event-res-1')
@@ -425,8 +425,7 @@ test.describe('persona 1: dispatcher (horizontal resource timeline)', () => {
 			scenario: 'resources',
 			view: 'day',
 			orientation: 'horizontal',
-			plugins: ['drag-to-create'],
-			settings: { snapDuration: 15, scrollTime: '08:00' },
+			settings: { snapDuration: 15, scrollTime: '08:00', dragToCreate: 'true' },
 		})
 		await dragPointer(
 			page,
@@ -453,8 +452,7 @@ test.describe('persona 1: dispatcher (horizontal resource timeline)', () => {
 			scenario: 'resources',
 			view: 'day',
 			orientation: 'horizontal',
-			plugins: ['drag-to-create'],
-			settings: { snapDuration: 15, scrollTime: '08:00' },
+			settings: { snapDuration: 15, scrollTime: '08:00', dragToCreate: 'true' },
 		})
 		await dragPointer(
 			page,
@@ -479,8 +477,7 @@ test.describe('persona 1: dispatcher (horizontal resource timeline)', () => {
 			scenario: 'resources',
 			view: 'week',
 			orientation: 'horizontal',
-			plugins: ['drag-to-create'],
-			settings: { snapDuration: 15, scrollTime: '08:00' },
+			settings: { snapDuration: 15, scrollTime: '08:00', dragToCreate: 'true' },
 		})
 		const a = page
 			.locator('[data-resource-id="r3"][data-start="2025-03-12T09:00:00.000Z"]')

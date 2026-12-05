@@ -5,6 +5,8 @@
 		font-family: var(--ilamy-font);
 		font-size: 14px;
 		line-height: 1.4;
+		--ilamy-selection-bg: color-mix(in srgb, var(--ilamy-primary) 16%, transparent);
+		--ilamy-selection-border: color-mix(in srgb, var(--ilamy-primary) 55%, transparent);
 	}
 
 	/* Header controls (borderless root/header, uniform 36px height) */
@@ -297,11 +299,6 @@
 		color: var(--ilamy-muted-fg);
 		opacity: 0.55;
 		cursor: not-allowed;
-	}
-
-	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-slot='cell'][data-select-range='true']) {
-		outline: 1.5px solid color-mix(in srgb, var(--ilamy-muted-fg) 55%, transparent);
-		outline-offset: -1.5px;
 	}
 
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-slot='cell'][data-drop-target='invalid']) {

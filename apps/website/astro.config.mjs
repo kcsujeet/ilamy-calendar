@@ -79,12 +79,9 @@ export default defineConfig({
 				{
 					label: 'Plugins',
 					items: [
+						{ label: 'Interaction', slug: 'docs/plugins/interaction' },
 						{ label: 'Recurrence', slug: 'docs/plugins/recurrence' },
 						{ label: 'Agenda', slug: 'docs/plugins/agenda' },
-						{
-							label: 'Drag to Create',
-							slug: 'docs/plugins/drag-to-create',
-						},
 						{ label: 'Year View', slug: 'docs/plugins/year' },
 						{ label: 'iCal Export', slug: 'docs/plugins/ical' },
 					],

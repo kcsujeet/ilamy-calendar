@@ -16,9 +16,9 @@ Features the calendar is still missing or has recently gained, drawn from establ
 
 ## Tier 2: Important for Specific Use Cases
 
-- [x] **Event resize** — the user drags an event's end edge (and the start edge with `eventResizableFromStart`) to change its duration, gated by `eventDurationEditable` / per-event `durationEditable` (3.3.3). Reported through `onEventsChange` with `delta` and `endDelta`, not a separate `onEventResize`
-- [ ] **External event dragging** — `onEventReceive` / `onDrop`. Drag elements from outside the calendar onto a cell to create events. Requires interaction with external `@dnd-kit` sources
-- [x] **`eventAllow(dropInfo, draggedEvent) => boolean`** — vetoes a candidate placement while dragging, with `editable` / `eventStartEditable` and per-event flags (3.3.2). `selectAllow` is still open (4.1.3)
+- [x] **Event resize** — the user drags an event's edges via `@ilamy/calendar/plugins/interaction` (`resizableEvents: 'none' | 'start' | 'end' | 'both'`) to change its duration, with per-event `editable` / `durationEditable` overrides (3.3.3). Reported through `onEventsChange` with `delta` and `endDelta`, not a separate `onEventResize`
+- [ ] **External event dragging** — `onEventReceive` / `onDrop`. Drag elements from outside the calendar onto a cell to create events via external pointer/drop integration
+- [x] **`eventAllow(dropInfo, draggedEvent) => boolean`** — vetoes a candidate placement while dragging or resizing, alongside `interactionPlugin({ draggableEvents, resizableEvents })` and per-event flags (3.3.2). `selectAllow` is still open (4.1.3)
 - [x] **`delta` in DnD callbacks** — done: `EventsChange.delta` is `{ days, milliseconds }` on every update (3.3.1). Was: `onEventUpdate` should include `{ delta: { days: number, hours: number, minutes: number } }` so consumers don't need to manually diff old/new dates
 - [x] **`slotMinTime` / `slotMaxTime`** — done: `'HH:mm'` bounds on the visible clock range of the hour grids, independent of business hours; the end is exclusive and both stay within one day (3.3.4). Was: control visible time range independently of business hours, when `hideNonBusinessHours` was all-or-nothing
 
@@ -43,11 +43,11 @@ Features the calendar is still missing or has recently gained, drawn from establ
 - [x] `onViewChange` — matches view change callbacks
 - [x] Recurring event CRUD with scope (this/following/all) — FullCalendar doesn't have this built-in
 - [x] `renderEvent` / `renderResource` / `renderCurrentTimeIndicator` — flexible custom rendering
-- [x] `slotDuration` (`15 | 30 | 60`) and `snapDuration` (`15 | 30`, finer than the cell, for drag, resize and drag-to-create, vertical grid and horizontal resource timeline) — FullCalendar's `slotDuration`/`snapDuration` for hour-resolution views; `slotLabelInterval`/`slotHeaderInterval` and slots longer than an hour are cut, as are other slot and snap sizes (see roadmap 3.3.5)
+- [x] `slotDuration` (`15 | 30 | 60`) on the calendar and `snapDuration` (`5 | 10 | 15 | 20 | 30 | 60`, finer than the cell, for drag, resize and drag-to-create, vertical grid and horizontal resource timeline) on `interactionPlugin` — FullCalendar's `slotDuration`/`snapDuration` for hour-resolution views; `slotLabelInterval`/`slotHeaderInterval` and slots longer than an hour are cut, as are other slot and snap sizes (see roadmap 3.3.5)
 - [x] `hiddenDays` — hide specific weekdays
 - [x] Resource-specific business hours
 - [x] `businessHours` with split shifts
-- [x] `disableCellClick` / `disableEventClick` — interaction control (`disableDragAndDrop` is a deprecated alias of `editable={false}`)
+- [x] `disableCellClick` / `disableEventClick` — interaction control (pointer drag/resize/drag-to-create is opt-in via `@ilamy/calendar/plugins/interaction`)
 - [x] `firstDayOfWeek` — configurable week start
 - [x] Full timezone support via `timezone` prop
 - [x] i18n via `translations` / `translator` props

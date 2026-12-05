@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'bun:test'
-import { add, parseDate, toOffsetIso, toUtcIso } from '../../utils/temporal'
+import { add, parseDate, toOffsetIso, toUtcIso } from '@ilamy/calendar'
 import {
 	type ConstraintCheckOptions,
 	calculateMovePlacement,
 	calculateResizePlacement,
 	canDragEvent,
-	canResizeEvent,
 	computeGrabOffset,
 	getCellSpan,
 	getDragSegment,
@@ -15,6 +14,7 @@ import {
 	isSelectionAllowed,
 	NO_GRAB_OFFSET,
 	type PlacementCell,
+	resolveEventResizeEdges,
 } from './event-placement.utils'
 
 const utc = (iso: string) => {
@@ -262,7 +262,7 @@ describe('calculateResizePlacement & getPressedResizeEdge & getCellSpan', () => 
 	})
 })
 
-describe('isPlacementAllowed, isSelectionAllowed, canDragEvent, canResizeEvent', () => {
+describe('isPlacementAllowed, isSelectionAllowed, canDragEvent, resolveEventResizeEdges', () => {
 	const ev = {
 		id: 'e1',
 		title: 'Task',
@@ -270,14 +270,46 @@ describe('isPlacementAllowed, isSelectionAllowed, canDragEvent, canResizeEvent',
 		end: '2025-03-12T11:00:00Z',
 	}
 
-	it('enforces editable defaults and per-event overrides', () => {
-		expect(canDragEvent(ev, {})).toBe(false)
-		expect(canResizeEvent(ev, {})).toBe(false)
-		expect(canDragEvent(ev, { editable: true })).toBe(true)
-		expect(canResizeEvent(ev, { editable: true })).toBe(true)
+	it('enforces plugin defaults, all resize edge modes, and per-event overrides', () => {
+		expect(canDragEvent(ev)).toBe(true)
+		expect(canDragEvent(ev, false)).toBe(false)
+		expect(canDragEvent({ ...ev, editable: false }, true)).toBe(false)
+		expect(canDragEvent({ ...ev, startEditable: true }, false)).toBe(true)
 		expect(
-			canResizeEvent({ ...ev, durationEditable: false }, { editable: true })
+			canDragEvent({ ...ev, editable: true, startEditable: false }, true)
 		).toBe(false)
+
+		expect(resolveEventResizeEdges(ev)).toEqual({ start: false, end: true })
+		expect(resolveEventResizeEdges(ev, 'none')).toEqual({
+			start: false,
+			end: false,
+		})
+		expect(resolveEventResizeEdges(ev, 'start')).toEqual({
+			start: true,
+			end: false,
+		})
+		expect(resolveEventResizeEdges(ev, 'both')).toEqual({
+			start: true,
+			end: true,
+		})
+		expect(resolveEventResizeEdges({ ...ev, durationEditable: false })).toEqual(
+			{
+				start: false,
+				end: false,
+			}
+		)
+		expect(resolveEventResizeEdges({ ...ev, editable: false }, 'both')).toEqual(
+			{
+				start: false,
+				end: false,
+			}
+		)
+		expect(
+			resolveEventResizeEdges({ ...ev, durationEditable: true }, 'none')
+		).toEqual({
+			start: false,
+			end: true,
+		})
 	})
 
 	it('enforces businessHours and disabled checks for placements and selections', () => {

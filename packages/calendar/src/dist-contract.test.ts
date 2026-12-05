@@ -99,6 +99,7 @@ describe('Published @ilamy/calendar dist contract', () => {
 			'@ilamy/ui',
 			'@ilamy/utils',
 			'@ilamy/types',
+			'./plugins/drag-to-create',
 		]
 		for (const token of bannedManifestTokens) {
 			expect(pkgRaw).not.toContain(token)
@@ -138,7 +139,7 @@ describe('Published @ilamy/calendar dist contract', () => {
 			'dist/plugins/agenda.js',
 			'dist/plugins/year.js',
 			'dist/plugins/ical.js',
-			'dist/plugins/drag-to-create.js',
+			'dist/plugins/interaction.js',
 		]
 		for (const file of nonRecurrenceEntries) {
 			const code = readFileSync(resolve(PKG_ROOT, file), 'utf8')
@@ -173,7 +174,7 @@ describe('Published @ilamy/calendar dist contract', () => {
 			'dist/plugins/agenda.js',
 			'dist/plugins/year.js',
 			'dist/plugins/ical.js',
-			'dist/plugins/drag-to-create.js',
+			'dist/plugins/interaction.js',
 			'dist/plugins/recurrence.js',
 		]
 		for (const file of pluginFiles) {
@@ -182,6 +183,49 @@ describe('Published @ilamy/calendar dist contract', () => {
 				/['"](react|react-dom|@ilamy\/calendar\/react)['"]/
 			)
 		}
+	})
+
+	it('excludes pointer interaction engine from headless core and shared renderer chunks', () => {
+		const coreDts = readFileSync(resolve(DIST_DIR, 'index.d.ts'), 'utf8')
+		for (const sym of [
+			'attachCalendarInteractions',
+			'createPointerGesture',
+			'cellElementAt',
+			'computeEdgeScroll',
+		]) {
+			expect(coreDts).not.toContain(sym)
+		}
+
+		const nonInteractionEntries = [
+			'dist/index.js',
+			'dist/adapters/react.js',
+			'dist/adapters/vue.js',
+			'dist/adapters/svelte.js',
+			'dist/adapters/solid.js',
+			'dist/adapters/angular.js',
+		]
+		for (const file of nonInteractionEntries) {
+			const code = readFileSync(resolve(PKG_ROOT, file), 'utf8')
+			expect(code, file).not.toContain('elementsFromPoint')
+			expect(code, file).not.toContain('ilamyDropTint')
+		}
+
+		const sharedDir = resolve(PKG_ROOT, 'dist/shared')
+		if (existsSync(sharedDir)) {
+			for (const name of readdirSync(sharedDir)) {
+				if (!name.endsWith('.js')) continue
+				const code = readFileSync(resolve(sharedDir, name), 'utf8')
+				expect(code, `shared/${name}`).not.toContain('elementsFromPoint')
+				expect(code, `shared/${name}`).not.toContain('ilamyDropTint')
+			}
+		}
+
+		const interactionJs = readFileSync(
+			resolve(PKG_ROOT, 'dist/plugins/interaction.js'),
+			'utf8'
+		)
+		expect(interactionJs).toContain('elementsFromPoint')
+		expect(interactionJs).toContain('ilamyDropTint')
 	})
 
 	it('imports every built JS entry safely in a zero-DOM server subprocess (SSR)', () => {
@@ -223,6 +267,7 @@ console.log('SSR_OK:' + entries.length);
 			.map(([subpath]) => `@ilamy/calendar/${subpath.slice(2)}`)
 		const removedSubpaths = [
 			'@ilamy/calendar/dom',
+			'@ilamy/calendar/plugins/drag-to-create',
 			'@ilamy/calendar/styles/mui',
 			'@ilamy/calendar/styles/stylex',
 			'@ilamy/calendar/themes/mui',

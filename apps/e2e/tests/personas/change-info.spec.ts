@@ -9,7 +9,7 @@ import { type CalendarPage, MonthGrid, TimeGrid } from '../support/pages'
 const gotoScenario = (page: Page, options: ScenarioOptions) =>
 	gotoRawScenario(page, {
 		...options,
-		settings: { editable: 'true', ...options.settings },
+		plugins: ['interaction', ...(options.plugins ?? [])],
 	})
 
 // A cancelled animation rejects `finished` with an AbortError (MDN,

@@ -1,5 +1,4 @@
-import { toOffsetIso } from '../../../index'
-import type { InteractionPreview } from '../../interactions/calendar-pointer-engine'
+import { type InteractionPreview, toOffsetIso } from '../../../index'
 import type { DomCalendarEvent } from '../types/renderer.types'
 
 /**

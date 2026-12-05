@@ -33,7 +33,7 @@ describe('createPluginRuntime', () => {
 		expect(visible.map((event) => event.id)).toEqual(['extra-in-range'])
 	})
 
-	it('collects plugin views, drag-to-create config, managers, and contributions', () => {
+	it('collects plugin views, interaction contract, managers, and contributions', () => {
 		const pluginA: CalendarPlugin = {
 			name: 'alpha',
 			views: [{ name: 'kanban', label: 'Kanban' }],
@@ -42,8 +42,17 @@ describe('createPluginRuntime', () => {
 				point === 'ical:vevent-properties' ? [`X-TEST:${String(ctx)}`] : [],
 		}
 		const pluginB: CalendarPlugin = {
-			name: 'drag-to-create',
-			dragToCreate: { onSelect: () => {} },
+			name: 'interaction',
+			interaction: {
+				canDragEvent: () => true,
+				getResizeEdges: () => ({ start: false, end: true }),
+				getOptions: () => ({
+					draggableEvents: true,
+					resizableEvents: 'end',
+					dragToCreate: true,
+				}),
+				attach: () => ({ destroy: () => {} }),
+			},
 		}
 
 		const runtime = createPluginRuntime([pluginA, pluginB])
@@ -61,6 +70,6 @@ describe('createPluginRuntime', () => {
 		expect(runtime.collect('ical:vevent-properties', 'val')).toEqual([
 			'X-TEST:val',
 		])
-		expect(runtime.getDragToCreate()).toBeDefined()
+		expect(runtime.getInteraction()).toBe(pluginB.interaction)
 	})
 })

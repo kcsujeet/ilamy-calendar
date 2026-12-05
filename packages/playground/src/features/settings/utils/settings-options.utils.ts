@@ -150,6 +150,13 @@ export const SNAP_DURATION_OPTIONS: SelectOption[] = [
 	{ value: '15', label: '15 min' },
 ]
 
+export const RESIZABLE_EVENTS_OPTIONS: SelectOption[] = [
+	{ value: 'end', label: 'End edge (default)' },
+	{ value: 'start', label: 'Start edge' },
+	{ value: 'both', label: 'Both edges' },
+	{ value: 'none', label: 'Disabled' },
+]
+
 export const WEEK_NUMBER_OPTIONS: SelectOption[] = [
 	{ value: 'default', label: 'Default' },
 	{ value: 'show', label: 'Show All' },

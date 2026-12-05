@@ -114,7 +114,7 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 		)
 	})
 
-	it('uses subtle grey outline only for selection ranges and keeps drop-target cells outline-free', () => {
+	it('applies primary tint to drag-to-create selection overlays and keeps drop-target cells outline-free', () => {
 		expect(themeCss).not.toMatch(
 			/\[data-drop-target=['"](?:true|valid)['"]\]\)\s*\{[^}]*outline:/
 		)
@@ -122,7 +122,10 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 			/\[data-ilamy-slot=['"]cell['"]\]\[data-drop-target=['"]invalid['"]\]\)\s*\{[^}]*outline:\s*2px dashed var\(--ilamy-danger\)/
 		)
 		expect(themeCss).toMatch(
-			/\[data-ilamy-slot=['"]cell['"]\]\[data-select-range=['"]true['"]\]\)\s*\{[^}]*var\(--ilamy-muted-fg\)/
+			/--ilamy-selection-bg:\s*color-mix\(in srgb,\s*var\(--ilamy-primary\)/
+		)
+		expect(themeCss).toMatch(
+			/--ilamy-selection-border:\s*color-mix\(in srgb,\s*var\(--ilamy-primary\)/
 		)
 	})
 

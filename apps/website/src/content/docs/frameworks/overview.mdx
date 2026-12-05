@@ -8,7 +8,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 `@ilamy/calendar` v4.0 is built around **one internal Preact renderer and built-in zero-dependency pointer drag/resize engine**, **one framework-agnostic plugin system**, and **one CSS token contract (`--ilamy-*`)** — wrapped symmetrically for **React 19**, **Vue 3.5**, **Svelte 5**, **Solid 2.0**, and **Angular 22**.
 
-Every adapter runs on the exact same TC39 Temporal date core, shared view-model builders, layout engine, internal renderer, and CSS styling contract (`@ilamy/calendar/styles.css`). In React, custom UIs (`slots`, `renderEvent`, `headerComponent`, `renderResource`, `renderEventForm`, `renderHour`, `renderCurrentTimeIndicator`, `onMoreEventsClick`) mount cleanly through React portals while `useIlamyCalendarContext()` and `ref` preserve the React DX. **All adapters import zero `@dnd-kit/*`, zero `@radix-ui/*`, zero `@mui/material` runtime components, and zero Tailwind**, and non-React adapters ship zero React code.
+Every adapter runs on the exact same TC39 Temporal date core, shared view-model builders, layout engine, internal renderer, and CSS styling contract (`@ilamy/calendar/styles.css`). In React, custom UIs (`slots`, `renderEvent`, `headerComponent`, `renderResource`, `renderEventForm`, `renderHour`, `renderCurrentTimeIndicator`, `onMoreEventsClick`) mount cleanly through React portals while `useIlamyCalendarContext()` and `ref` preserve the React DX. **Every adapter has zero third-party UI, CSS, date, or drag-and-drop dependencies**, and non-React adapters ship zero React code.
 
 ## Entry Points
 
@@ -20,7 +20,7 @@ Every adapter runs on the exact same TC39 Temporal date core, shared view-model 
 | **Svelte** | `@ilamy/calendar/svelte` | Svelte 5+ | `ilamyCalendar` Svelte 5 Attachment (`{@attach}`), `ilamyCalendarAction` (`use:`), `createIlamyCalendar`, `createSvelteSlotMount`, `mountIlamyCalendar` |
 | **Solid** | `@ilamy/calendar/solid` | Solid 2.0+ | `<IlamyCalendar />` component, `createIlamyCalendar`, `createSolidSlotMount`, `mountSolidCalendar` |
 | **Angular** | `@ilamy/calendar/angular` | Angular 22+ | `registerIlamyCalendarElement`, `IlamyCalendarElement` (`<ilamy-calendar>` Custom Element with `[options]`/`[events]` & typed `CustomEvent`s), `createAngularCalendar`, `mountAngularCalendar` |
-| **Plugins (All Frameworks)** | `@ilamy/calendar/plugins/{recurrence,agenda,year,ical,drag-to-create}` | Any JS/TS | Framework-agnostic plugins (`recurrencePlugin`, `agendaPlugin`, `yearPlugin`, `icalPlugin`, `dragToCreatePlugin`) shared identically across React, Vue, Svelte, Solid, and Angular via `plugins` |
+| **Plugins (All Frameworks)** | `@ilamy/calendar/plugins/{recurrence,agenda,year,ical,interaction}` | Any JS/TS | Framework-agnostic plugins (`recurrencePlugin`, `agendaPlugin`, `yearPlugin`, `icalPlugin`, `interactionPlugin`) shared identically across React, Vue, Svelte, Solid, and Angular via `plugins` |
 | **Stylesheets** | `@ilamy/calendar/styles.css`, `./styles/base.css`, `./styles/theme.css` | Pure CSS | Layered CSS (`@layer ilamy.base, ilamy.theme`) with shadcn/Base UI auto-bridging, plus `unstyled` & `--ilamy-*` token hooks for Tailwind, StyleX, and MUI |
 
 ## Quick Start by Framework
@@ -47,7 +47,6 @@ Every adapter runs on the exact same TC39 Temporal date core, shared view-model 
           <IlamyCalendar
             events={events}
             timezone="America/New_York"
-            editable
             nowIndicator
             onEventsChange={(change) => console.log(change)}
           />
@@ -80,7 +79,6 @@ Every adapter runs on the exact same TC39 Temporal date core, shared view-model 
           :events="events"
           :plugins="[icalPlugin()]"
           timezone="America/New_York"
-          editable
           now-indicator
           @events-change="(change) => console.log(change)"
         >
@@ -115,7 +113,6 @@ Every adapter runs on the exact same TC39 Temporal date core, shared view-model 
         events,
         plugins: [icalPlugin()],
         timezone: 'America/New_York',
-        editable: true,
         nowIndicator: true,
         onEventsChange: (change) => console.log(change),
       })}
@@ -145,7 +142,6 @@ Every adapter runs on the exact same TC39 Temporal date core, shared view-model 
             events={events()}
             plugins={[icalPlugin()]}
             timezone="America/New_York"
-            editable
             nowIndicator
             onEventsChange={(change) => console.log(change)}
           />
@@ -194,7 +190,6 @@ Every adapter runs on the exact same TC39 Temporal date core, shared view-model 
         events: this.events(),
         plugins: [icalPlugin()],
         timezone: 'America/New_York',
-        editable: true,
         nowIndicator: true,
       }))
 

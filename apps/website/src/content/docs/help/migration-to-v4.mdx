@@ -32,7 +32,7 @@ In React, existing portal render props (`renderEvent`, `headerComponent`, `rende
 v4.0 wraps **one internal Preact renderer and built-in zero-dependency pointer drag/resize engine** across React, Vue, Svelte, Solid, and Angular, and removes all third-party UI-library and drag-and-drop dependencies (`@radix-ui/*`, `@dnd-kit/*`, `@mui/material`, `lucide-react`, `class-variance-authority`, `clsx`, `tailwind-merge`, and `tailwindcss`) — runtime `dependencies` contains only `temporal-polyfill` and internal `preact` (never leaked into public `.d.ts` or headless `@ilamy/calendar`).
 
 - **Native HTML defaults & region slots:** Built-in dialogs, popovers, inputs, selects, and checkboxes render semantic native HTML elements styled by `@ilamy/calendar/styles.css`. Instead of unreleased primitive-level `CalendarComponents`, plug in **shadcn (Base UI or Radix)**, **MUI**, **bits-ui**, **React Aria**, or your own components via region `slots` (or React portal render props like `renderEventForm` and `headerComponent`) while `--ilamy-*` CSS tokens keep colors and spacing synchronized.
-- **Framework-agnostic plugins:** `@ilamy/calendar/plugins/{recurrence,agenda,year,ical,drag-to-create}` share one plugin contract and work identically across React, Vue, Svelte, Solid, and Angular via `plugins`. Install `rrule` only if you use `@ilamy/calendar/plugins/recurrence`.
+- **Framework-agnostic plugins:** `@ilamy/calendar/plugins/{recurrence,agenda,year,ical,interaction}` share one plugin contract and work identically across React, Vue, Svelte, Solid, and Angular via `plugins`. Install `rrule` only if you use `@ilamy/calendar/plugins/recurrence`.
 - **Direct CSS & token styling recipes:** `@ilamy/calendar` ships `@ilamy/calendar/styles.css`, `./styles/base.css`, and `./styles/theme.css` directly (zero StyleX or MUI subpath packages). See [Styling & Themes](/docs/customization/styling) for copy-pasteable Tailwind, StyleX, and Material UI `--ilamy-*` token recipes.
 
 ## 3. Remove `dayjs` and pass ISO strings or `Date`
@@ -59,15 +59,21 @@ import { IlamyCalendar } from '@ilamy/calendar/react'
 />
 ```
 
-## 4. Opt into editing (`editable`) and the current time line (`nowIndicator`)
+## 4. Opt into pointer interactions (`interactionPlugin`) and the current time line (`nowIndicator`)
 
-Both now default to `false`, matching FullCalendar:
+Both are opt-in in v4.0 so a read-only calendar does not ship pointer drag/resize code in its initial bundle:
 
 ```tsx
-<IlamyCalendar events={events} editable nowIndicator />
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction';
+
+<IlamyCalendar
+  events={events}
+  plugins={[interactionPlugin({ resizableEvents: 'both', dragToCreate: true })]}
+  nowIndicator
+/>
 ```
 
-The deprecated `disableDragAndDrop` prop has been removed (omit `editable` or pass `editable={false}`).
+The calendar-level `editable`, `eventStartEditable`, `eventDurationEditable`, `eventResizableFromStart`, `snapDuration`, `disableDragAndDrop`, and `@ilamy/calendar/plugins/drag-to-create` APIs are replaced by `@ilamy/calendar/plugins/interaction` (`interactionPlugin({ draggableEvents, resizableEvents, dragToCreate, snapDuration })`) and `<IlamyCalendar onRangeSelect={...} />`. Per-event `editable`, `startEditable`, and `durationEditable` opt-out flags remain on `CalendarEvent`.
 
 ## 5. Add `yearPlugin()` and `icalPlugin()` if you use Year view or iCal export
 
@@ -89,7 +95,7 @@ const plugins = [yearPlugin(), icalPlugin()]
 ```tsx
 <IlamyCalendar
   events={events}
-  editable
+  plugins={[interactionPlugin()]}
   businessHours={{ daysOfWeek: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'], startTime: 9, endTime: 17 }}
   eventConstraint="businessHours"
   selectConstraint="businessHours"
@@ -104,7 +110,7 @@ const plugins = [yearPlugin(), icalPlugin()]
 
 ## 8. Month cell clicks & selections report `allDay: true`
 
-Clicking a month cell (`onCellClick`) or dragging across month cells (`dragToCreatePlugin`) now reports `allDay: true` (matching FullCalendar's day grid). Dropping a timed event onto a month cell still preserves its time of day.
+Clicking a month cell (`onCellClick`) or dragging across month cells (`interactionPlugin({ dragToCreate: true })`) now reports `allDay: true` (matching FullCalendar's day grid). Dropping a timed event onto a month cell still preserves its time of day.
 
 ## 9. Replace removed `IlamyResourceCalendar`
 

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test'
 import { Frequency } from 'rrule'
 import { agendaPlugin } from '../../features/plugins/agenda'
 import { exportToICalendar, icalPlugin } from '../../features/plugins/ical'
+import { interactionPlugin } from '../../features/plugins/interaction'
 import { recurrencePlugin } from '../../features/plugins/recurrence'
 import { yearPlugin } from '../../features/plugins/year'
 import type {
@@ -114,7 +115,7 @@ describe('lib/renderer Preact mountCalendar', () => {
 		expect(container.children.length).toBe(0)
 	})
 
-	it('supports resources, business hours, eventResizableFromStart, allDaySlot=false, and onMoreEventsClick', () => {
+	it('supports resources, business hours, interactionPlugin resize modes, allDaySlot=false, and onMoreEventsClick', () => {
 		const container = createContainer()
 		let interceptedMoreDay = ''
 		let interceptedMoreCount = 0
@@ -123,7 +124,7 @@ describe('lib/renderer Preact mountCalendar', () => {
 			initialDate: '2026-11-19T09:00:00Z',
 			initialView: 'month',
 			timezone: 'UTC',
-			editable: true,
+			plugins: [interactionPlugin()],
 			dayMaxEvents: 1,
 			businessHours: {
 				daysOfWeek: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
@@ -184,10 +185,20 @@ describe('lib/renderer Preact mountCalendar', () => {
 		).toBeNull()
 
 		cal.update({
-			eventResizableFromStart: true,
 			allDaySlot: false,
 			initialView: 'week',
 			orientation: 'vertical',
+		})
+		expect(
+			container.querySelector('[data-testid="resize-handle-start-r1"]')
+		).toBeNull()
+		expect(
+			container.querySelector('[data-testid="resize-handle-end-r1"]')
+		).not.toBeNull()
+		expect(container.querySelector('[data-testid="all-day-row"]')).toBeNull()
+
+		cal.update({
+			plugins: [interactionPlugin({ resizableEvents: 'both' })],
 		})
 		expect(
 			container.querySelector('[data-testid="resize-handle-start-r1"]')
@@ -195,7 +206,65 @@ describe('lib/renderer Preact mountCalendar', () => {
 		expect(
 			container.querySelector('[data-testid="resize-handle-end-r1"]')
 		).not.toBeNull()
-		expect(container.querySelector('[data-testid="all-day-row"]')).toBeNull()
+
+		cal.update({
+			plugins: [interactionPlugin({ resizableEvents: 'start' })],
+		})
+		expect(
+			container.querySelector('[data-testid="resize-handle-start-r1"]')
+		).not.toBeNull()
+		expect(
+			container.querySelector('[data-testid="resize-handle-end-r1"]')
+		).toBeNull()
+
+		cal.update({
+			plugins: [interactionPlugin({ resizableEvents: 'none' })],
+		})
+		expect(
+			container.querySelector('[data-testid="resize-handle-start-r1"]')
+		).toBeNull()
+		expect(
+			container.querySelector('[data-testid="resize-handle-end-r1"]')
+		).toBeNull()
+
+		cal.destroy()
+	})
+
+	it('keeps event clicks working and renders no drag/resize affordances when interactionPlugin is absent', async () => {
+		const container = createContainer()
+		const clickedEvents: string[] = []
+		const clickedCells: string[] = []
+
+		const cal = mountCalendar(container, {
+			initialDate: '2026-11-19T09:00:00Z',
+			initialView: 'week',
+			timezone: 'UTC',
+			events: [
+				{
+					id: 'ro-1',
+					title: 'Read Only Event',
+					start: '2026-11-19T10:00:00Z',
+					end: '2026-11-19T11:00:00Z',
+				},
+			],
+			onEventClick: (ev) => clickedEvents.push(String(ev.id)),
+			onCellClick: (cell) => clickedCells.push(cell.start),
+		})
+
+		const bar = container.querySelector<HTMLElement>(
+			'[data-testid="calendar-event-ro-1"]'
+		)
+		expect(bar?.getAttribute('data-draggable')).toBe('false')
+		expect(container.querySelector('[data-resize-handle]')).toBeNull()
+
+		bar?.click()
+		await flushPreact()
+
+		expect(clickedEvents).toEqual(['ro-1'])
+		expect(clickedCells).toEqual([])
+		expect(
+			container.querySelector('[data-testid="dom-event-dialog"]')
+		).not.toBeNull()
 
 		cal.destroy()
 	})
@@ -439,7 +508,7 @@ describe('lib/renderer Preact mountCalendar', () => {
 			initialDate: '2026-11-15T09:00:00Z',
 			initialView: 'month',
 			timezone: 'UTC',
-			editable: true,
+			plugins: [interactionPlugin()],
 			events: [
 				{
 					id: 'a11y-1',
@@ -597,7 +666,6 @@ describe('lib/renderer Preact mountCalendar', () => {
 			initialDate: '2026-11-19T09:00:00Z',
 			initialView: 'month',
 			timezone: 'UTC',
-			editable: true,
 		})
 
 		container
@@ -765,7 +833,7 @@ describe('lib/renderer Preact mountCalendar', () => {
 			initialDate: '2025-03-12T09:00:00Z',
 			initialView: 'month',
 			timezone: 'UTC',
-			editable: true,
+			plugins: [interactionPlugin()],
 			nowIndicator: true,
 			weekNumbers: true,
 			eventHeight: 32,

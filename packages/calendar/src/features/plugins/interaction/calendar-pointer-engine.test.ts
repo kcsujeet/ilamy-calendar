@@ -3,8 +3,9 @@ import type {
 	CalendarEvent,
 	CellInfo,
 	EventDropInfo,
-} from '../../types/calendar.types'
-import { parseDate, toUtcIso, wallClockDiff } from '../../utils/temporal'
+	EventResizeMode,
+} from '@ilamy/calendar'
+import { parseDate, toUtcIso, wallClockDiff } from '../../../utils/temporal'
 import {
 	attachCalendarInteractions,
 	type InteractionPreview,
@@ -145,8 +146,8 @@ describe('attachCalendarInteractions', () => {
 				events: [ev],
 				resources: [],
 				timezone: 'UTC',
-				editable: true,
-				enableDragToCreate: true,
+				draggableEvents: true,
+				dragToCreate: true,
 				slotDurationMinutes: 60,
 				snapDurationMinutes: 15,
 				businessHours: { startTime: 9, endTime: 17 },
@@ -186,10 +187,10 @@ describe('attachCalendarInteractions', () => {
 		handle.destroy()
 	})
 
-	it('supports end resize with sub-cell snap and gates start resize on eventResizableFromStart', () => {
+	it('supports end resize with sub-cell snap and gates edges via resizableEvents', () => {
 		const { root, startHandle, endHandle } = buildGrid()
 		const resizes: Array<{ start: string; end: string }> = []
-		let resizableFromStart = false
+		let resizableEvents: EventResizeMode = 'end'
 
 		const handle = attachCalendarInteractions({
 			root,
@@ -197,8 +198,8 @@ describe('attachCalendarInteractions', () => {
 				events: [ev],
 				resources: [],
 				timezone: 'UTC',
-				editable: true,
-				eventResizableFromStart: resizableFromStart,
+				draggableEvents: true,
+				resizableEvents,
 				slotDurationMinutes: 60,
 				snapDurationMinutes: 15,
 			}),
@@ -209,7 +210,7 @@ describe('attachCalendarInteractions', () => {
 				}),
 		})
 
-		// Start handle ignored when eventResizableFromStart is false
+		// Start handle ignored when resizableEvents is 'end'
 		pt('pointerdown', startHandle, 50, 101)
 		pt('pointermove', window, 50, 170)
 		pt('pointerup', window, 50, 170)
@@ -226,8 +227,8 @@ describe('attachCalendarInteractions', () => {
 			},
 		])
 
-		// With eventResizableFromStart enabled, start handle shrinks start to 09:30 (y=135)
-		resizableFromStart = true
+		// With resizableEvents='both', start handle shrinks start to 09:30 (y=135)
+		resizableEvents = 'both'
 		pt('pointerdown', startHandle, 50, 101)
 		pt('pointermove', window, 50, 135)
 		pt('pointerup', window, 50, 135)
@@ -236,6 +237,13 @@ describe('attachCalendarInteractions', () => {
 			start: '2025-03-12T09:30:00.000Z',
 			end: '2025-03-12T10:00:00.000Z',
 		})
+
+		// With resizableEvents='start', end handle is ignored while start handle still works
+		resizableEvents = 'start'
+		pt('pointerdown', endHandle, 50, 156)
+		pt('pointermove', window, 50, 185)
+		pt('pointerup', window, 50, 185)
+		expect(resizes).toHaveLength(2)
 
 		handle.destroy()
 	})
@@ -251,7 +259,7 @@ describe('attachCalendarInteractions', () => {
 				events: [],
 				resources: [],
 				timezone: 'UTC',
-				enableDragToCreate: true,
+				dragToCreate: true,
 				slotDurationMinutes: 60,
 				snapDurationMinutes: 15,
 			}),
@@ -303,8 +311,8 @@ describe('attachCalendarInteractions', () => {
 				events: [ev],
 				resources: [],
 				timezone: 'UTC',
-				editable: true,
-				eventResizableFromStart: true,
+				draggableEvents: true,
+				resizableEvents: 'both',
 				slotDurationMinutes: 60,
 				snapDurationMinutes: 15,
 			}),
@@ -374,10 +382,9 @@ describe('attachCalendarInteractions', () => {
 		const handle = attachCalendarInteractions({
 			root,
 			getState: () => ({
-				view: 'week',
 				timezone: 'UTC',
-				editable: false,
-				dragAndDrop: true,
+				draggableEvents: false,
+				resizableEvents: 'none',
 				events: [event],
 				resources: [],
 			}),

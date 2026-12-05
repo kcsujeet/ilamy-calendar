@@ -30,7 +30,6 @@
 			{@attach ilamyCalendar({
 				className: 'plain-css-calendar',
 				dayMaxEvents: 3,
-				editable: true,
 				events: sampleEvents,
 				nowIndicator: true,
 				plugins: calendarPlugins,

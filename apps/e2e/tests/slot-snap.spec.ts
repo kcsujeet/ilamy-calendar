@@ -13,7 +13,7 @@ import { TimeGrid } from './support/pages'
  * a drag-to-create selection, in the vertical grid and in the horizontal
  * resource timeline (#101, #138).
  *
- * The pointer goes down and moves in real steps so dnd-kit activates, and it
+ * The pointer goes down and moves in real steps so the pointer engine activates, and it
  * is aimed at a FRACTION of a cell, because the snap bucket under the pointer
  * is what is being pinned.
  */
@@ -53,7 +53,7 @@ const dragPointer = async (page: Page, from: Point, to: Point) => {
 const openSettled = async (page: Page, options: ScenarioOptions) => {
 	await gotoScenario(page, {
 		...options,
-		settings: { editable: 'true', ...options.settings },
+		plugins: ['interaction', ...(options.plugins ?? [])],
 	})
 	await page.evaluate(() =>
 		Promise.all(document.getAnimations().map((animation) => animation.finished))
@@ -365,8 +365,13 @@ test.describe('snapDuration with drag-to-create', () => {
 		await openSettled(page, {
 			scenario: 'basic',
 			view: 'week',
-			plugins: ['drag-to-create'],
-			settings: { slot: 60, snapDuration: 15, scrollTime: '09:00' },
+			plugins: ['interaction'],
+			settings: {
+				slot: 60,
+				snapDuration: 15,
+				scrollTime: '09:00',
+				dragToCreate: 'true',
+			},
 		})
 		const grid = new TimeGrid(page)
 
@@ -390,8 +395,8 @@ test.describe('snapDuration with drag-to-create', () => {
 			scenario: 'resources',
 			view: 'day',
 			orientation: 'horizontal',
-			plugins: ['drag-to-create'],
-			settings: { snapDuration: 15, scrollTime: '08:00' },
+			plugins: ['interaction'],
+			settings: { snapDuration: 15, scrollTime: '08:00', dragToCreate: 'true' },
 		})
 
 		await dragPointer(

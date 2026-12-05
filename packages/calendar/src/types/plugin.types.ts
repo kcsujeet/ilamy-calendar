@@ -1,11 +1,16 @@
 import type { TranslatorFunction } from '../utils/i18n/core-translations'
+import type { ZonedDate } from '../utils/temporal'
 import type {
+	BusinessHours,
+	CalendarConstraint,
 	CalendarEvent,
 	CalendarEventInput,
 	CalendarOwnerState,
 	CalendarSlotProps,
 	CalendarView,
 	CellInfo,
+	EventDelta,
+	EventDropInfo,
 	EventSegment,
 	HeadlessCalendarController,
 	HeadlessCalendarState,
@@ -16,6 +21,7 @@ import type {
 	PluginMutationResult,
 	PluginViewRangeSpec,
 	Resource,
+	SnapDuration,
 	StyleRecord,
 	TimeFormat,
 	ViewConfig,
@@ -92,11 +98,86 @@ export interface PluginMutationScopeContext {
 	t: TranslatorFunction
 }
 
-export interface PluginDragToCreateConfig {
-	onSelect?: (
-		selection: CellInfo,
-		openEventForm: (input: OpenEventFormInput) => void
+/** Active pointer interaction mode. */
+export type InteractionMode = 'move' | 'resize' | 'select'
+
+/** Live drag, resize, or range-selection preview emitted during pointer moves. */
+export interface InteractionPreview {
+	mode: InteractionMode
+	eventId?: string | number
+	cellEl: HTMLElement
+	allowed: boolean
+	cursor: string
+	bounds?: { left: number; top: number; width: number; height: number }
+	start?: ZonedDate
+	end?: ZonedDate
+	allDay?: boolean
+	resourceId?: string | number
+}
+
+/** Which edges of an event can be resized via pointer handles. */
+export type EventResizeMode = 'none' | 'start' | 'end' | 'both'
+
+/** Resolved edge-level resize permissions for an event bar. */
+export interface EventResizeEdges {
+	start: boolean
+	end: boolean
+}
+
+/** Host calendar state read lazily by the interaction plugin on pointer events. */
+export interface PluginInteractionHostState {
+	events: CalendarEvent[]
+	resources: Resource[]
+	timezone: string
+	hiddenDays?: Set<number>
+	businessHours?: BusinessHours | BusinessHours[]
+	eventConstraint?: CalendarConstraint
+	selectConstraint?: CalendarConstraint
+	disableCellClick?: boolean
+	isCellDisabled?: (cell: CellInfo) => boolean
+	eventAllow?: (dropInfo: EventDropInfo, event: CalendarEvent) => boolean
+	slotDurationMinutes?: number
+	scrollAxis?: 'x' | 'y' | 'both'
+}
+
+/** Renderer callbacks handed to an interaction plugin when attaching to a calendar root. */
+export interface PluginInteractionAttachConfig {
+	root: HTMLElement
+	resolveEvent: (eventId: string) => CalendarEvent | undefined
+	getHostState: () => PluginInteractionHostState
+	getInteraction: () => PluginInteractionContract | undefined
+	onEventClick: (event: CalendarEvent) => void
+	onPreviewChange: (preview: InteractionPreview | null) => void
+	onMoveCommit: (
+		event: CalendarEvent,
+		placement: EventDropInfo,
+		info: { delta?: EventDelta; endDelta?: EventDelta }
 	) => void
+	onResizeCommit: (
+		event: CalendarEvent,
+		placement: EventDropInfo,
+		info: { delta?: EventDelta; endDelta?: EventDelta }
+	) => void
+	onRangeSelect: (selection: CellInfo) => void
+}
+
+/** Runtime interaction options carried inside `PluginInteractionContract`. */
+export interface PluginInteractionOptionsState {
+	draggableEvents: boolean
+	resizableEvents: EventResizeMode
+	dragToCreate: boolean
+	snapDuration?: SnapDuration
+}
+
+/** Framework-agnostic pointer interaction capability provided by `@ilamy/calendar/plugins/interaction`. */
+export interface PluginInteractionContract {
+	readonly snapDuration?: SnapDuration
+	readonly canDragEvent: (event: CalendarEvent) => boolean
+	readonly getResizeEdges: (event: CalendarEvent) => EventResizeEdges
+	readonly getOptions: () => PluginInteractionOptionsState
+	readonly attach: (config: PluginInteractionAttachConfig) => {
+		destroy: () => void
+	}
 }
 
 /** Framework-agnostic view contributed by a calendar plugin. */
@@ -132,7 +213,7 @@ export interface CalendarPlugin {
 		host: HTMLElement,
 		context: unknown
 	) => SlotMountHandle<unknown> | null
-	dragToCreate?: PluginDragToCreateConfig
+	interaction?: PluginInteractionContract
 }
 
 /** Core plugin runtime aggregating all registered plugins. */
@@ -150,5 +231,5 @@ export interface PluginRuntime {
 	collect: (point: string, context: unknown) => unknown[]
 	getViews: () => CalendarPluginView[]
 	getView: (name: string) => CalendarPluginView | undefined
-	getDragToCreate: () => PluginDragToCreateConfig | undefined
+	getInteraction: () => PluginInteractionContract | undefined
 }

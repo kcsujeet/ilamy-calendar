@@ -41,8 +41,8 @@ const openWeek = async (page: Page, settings: Record<string, string> = {}) => {
 	await gotoScenario(page, {
 		scenario: 'basic',
 		view: 'week',
-		plugins: ['drag-to-create'],
-		settings: { scrollTime: '00:00', ...settings },
+		plugins: ['interaction'],
+		settings: { dragToCreate: 'true', scrollTime: '00:00', ...settings },
 	})
 	await page.waitForTimeout(900)
 }
@@ -53,7 +53,7 @@ test.describe('drag-to-create in the time grid', () => {
 	test('the selection follows the pointer over an existing event bar', async ({
 		page,
 	}) => {
-		await openWeek(page, { onSelect: 'log' })
+		await openWeek(page, { onRangeSelect: 'log' })
 		// "Design review" is 14:00-15:30. Releasing in the middle of its bar must
 		// end the selection in the 14:00 slot (so at 15:00), not stop before it.
 		const bar = await page.getByTestId('calendar-event-basic-2').boundingBox()
@@ -109,6 +109,46 @@ test.describe('drag-to-create in the time grid', () => {
 		await page.mouse.click(cell.x, cell.y)
 		await expect(page.locator('[role=dialog]')).toHaveCount(1)
 	})
+
+	test('highlights every touched time slot fractionally while dragging and clears on Escape', async ({
+		page,
+	}) => {
+		await openWeek(page, { snapDuration: '15' })
+		const slot09 = await page
+			.locator(cellStarting('2025-03-12T09:00:00.000Z'))
+			.first()
+			.boundingBox()
+		const slot10 = await page
+			.locator(cellStarting('2025-03-12T10:00:00.000Z'))
+			.first()
+			.boundingBox()
+		if (!(slot09 && slot10)) {
+			throw new Error('09:00 and 10:00 slots must be visible')
+		}
+		await page.mouse.move(
+			slot09.x + slot09.width / 2,
+			slot09.y + slot09.height * 0.25
+		)
+		await page.mouse.down()
+		await page.mouse.move(
+			slot10.x + slot10.width / 2,
+			slot10.y + slot10.height * 0.75,
+			{ steps: 8 }
+		)
+
+		const tints = page.locator('[data-ilamy-select-tint="true"]')
+		await expect(tints).toHaveCount(2)
+		await expect(
+			page.locator(cellStarting('2025-03-12T09:00:00.000Z')).first()
+		).toHaveAttribute('data-select-range', 'true')
+		await expect(
+			page.locator(cellStarting('2025-03-12T10:00:00.000Z')).first()
+		).toHaveAttribute('data-select-range', 'true')
+
+		await page.keyboard.press('Escape')
+		await releasePointer(page)
+		await expect(tints).toHaveCount(0)
+	})
 })
 
 test.describe('drag-to-create in the month grid', () => {
@@ -119,8 +159,8 @@ test.describe('drag-to-create in the month grid', () => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'month',
-			plugins: ['drag-to-create'],
-			settings: { onSelect: 'log' },
+			plugins: ['interaction'],
+			settings: { dragToCreate: 'true', onRangeSelect: 'log' },
 		})
 		await page.waitForTimeout(900)
 		const from = await centreOf(page, '[data-testid="day-cell-2025-03-20"]')
@@ -132,5 +172,34 @@ test.describe('drag-to-create in the month grid', () => {
 		)
 		const [selection] = await loggedSelections(page)
 		expect(selection?.allDay).toBe(true)
+	})
+
+	test('highlights every day cell across a multi-week range while dragging', async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 1700 })
+		await gotoScenario(page, {
+			scenario: 'basic',
+			view: 'month',
+			plugins: ['interaction'],
+			settings: { dragToCreate: 'true', onRangeSelect: 'log' },
+		})
+		await page.waitForTimeout(900)
+		const from = await centreOf(page, '[data-testid="day-cell-2025-03-04"]')
+		const to = await centreOf(page, '[data-testid="day-cell-2025-03-13"]')
+		await page.mouse.move(from.x, from.y + 20)
+		await page.mouse.down()
+		await page.mouse.move(to.x, to.y + 20, { steps: 10 })
+
+		const tints = page.locator('[data-ilamy-select-tint="true"]')
+		await expect(tints).toHaveCount(10)
+		const firstBg = await tints
+			.first()
+			.evaluate((el) => getComputedStyle(el).backgroundColor)
+		expect(firstBg).not.toBe('rgba(0, 0, 0, 0)')
+
+		await page.keyboard.press('Escape')
+		await releasePointer(page)
+		await expect(tints).toHaveCount(0)
 	})
 })

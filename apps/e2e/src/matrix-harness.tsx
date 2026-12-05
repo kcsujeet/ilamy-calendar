@@ -9,7 +9,7 @@ import type {
 	Resource,
 } from '@ilamy/calendar'
 import { agendaPlugin } from '@ilamy/calendar/plugins/agenda'
-import { dragToCreatePlugin } from '@ilamy/calendar/plugins/drag-to-create'
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
 import { yearPlugin } from '@ilamy/calendar/plugins/year'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createEffect } from 'solid-js'
@@ -559,11 +559,20 @@ export function MatrixFrameworkHarness({
 			plugins ?? [
 				agendaPlugin({ window: 'week' }),
 				yearPlugin(),
-				dragToCreatePlugin(
-					logsSelections ? { onSelect: onRecordSelection } : undefined
-				),
+				interactionPlugin({
+					draggableEvents: config?.draggableEvents,
+					resizableEvents: config?.resizableEvents,
+					dragToCreate: config?.dragToCreate ?? true,
+					snapDuration: config?.snapDuration,
+				}),
 			],
-		[plugins, logsSelections, onRecordSelection]
+		[
+			plugins,
+			config?.draggableEvents,
+			config?.resizableEvents,
+			config?.dragToCreate,
+			config?.snapDuration,
+		]
 	)
 
 	const options = useMemo<DomCalendarOptions>(
@@ -575,7 +584,6 @@ export function MatrixFrameworkHarness({
 			timezone,
 			orientation,
 			slotDuration: config?.slotDuration,
-			snapDuration: config?.snapDuration,
 			scrollTime: config?.scrollTime,
 			scrollToNow: config?.scrollToNow,
 			allDaySlot: config?.allDaySlot,
@@ -594,11 +602,8 @@ export function MatrixFrameworkHarness({
 			hideNonBusinessHours: config?.hideNonBusinessHours,
 			eventConstraint: config?.eventConstraint,
 			selectConstraint: config?.selectConstraint,
-			editable: config?.editable,
-			eventStartEditable: config?.eventStartEditable,
-			eventDurationEditable: config?.eventDurationEditable,
-			eventResizableFromStart: config?.eventResizableFromStart,
 			eventAllow: config?.eventAllow,
+			onRangeSelect: logsSelections ? onRecordSelection : undefined,
 			timeFormat: config?.timeFormat,
 			locale: config?.locale,
 			slotHeaderFormat: config?.slotHeaderFormat,
@@ -643,6 +648,8 @@ export function MatrixFrameworkHarness({
 			customSlots,
 			date,
 			events,
+			logsSelections,
+			onRecordSelection,
 			orientation,
 			resolvedPlugins,
 			resources,

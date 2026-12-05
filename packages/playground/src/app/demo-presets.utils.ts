@@ -25,13 +25,15 @@ export const DEMO_PRESETS: DemoPreset[] = [
 			enableBusinessHours: false,
 			constrainEventsToBusinessHours: false,
 			constrainSelectToBusinessHours: false,
-			disableDragAndDrop: false,
+			enableInteractionPlugin: true,
+			draggableEvents: true,
+			resizableEvents: 'end',
+			dragToCreate: true,
 			disableCellClick: false,
 			disableEventClick: false,
 			nowIndicator: true,
 			enableRecurrencePlugin: true,
 			enableAgendaPlugin: true,
-			enableDragToCreatePlugin: true,
 			enableYearPlugin: true,
 			enableIcalPlugin: true,
 		},
@@ -47,7 +49,10 @@ export const DEMO_PRESETS: DemoPreset[] = [
 			weekViewGranularity: 'hourly',
 			initialView: 'week',
 			enableBusinessHours: false,
-			disableDragAndDrop: false,
+			enableInteractionPlugin: true,
+			draggableEvents: true,
+			resizableEvents: 'end',
+			dragToCreate: true,
 			disableCellClick: false,
 			disableEventClick: false,
 		},
@@ -73,7 +78,10 @@ export const DEMO_PRESETS: DemoPreset[] = [
 			businessHoursEnd: 17,
 			constrainEventsToBusinessHours: true,
 			constrainSelectToBusinessHours: true,
-			disableDragAndDrop: false,
+			enableInteractionPlugin: true,
+			draggableEvents: true,
+			resizableEvents: 'end',
+			dragToCreate: true,
 			disableCellClick: false,
 			disableEventClick: false,
 		},
@@ -89,7 +97,10 @@ export const DEMO_PRESETS: DemoPreset[] = [
 			timezone: 'America/New_York',
 			secondaryTimezone: 'Asia/Tokyo',
 			enableBusinessHours: false,
-			disableDragAndDrop: false,
+			enableInteractionPlugin: true,
+			draggableEvents: true,
+			resizableEvents: 'end',
+			dragToCreate: true,
 			disableCellClick: false,
 			disableEventClick: false,
 		},
@@ -97,12 +108,13 @@ export const DEMO_PRESETS: DemoPreset[] = [
 	{
 		id: 'read-only',
 		label: 'Read-Only',
-		description: 'v4 default editable={false} view with no drag/resize handles',
+		description:
+			'v4 default without interactionPlugin: zero drag, resize, or selection',
 		patch: {
 			calendarType: 'regular',
 			initialView: 'week',
 			timezone: defaultSettings.timezone,
-			disableDragAndDrop: true,
+			enableInteractionPlugin: false,
 			disableCellClick: true,
 			disableEventClick: true,
 			nowIndicator: false,
@@ -120,7 +132,7 @@ export function detectActivePreset(
 	if (values.calendarType === 'resource') {
 		return 'resource'
 	}
-	if (values.disableDragAndDrop) {
+	if (!values.enableInteractionPlugin) {
 		return 'read-only'
 	}
 	if (values.enableBusinessHours) {
@@ -129,7 +141,7 @@ export function detectActivePreset(
 	if (
 		values.calendarType === defaultSettings.calendarType &&
 		!values.enableBusinessHours &&
-		!values.disableDragAndDrop
+		values.enableInteractionPlugin
 	) {
 		return 'standard'
 	}

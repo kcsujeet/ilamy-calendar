@@ -53,7 +53,7 @@ test.describe('event bars', () => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'week',
-			settings: { scrollTime: '09:00', editable: 'false' },
+			settings: { scrollTime: '09:00' },
 		})
 		await tabToEvent(page, 'Morning stand-up')
 

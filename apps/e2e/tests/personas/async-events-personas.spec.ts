@@ -553,7 +553,8 @@ test.describe('persona 3: scheduler editing while loading', () => {
 		await gotoScenario(page, {
 			scenario: 'async-events',
 			view: 'month',
-			settings: { fetch: 'delayed', fetchDelay: 1500, editable: 'true' },
+			plugins: ['interaction'],
+			settings: { fetch: 'delayed', fetchDelay: 1500 },
 		})
 		const month = new MonthGrid(page)
 		await expect(month.event('Month turn')).toBeVisible({ timeout: 5000 })
@@ -584,7 +585,8 @@ test.describe('persona 3: scheduler editing while loading', () => {
 		await gotoScenario(page, {
 			scenario: 'async-events',
 			view: 'month',
-			settings: { fetch: 'delayed', fetchDelay: 1500, editable: 'true' },
+			plugins: ['interaction'],
+			settings: { fetch: 'delayed', fetchDelay: 1500 },
 		})
 		const month = new MonthGrid(page)
 		await settled(month)
@@ -616,8 +618,8 @@ test.describe('persona 3: scheduler editing while loading', () => {
 				fetch: 'delayed',
 				fetchDelay: 300,
 				scrollTime: '00:00',
-				editable: 'true',
 			},
+			plugins: ['interaction'],
 		})
 		const grid = new TimeGrid(page)
 		await settled(grid)
@@ -652,7 +654,8 @@ test.describe('persona 3: scheduler editing while loading', () => {
 		await gotoScenario(page, {
 			scenario: 'async-events',
 			view: 'month',
-			settings: { ...SLOW, revertChanges: 'true', editable: 'true' },
+			plugins: ['interaction'],
+			settings: { ...SLOW, revertChanges: 'true' },
 		})
 		const month = new MonthGrid(page)
 		await expect(month.event('March lunch')).toBeVisible()
@@ -687,8 +690,8 @@ test.describe('persona 3: scheduler editing while loading', () => {
 				fetch: 'delayed',
 				fetchDelay: 1200,
 				revertChanges: 'true',
-				editable: 'true',
 			},
+			plugins: ['interaction'],
 		})
 		const month = new MonthGrid(page)
 		await expect(month.event('Month turn')).toBeVisible({ timeout: 5000 })
@@ -944,7 +947,7 @@ test.describe('persona 5: upgrader with array events', () => {
 		await gotoScenario(page, {
 			scenario: 'async-events',
 			view: 'month',
-			settings: { editable: 'true' },
+			plugins: ['interaction'],
 		})
 		const month = new MonthGrid(page)
 		await expect(month.event('March lunch')).toBeVisible()

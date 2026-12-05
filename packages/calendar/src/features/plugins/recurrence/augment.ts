@@ -3,11 +3,10 @@ import type { RRuleOptions } from './types'
 
 // The augmentation targets `@ilamy/calendar`, the package whose runtime exposes
 // events (e.g. `useIlamyCalendarContext().rawEvents`). Declaration merging is
-// scoped to this plugin's compilation, so within recurrence every
-// `@ilamy/calendar` CalendarEvent (imported here AND returned by the calendar
-// runtime) gains `rrule`/`recurrenceId`/`exdates`. Augmenting the upstream
-// `@ilamy/types` instead would not reach the CalendarEvent the calendar's own
-// dist bundle inlines, so the runtime-returned events would lack these fields.
+// scoped to this plugin's compilation, so keeping `@ilamy/calendar` external in
+// the plugin build ensures every CalendarEvent (imported here AND returned by
+// the calendar runtime) shares the same interface and gains
+// `rrule`/`recurrenceId`/`exdates` rather than splitting across a bundled copy.
 declare module '@ilamy/calendar' {
 	interface CalendarEvent {
 		rrule?: RRuleOptions

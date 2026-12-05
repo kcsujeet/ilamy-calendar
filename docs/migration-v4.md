@@ -52,8 +52,8 @@ In 4.0, `@ilamy/calendar` (root `.`) is the pure headless core (Temporal helpers
 ```
 
 - **React adapter (`@ilamy/calendar/react`):** Wraps the internal Preact renderer and mounts region `slots` and React render callbacks (`renderEvent`, `headerComponent`, `renderEventForm`, `renderResource`, `renderHour`, `renderCurrentTimeIndicator`, `onMoreEventsClick`) via `ReactDOM.createPortal`, with `useSyncExternalStore` + Context powering `useIlamyCalendarContext()` and `ref`.
-- **Unified drag-and-drop & resize:** Built into `lib/interactions/`'s single zero-dependency pointer engine across every framework. `@dnd-kit/core` and `@dnd-kit/modifiers` are completely removed.
-- **Framework-agnostic plugins:** `@ilamy/calendar/plugins/{recurrence,agenda,year,ical,drag-to-create}` implement a single framework-agnostic `CalendarPlugin` contract and work identically across React, Vue, Svelte, Solid, and Angular.
+- **Opt-in drag, resize & drag-to-create (`@ilamy/calendar/plugins/interaction`):** The zero-dependency pointer engine lives in `interactionPlugin({ draggableEvents, resizableEvents, dragToCreate, snapDuration })`, keeping read-only calendars free of drag/resize bundle weight across every framework. `@dnd-kit/core` and `@dnd-kit/modifiers` are completely removed.
+- **Framework-agnostic plugins:** `@ilamy/calendar/plugins/{interaction,recurrence,agenda,year,ical}` implement a single framework-agnostic `CalendarPlugin` contract and work identically across React, Vue, Svelte, Solid, and Angular.
 
 If you used Tailwind v4's `@source` directive for `@ilamy/calendar/dist`, remove it — Tailwind is no longer required:
 
@@ -99,9 +99,7 @@ v4 ships zero UI-component or CSS-in-JS adapter subpaths (`@ilamy/calendar/style
 - **`nowIndicator` defaults to `false`** (D3; was `true` in 3.x), matching
   FullCalendar (`https://fullcalendar.io/docs/nowIndicator`). Pass
   `nowIndicator` to show the current-time line.
-- **`editable` defaults to `false`** (D8; was `true` in 3.x), matching
-  FullCalendar (`https://fullcalendar.io/docs/editable`). Pass `editable` to
-  enable drag and resize.
+- **Pointer interactions moved to `interactionPlugin`** (`@ilamy/calendar/plugins/interaction`): calendar-level `editable`, `eventStartEditable`, `eventDurationEditable`, `eventResizableFromStart`, `snapDuration`, `disableDragAndDrop`, and `dragToCreatePlugin` are replaced by `interactionPlugin({ draggableEvents, resizableEvents, dragToCreate, snapDuration })`, with `eventAllow` and `onRangeSelect` kept on `<IlamyCalendar />`. Per-event `editable`, `startEditable`, and `durationEditable` still override plugin defaults.
 - **`displayEventTime` and `displayEventEnd` defaults** (D9; were off unless
   set or `eventTimeFormat` was passed in 3.x): `displayEventTime` defaults to
   `true`, and `displayEventEnd` defaults to `false` in month view and `true`
@@ -206,10 +204,9 @@ v4 ships zero UI-component or CSS-in-JS adapter subpaths (`@ilamy/calendar/style
 2. Update React imports from `@ilamy/calendar` to `@ilamy/calendar/react`, add
    `import '@ilamy/calendar/styles.css'`, and remove any `@source` rule pointing
    at `@ilamy/calendar/dist`.
-3. Remove `@dnd-kit/core` and `@dnd-kit/modifiers` if you only had them for `@ilamy/calendar` (drag and resize now use `lib/interactions`'s built-in pointer engine), and install `rrule` only if you use `@ilamy/calendar/plugins/recurrence`.
+3. Remove `@dnd-kit/core` and `@dnd-kit/modifiers` if you only had them for `@ilamy/calendar`, and install `rrule` only if you use `@ilamy/calendar/plugins/recurrence`.
 4. Style via CSS tokens (`@ilamy/calendar/styles.css`), `unstyled` + `slotProps`, and `--ilamy-*` variables, and integrate custom dialogs/headers/events/resources via region `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`) or React portal callbacks (`renderEventForm`, `headerComponent`, `renderEvent`, `renderResource`, `onMoreEventsClick`).
-5. Pass `nowIndicator`, `editable`, `displayEventTime` and `displayEventEnd`
-   explicitly if you want the 3.x defaults.
+5. Pass `interactionPlugin()` in `plugins` if users should drag, resize, or drag-to-create events, and pass `nowIndicator`, `displayEventTime`, and `displayEventEnd` explicitly if you want the 3.x defaults.
 6. If you use `BusinessHours`, add `daysOfWeek` wherever you rely on the
    seven-day default.
 7. If you use `businessHours` to stop people booking closed time, add

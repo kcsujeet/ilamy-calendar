@@ -282,7 +282,7 @@ packages/
           svelte/ ./svelte            thin symmetric Svelte 5 wrapper over `lib/renderer` + `lib/controller`
           solid/  ./solid             thin symmetric Solid 2.0 wrapper over `lib/renderer` + `lib/controller`
           angular/ ./angular          thin symmetric Angular 22 wrapper (`<ilamy-calendar>`) over `lib/renderer` + `lib/controller`
-        plugins/  ./plugins/*         `recurrence`, `agenda`, `year`, `ical`, `drag-to-create` — framework-agnostic plugins working identically across React, Vue, Svelte, Solid, and Angular (zero React imports; import only top-level `types/`, `utils/`, `lib/`)
+        plugins/  ./plugins/*         `interaction`, `recurrence`, `agenda`, `year`, `ical` — framework-agnostic plugins working identically across React, Vue, Svelte, Solid, and Angular (zero React imports; import only top-level `types/`, `utils/`, `lib/`)
     styles/                           `base.css`, `theme.css` (`./styles.css`, `./styles/base.css`, `./styles/theme.css` — covers grid, header, dialogs, popovers, inputs, selects, checkboxes; auto-bridges shadcn/Tailwind vars; 100% zero-Tailwind)
   playground/     @ilamy/playground   (private)  shared 3-axis (Framework × CSS × Components) demo UI for `apps/demo` & `apps/website` (textbook Bulletproof React: `app/`, `components/{form,ui}`, `features/`, `hooks/`, `lib/`, `types/`, `utils/`; demo-only shadcn chrome in `src/components/ui/`)
 apps/
@@ -291,7 +291,7 @@ apps/
 examples/         standalone consumer apps (astro, nextjs, vite) depending on the published package
 ```
 
-`@ilamy/calendar` ships these entry points (`motion` pattern): `.` (pure headless core — Temporal dates, helpers, controller, interactions, layout, view-models, i18n, shared domain & slot contracts; zero UI/framework/DOM/CSS code), `./react` (React 19 portal/store adapter), `./vue` (Vue 3.5+), `./svelte` (Svelte 5+), `./solid` (Solid 2.0+), `./angular` (Angular 22+), `./styles.css` (combined layered CSS `@layer ilamy.base, ilamy.theme`), `./styles/base.css` (structural layout only), `./styles/theme.css` (visual theme tokens), `./testing` (React test harness), and `./plugins/{recurrence,agenda,drag-to-create,year,ical}`. Runtime `dependencies` contains ONLY `preact` and `temporal-polyfill` (`preact` stays internal and never appears in public `.d.ts` or headless root `.`). Optional `peerDependencies` are `react`, `react-dom`, `vue`, `svelte`, `solid-js`, `@angular/core`, `rrule` (only for `@ilamy/calendar/plugins/recurrence`), and `tailwindcss` (optional). `@radix-ui/*`, `@dnd-kit/*`, `@mui/material`, `@stylexjs/stylex`, `lucide-react`, `class-variance-authority`, `clsx`, and `tailwind-merge` are removed completely. Plugin subpaths self-reference `@ilamy/calendar` at runtime (`tsconfig.build.json` keeps it external in both JS and `.d.ts` so there is one canonical `CalendarEvent` interface for declaration merging). Tailwind is genuinely optional: `@ilamy/calendar/styles.css` works standalone with zero Tailwind and auto-bridges shadcn CSS variables (`--background`, `--foreground`, `--border`, `--primary`, `--muted`, `--radius`, `.dark`) — working with Base UI (#401), Radix, React Aria, shadcn-vue, shadcn-svelte, and plain CSS. The demo (`apps/demo/src/styles/globals.css`) imports `@ilamy/calendar/styles.css` before `@import 'tailwindcss'`.
+`@ilamy/calendar` ships these entry points (`motion` pattern): `.` (pure headless core — Temporal dates, helpers, controller, layout, view-models, i18n, shared domain & slot contracts; zero UI/framework/DOM/CSS code), `./react` (React 19 portal/store adapter), `./vue` (Vue 3.5+), `./svelte` (Svelte 5+), `./solid` (Solid 2.0+), `./angular` (Angular 22+), `./styles.css` (combined layered CSS `@layer ilamy.base, ilamy.theme`), `./styles/base.css` (structural layout only), `./styles/theme.css` (visual theme tokens), `./testing` (React test harness), and `./plugins/{interaction,recurrence,agenda,year,ical}`. Runtime `dependencies` contains ONLY `preact` and `temporal-polyfill` (`preact` stays internal and never appears in public `.d.ts` or headless root `.`). Optional `peerDependencies` are `react`, `react-dom`, `vue`, `svelte`, `solid-js`, `@angular/core`, `rrule` (only for `@ilamy/calendar/plugins/recurrence`), and `tailwindcss` (optional). `@radix-ui/*`, `@dnd-kit/*`, `@mui/material`, `@stylexjs/stylex`, `lucide-react`, `class-variance-authority`, `clsx`, and `tailwind-merge` are removed completely. Plugin subpaths self-reference `@ilamy/calendar` at runtime (`tsconfig.build.json` keeps it external in both JS and `.d.ts` so there is one canonical `CalendarEvent` interface for declaration merging). Tailwind is genuinely optional: `@ilamy/calendar/styles.css` works standalone with zero Tailwind and auto-bridges shadcn CSS variables (`--background`, `--foreground`, `--border`, `--primary`, `--muted`, `--radius`, `.dark`) — working with Base UI (#401), Radix, React Aria, shadcn-vue, shadcn-svelte, and plain CSS. The demo (`apps/demo/src/styles/globals.css`) imports `@ilamy/calendar/styles.css` before `@import 'tailwindcss'`.
 
 Paths in the **Key Paths** section below are shown from `packages/calendar/` unless noted otherwise. Run scripts at the repo root (they fan out via `bun run --filter '*' …`) or inside `packages/calendar`. **`bun run ci` builds before type-check/test** (`apps/demo` and `packages/playground` resolve `@ilamy/calendar` through its built `dist/*.d.ts`).
 
@@ -299,7 +299,7 @@ Paths in the **Key Paths** section below are shown from `packages/calendar/` unl
 
 ```
 IlamyCalendar (React / Vue / Svelte / Solid / Angular)
-  -> lib/renderer (internal Preact 11 renderer) + lib/interactions (pointer DnD/resize)
+  -> lib/renderer (internal Preact 11 renderer; binds active interaction plugin)
     -> lib/controller (state, Temporal dates, translations, CRUD, framework-agnostic plugins)
 ```
 
@@ -347,7 +347,6 @@ packages/calendar/
     lib/
       controller/                              # Headless calendar controller
       layout/                                  # Grid & event layout algorithms
-      interactions/                            # Zero-dependency pointer DnD/resize engine
       plugins/                                 # Framework-agnostic plugin runtime
       view-models/                             # View-model builders
       renderer/                                # Internal Preact 11 renderer (wrapped by all 5 frameworks; never exported publicly):
@@ -370,11 +369,11 @@ packages/calendar/
         solid/                                 #   Thin Solid 2.0 wrapper over lib/renderer + lib/controller (./solid)
         angular/                               #   Thin Angular 22 wrapper over lib/renderer + lib/controller (./angular)
       plugins/                                 #   Framework-agnostic DOM plugins (./plugins/*; import ONLY top-level types/, utils/, lib/; zero React):
+        interaction/                           #     Drag-and-drop, resize, and drag-to-create pointer engine plugin
         recurrence/                            #     RFC 5545 recurrence (types/, utils/, augment.ts, DOM hooks/UI)
         agenda/                                #     Agenda view plugin
         year/                                  #     12-month year overview plugin
         ical/                                  #     RFC 5545 .ics export plugin
-        drag-to-create/                        #     Drag-to-create plugin
 
 # Demo-only shadcn chrome (textbook Bulletproof React: app/, components/{form,ui}, features/, hooks/, lib/, types/, utils/; never by @ilamy/calendar):
 packages/playground/src/components/ui/
@@ -402,11 +401,11 @@ docs/
 
 ### Public API
 
-**Headless Core (`@ilamy/calendar` / `packages/calendar/src/index.ts`)**: `createCalendarController`, Temporal helpers (`ZonedDate`, `parseDate`, `toOffsetIso`, …), pointer interaction primitives, layout & view-model builders, i18n (`defaultTranslations`, `createTranslator`), canonical domain types (`CalendarEvent`, `CalendarView`, `IsoDateString`, `TimeFormat`, `BusinessHours`, `WeekDays`, `Resource`, `Translations`, `TranslatorFunction`, `CellInfo`), slot contracts (`SlotName`, `CalendarSlots`, `CalendarSlotProps`), and framework-agnostic plugin contracts (`CalendarPlugin`, `CalendarPluginView`, `ViewConfig`, `SLOT_*`). Zero UI/framework/DOM/CSS code.
-**Internal Preact Renderer (`packages/calendar/src/lib/renderer/`)**: Internal `mountCalendar` engine, pointer DnD/resize integration, and region slot hosts — wrapped by the five public framework adapters (`./react`, `./vue`, `./svelte`, `./solid`, `./angular`) and never exported publicly.
+**Headless Core (`@ilamy/calendar` / `packages/calendar/src/index.ts`)**: `createCalendarController`, Temporal helpers (`ZonedDate`, `parseDate`, `toOffsetIso`, …), layout & view-model builders, i18n (`defaultTranslations`, `createTranslator`), canonical domain types (`CalendarEvent`, `CalendarView`, `IsoDateString`, `TimeFormat`, `BusinessHours`, `WeekDays`, `Resource`, `Translations`, `TranslatorFunction`, `CellInfo`), slot contracts (`SlotName`, `CalendarSlots`, `CalendarSlotProps`), and framework-agnostic plugin contracts (`CalendarPlugin`, `CalendarPluginView`, `ViewConfig`, `SLOT_*`). Zero UI/framework/DOM/CSS code.
+**Internal Preact Renderer (`packages/calendar/src/lib/renderer/`)**: Internal `mountCalendar` engine, plugin interaction attachment hook, and region slot hosts — wrapped by the five public framework adapters (`./react`, `./vue`, `./svelte`, `./solid`, `./angular`) and never exported publicly.
 **React UI (`@ilamy/calendar/react` / `packages/calendar/src/features/adapters/react/`)**: `IlamyCalendar`, `useIlamyCalendarContext()` (`IlamyCalendarApi`), `IlamyCalendarProps`, `ReactCalendarSlots`, `CalendarSlotProps`, `EventFormProps`, `SLOT_EVENT_FORM`, `SLOT_EVENT_MUTATION_SCOPE`, `SLOT_TOOLBAR`, `IlamyPlugin`, `PluginView` (custom UI via region `slots` or `ReactDOM.createPortal` props: `renderEvent`, `headerComponent`, `renderResource`, `renderEventForm`, `renderHour`, `renderCurrentTimeIndicator`, `onMoreEventsClick`).
 
-Optional feature exports live on subpaths, NOT the headless root `@ilamy/calendar`: React UI on `@ilamy/calendar/react`, framework adapters on `@ilamy/calendar/{vue,svelte,solid,angular}`, CSS stylesheets on `@ilamy/calendar/styles.css` / `@ilamy/calendar/styles/base.css` / `@ilamy/calendar/styles/theme.css`, test harness on `@ilamy/calendar/testing`, and framework-agnostic plugins on `@ilamy/calendar/plugins/{recurrence,agenda,drag-to-create,year,ical}`. Runtime `dependencies` contains only `preact` (internal only, never leaked into `.d.ts` or headless core `.`) and `temporal-polyfill`; framework (`react`, `react-dom`, `vue`, `svelte`, `solid-js`, `@angular/core`), styling (`tailwindcss`), and recurrence (`rrule`) integrations are optional `peerDependencies`, with zero `@dnd-kit/*`, `@radix-ui/*`, `@mui/material`, `@stylexjs/stylex`, `class-variance-authority`, `clsx`, `tailwind-merge`, or `lucide-react` dependencies.
+Optional feature exports live on subpaths, NOT the headless root `@ilamy/calendar`: React UI on `@ilamy/calendar/react`, framework adapters on `@ilamy/calendar/{vue,svelte,solid,angular}`, CSS stylesheets on `@ilamy/calendar/styles.css` / `@ilamy/calendar/styles/base.css` / `@ilamy/calendar/styles/theme.css`, test harness on `@ilamy/calendar/testing`, and framework-agnostic plugins on `@ilamy/calendar/plugins/{interaction,recurrence,agenda,year,ical}`. Runtime `dependencies` contains only `preact` (internal only, never leaked into `.d.ts` or headless core `.`) and `temporal-polyfill`; framework (`react`, `react-dom`, `vue`, `svelte`, `solid-js`, `@angular/core`), styling (`tailwindcss`), and recurrence (`rrule`) integrations are optional `peerDependencies`, with zero `@dnd-kit/*`, `@radix-ui/*`, `@mui/material`, `@stylexjs/stylex`, `class-variance-authority`, `clsx`, `tailwind-merge`, or `lucide-react` dependencies.
 
 ## Code Rules
 

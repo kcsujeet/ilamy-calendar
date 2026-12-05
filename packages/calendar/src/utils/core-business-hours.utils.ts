@@ -1,6 +1,18 @@
-import type { BusinessHours, WeekDays } from '../types/calendar.types'
+import type {
+	BusinessHours,
+	CalendarConstraint,
+	CellInfo,
+	WeekDays,
+} from '../types/calendar.types'
 import { WEEK_DAYS_NUMBER_MAP } from './core-date-grid.utils'
-import { add, getFields, isBefore, startOf, type ZonedDate } from './temporal'
+import {
+	add,
+	getFields,
+	isBefore,
+	parseDate,
+	startOf,
+	type ZonedDate,
+} from './temporal'
 
 const TIME_STRING_PATTERN = /^(\d{1,2}):(\d{2})$/
 const MINUTES_PER_HOUR = 60
@@ -344,4 +356,34 @@ export const calculateBusinessHoursRange = (options: {
 	}
 
 	return { minStart, maxEnd, hasBusinessHours }
+}
+
+/** Options evaluated when checking cell click / drag-to-create selection constraints. */
+export interface SelectionConstraintOptions {
+	businessHours?: BusinessHours | BusinessHours[]
+	selectConstraint?: CalendarConstraint
+	disableCellClick?: boolean
+	isCellDisabled?: (cell: CellInfo) => boolean
+}
+
+/** Evaluates `disableCellClick`, `isCellDisabled`, and `selectConstraint` for a cell range. */
+export const isSelectionAllowed = (
+	cell: CellInfo,
+	options: SelectionConstraintOptions,
+	timezone: string
+): boolean => {
+	if (options.disableCellClick) return false
+	if (options.isCellDisabled?.(cell)) return false
+	if (options.selectConstraint !== 'businessHours') return true
+
+	const start = parseDate(cell.start, timezone)
+	const end = parseDate(cell.end, timezone)
+	if (!(start && end)) return false
+	const effectiveHours = cell.resource?.businessHours ?? options.businessHours
+	return isRangeWithinBusinessHours({
+		start,
+		end,
+		allDay: Boolean(cell.allDay),
+		businessHours: effectiveHours,
+	})
 }

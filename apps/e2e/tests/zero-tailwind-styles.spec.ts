@@ -169,7 +169,7 @@ test.describe('Zero-Tailwind standalone @ilamy/calendar/styles.css contract', ()
 		page,
 	}) => {
 		await page.setViewportSize({ width: 1280, height: 800 })
-		await page.goto('/zero-tailwind.html?editable=1&resizableFromStart=1')
+		await page.goto('/zero-tailwind.html?resizableEvents=both')
 		await page.waitForSelector('[data-testid="ilamy-calendar"]')
 
 		// Confirm zero Tailwind stylesheet or utility classes anywhere in calendar DOM
@@ -226,7 +226,7 @@ test.describe('Zero-Tailwind standalone @ilamy/calendar/styles.css contract', ()
 
 		// Sticky header occlusion in horizontal resources view
 		await page.goto(
-			'/zero-tailwind.html?view=week&resources=1&granularity=daily&editable=1'
+			'/zero-tailwind.html?view=week&resources=1&granularity=daily'
 		)
 		await page.waitForSelector('[data-ilamy-slot="grid-header"]')
 		const stickyHit = await page.evaluate(() => {
@@ -249,7 +249,7 @@ test.describe('Zero-Tailwind standalone @ilamy/calendar/styles.css contract', ()
 		expect(stickyHit.rightInsideHeader).toBe(true)
 
 		// Click cell -> native dialog -> open start-date popover -> Escape closes ONLY popover -> submit creates event
-		await page.goto('/zero-tailwind.html?view=month&editable=1')
+		await page.goto('/zero-tailwind.html?view=month')
 		await page.waitForSelector('[data-testid="day-cell-2026-11-20"]')
 		await page.getByTestId('day-cell-2026-11-20').click()
 		const dialog = page.getByTestId('dom-event-dialog')

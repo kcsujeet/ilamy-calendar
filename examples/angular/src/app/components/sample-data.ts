@@ -6,8 +6,8 @@ import {
 	withTime,
 } from '@ilamy/calendar'
 import { agendaPlugin } from '@ilamy/calendar/plugins/agenda'
-import { dragToCreatePlugin } from '@ilamy/calendar/plugins/drag-to-create'
 import { icalPlugin } from '@ilamy/calendar/plugins/ical'
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
 import { recurrencePlugin } from '@ilamy/calendar/plugins/recurrence'
 import { yearPlugin } from '@ilamy/calendar/plugins/year'
 
@@ -42,7 +42,7 @@ export const sampleEvents: CalendarEvent[] = [
 
 export const calendarPlugins = [
 	recurrencePlugin(),
-	dragToCreatePlugin(),
+	interactionPlugin({ dragToCreate: true }),
 	yearPlugin(),
 	agendaPlugin(),
 	icalPlugin(),

@@ -86,7 +86,6 @@ describe('@ilamy/adapter-angular (Angular 22)', () => {
 		el.initialDate = '2026-11-20T09:00:00Z'
 		el.timezone = 'America/New_York'
 		el.locale = 'en-US'
-		el.editable = true
 		el.unstyled = true
 		el.slotProps = { root: { className: 'ng-custom' } }
 		el.setView('day')

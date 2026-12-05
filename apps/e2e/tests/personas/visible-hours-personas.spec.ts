@@ -72,8 +72,9 @@ const open = async (
 	await gotoScenario(page, {
 		scenario: 'visible-hours',
 		view,
-		settings: { editable: 'true', ...settings },
+		settings,
 		...extra,
+		plugins: ['interaction', ...(extra.plugins ?? [])],
 	})
 	// Headers animate in over 500ms; measuring before then reads moving boxes.
 	await settleAnimations(page)
@@ -241,10 +242,7 @@ test.describe('persona 1: clinic receptionist (08-18, slot=15)', () => {
 	})
 
 	test('drag-to-create at the first and last rows', async ({ page }) => {
-		await open(page, 'day', CLINIC, {
-			...THURSDAY,
-			plugins: ['drag-to-create'],
-		})
+		await open(page, 'day', { ...CLINIC, dragToCreate: 'true' }, THURSDAY)
 		const grid = new TimeGrid(page)
 		await pressAndMoveTo(
 			page,
@@ -262,10 +260,7 @@ test.describe('persona 1: clinic receptionist (08-18, slot=15)', () => {
 	})
 
 	test('drag-to-create ending on the last row', async ({ page }) => {
-		await open(page, 'day', CLINIC, {
-			...THURSDAY,
-			plugins: ['drag-to-create'],
-		})
+		await open(page, 'day', { ...CLINIC, dragToCreate: 'true' }, THURSDAY)
 		const grid = new TimeGrid(page)
 		await pressAndMoveTo(
 			page,
@@ -283,10 +278,7 @@ test.describe('persona 1: clinic receptionist (08-18, slot=15)', () => {
 	})
 
 	test('drag-to-create dragged upward past the top edge', async ({ page }) => {
-		await open(page, 'day', CLINIC, {
-			...THURSDAY,
-			plugins: ['drag-to-create'],
-		})
+		await open(page, 'day', { ...CLINIC, dragToCreate: 'true' }, THURSDAY)
 		const grid = new TimeGrid(page)
 		const from = await centre(grid.slotAt('2025-03-13T08:30'))
 		const topRow = await grid.slotAt('2025-03-13T08:00').boundingBox()
@@ -321,7 +313,8 @@ const openResources = async (
 		scenario,
 		view,
 		orientation,
-		settings: { editable: 'true', ...settings },
+		plugins: ['interaction'],
+		settings,
 	})
 	await new ResourceAxis(page).expectRendered()
 }
@@ -529,7 +522,8 @@ test.describe('persona 2: night-shift dispatcher (resources)', () => {
 			scenario: 'long-resource-events',
 			view: 'day',
 			orientation: 'vertical',
-			settings: { ...NIGHT, editable: 'true' },
+			plugins: ['interaction'],
+			settings: NIGHT,
 		})
 		const grid = new TimeGrid(page)
 		const bar = grid.bars('long-res-2').first()
@@ -553,7 +547,8 @@ test.describe('persona 2: night-shift dispatcher (resources)', () => {
 			scenario: 'long-resource-events',
 			view: 'day',
 			orientation: 'vertical',
-			settings: { ...SMALL_HOURS, editable: 'true' },
+			plugins: ['interaction'],
+			settings: SMALL_HOURS,
 		})
 		const grid = new TimeGrid(page)
 		const bar = grid.bars('long-res-2').first()
@@ -626,8 +621,7 @@ const SPRING_DAY = '2025-03-09T12:00:00.000Z'
 const AUTUMN_DAY = '2025-11-02T12:00:00.000Z'
 
 test.describe('persona 3: edge-case hunter, DST (America/New_York)', () => {
-	// Both the calendar zone and the machine zone, since dayjs still reads the
-	// machine's (docs/timezones.md).
+	// Pin both the calendar zone and the machine zone to test DST transitions (docs/timezones.md).
 	test.use({ timezoneId: NEW_YORK })
 
 	for (const [name, date] of [

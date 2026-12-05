@@ -50,10 +50,10 @@ ilamy-calendar/                root (private, not published)
           plugins/             framework-agnostic plugins (CalendarPlugin; zero React/framework imports):
             recurrence/        "./plugins/recurrence" (only consumer of optional peer rrule)
             agenda/            "./plugins/agenda"
+            interaction/       "./plugins/interaction"
             year/              "./plugins/year"
             ical/              "./plugins/ical"
-            drag-to-create/    "./plugins/drag-to-create"
-        index.ts               "." headless entry (exports types/, utils/, lib/{controller,interactions,layout,plugins,view-models} only; zero UI/framework/Preact)
+        index.ts               "." headless entry (exports types/, utils/, lib/{controller,layout,plugins,view-models} only; zero UI/framework/Preact)
     playground/                @ilamy/playground (private) — shared 3-axis demo UI for apps/demo & apps/website
       src/                     Textbook Bulletproof React:
         components/
@@ -86,7 +86,7 @@ ilamy-calendar/                root (private, not published)
 | `./svelte` | Framework Adapter | Thin Svelte 5 wrapper over `lib/controller` + `lib/renderer` (`src/features/adapters/svelte/index.ts`: `ilamyCalendar`, `ilamyCalendarAction`, `createIlamyCalendar`, `createSvelteSlotMount`, `mountIlamyCalendar`) |
 | `./solid` | Framework Adapter | Thin Solid 2.0 wrapper over `lib/controller` + `lib/renderer` (`src/features/adapters/solid/index.ts`: `IlamyCalendar`, `createIlamyCalendar`, `createSolidSlotMount`, `mountSolidCalendar`) |
 | `./angular` | Framework Adapter | Thin Angular 22 wrapper over `lib/controller` + `lib/renderer` (`src/features/adapters/angular/index.ts`: `registerIlamyCalendarElement`, `IlamyCalendarElement`, `createAngularCalendar`, `mountAngularCalendar`) |
-| `./plugins/{recurrence,agenda,drag-to-create,year,ical}` | Plugins | Framework-agnostic plugins (`src/features/plugins/*/index.ts`) implementing ONE `CalendarPlugin` contract across all 5 frameworks |
+| `./plugins/{interaction,recurrence,agenda,year,ical}` | Plugins | Framework-agnostic plugins (`src/features/plugins/*/index.ts`) implementing ONE `CalendarPlugin` contract across all 5 frameworks |
 | `./testing` | Testing Harness | `CalendarTestProvider` (`src/features/adapters/react/testing/index.tsx`) |
 
 ---

@@ -198,7 +198,7 @@ export const mountSolidCalendar = (
 
 /**
  * Solid 2.0 component returning a mounted `HTMLDivElement` calendar node.
- * Works directly in Solid 2 JSX (`<IlamyCalendar events={events()} editable />`)
+ * Works directly in Solid 2 JSX (`<IlamyCalendar events={events()} />`)
  * or programmatic Solid 2 roots.
  */
 export const IlamyCalendar = (
@@ -225,17 +225,12 @@ export const IlamyCalendar = (
 		eventHeight: props.eventHeight,
 		eventSpacing: props.eventSpacing,
 		slotDuration: props.slotDuration,
-		snapDuration: props.snapDuration,
 		slotMinTime: props.slotMinTime,
 		slotMaxTime: props.slotMaxTime,
 		businessHours: props.businessHours,
 		hideNonBusinessHours: props.hideNonBusinessHours,
 		eventConstraint: props.eventConstraint,
 		selectConstraint: props.selectConstraint,
-		editable: props.editable,
-		eventStartEditable: props.eventStartEditable,
-		eventDurationEditable: props.eventDurationEditable,
-		eventResizableFromStart: props.eventResizableFromStart,
 		allDaySlot: props.allDaySlot,
 		scrollTime: props.scrollTime,
 		scrollToNow: props.scrollToNow,

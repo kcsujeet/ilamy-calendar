@@ -244,7 +244,7 @@ happy-dom provides `ResizeObserver` and `IntersectionObserver` out of the box �
 | Test passes alone but fails in suite | Check `beforeEach` cleanup — each test should set up its own state |
 | Portal-rendered content not found | Dialogs/popovers render outside the component tree — use `screen.getByRole()` which searches the whole document |
 | Events not appearing in rendered view | Ensure `initialDate` matches the event dates and `events` are passed to the provider |
-| Date/timezone helper imports | Always import Temporal helpers from `packages/calendar/src/utils/temporal.ts` (or `@ilamy/calendar`), never use `dayjs` or `temporal-polyfill` directly |
+| Date/timezone helper imports | Always import Temporal helpers from `packages/calendar/src/utils/temporal.ts` (or `@ilamy/calendar`), never import external date libraries or `temporal-polyfill` directly |
 | Suite fails only with an exported non-UTC `TZ` | Expected for tests that hard-code UTC-shaped display (a `09:00Z` event asserted at the 9am row is 14:30 for an IST viewer). CI and default local runs resolve to UTC. |
 | A hook test hangs instead of failing | A fresh `[]`/object literal passed on every render loops the events sync. Hoist it so the reference is stable across re-renders. |
 

@@ -15,7 +15,6 @@ export function UnstyledCalendar() {
 			<div className="unstyled-stage">
 				<IlamyCalendar
 					dayMaxEvents={3}
-					editable
 					events={sampleEvents}
 					nowIndicator
 					onEventsChange={(change) => console.log(change)}

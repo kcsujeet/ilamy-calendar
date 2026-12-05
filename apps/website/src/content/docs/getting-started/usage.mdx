@@ -55,7 +55,7 @@ Once you've installed `@ilamy/calendar`, follow these steps to configure and use
    export default function MyCalendar() {
      return (
        <div style={{ height: '600px' }}>
-         <IlamyCalendar events={events} editable />
+         <IlamyCalendar events={events} />
        </div>
      );
    }
@@ -63,7 +63,7 @@ Once you've installed `@ilamy/calendar`, follow these steps to configure and use
 
 3. ### Add plugins (optional)
 
-   The core ships **no plugins** by default. Capabilities like recurring events, agenda view, year view, iCalendar export, and drag-to-create are opt-in: import them from their subpath and register them via the `plugins` prop. Skip this step if you don't need them.
+   The core ships **no plugins** by default. Capabilities like pointer drag/resize/drag-to-create, recurring events, agenda view, year view, and iCalendar export are opt-in: import them from their subpath and register them via the `plugins` prop. Skip this step if you don't need them.
 
    ```tsx title="MyCalendar.tsx"
    import { IlamyCalendar } from '@ilamy/calendar/react';

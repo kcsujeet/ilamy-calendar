@@ -23,7 +23,6 @@ import type {
 	Resource,
 	ResourcesFetcher,
 	SlotDuration,
-	SnapDuration,
 	TimeFormat,
 	WeekDays,
 	WeekNumberCalculation,
@@ -129,7 +128,6 @@ export interface DomCalendarOptions {
 	eventHeight?: number
 	eventSpacing?: number
 	slotDuration?: SlotDuration
-	snapDuration?: SnapDuration
 	slotMinTime?: string
 	slotMaxTime?: string
 	scrollTime?: string
@@ -139,10 +137,6 @@ export interface DomCalendarOptions {
 	hideNonBusinessHours?: boolean
 	eventConstraint?: CalendarConstraint
 	selectConstraint?: CalendarConstraint
-	editable?: boolean
-	eventStartEditable?: boolean
-	eventDurationEditable?: boolean
-	eventResizableFromStart?: boolean
 	nowIndicator?: boolean
 	displayEventTime?: boolean
 	displayEventEnd?: boolean
@@ -191,7 +185,10 @@ export interface DomCalendarOptions {
 	onEventUpdate?: (event: DomCalendarEvent) => void
 	onEventDelete?: (event: DomCalendarEvent) => void
 	onEventsChange?: (change: EventsChange) => void
-	onRangeSelect?: (selection: CellInfo) => void
+	onRangeSelect?: (
+		selection: CellInfo,
+		openEventForm: (input: OpenEventFormInput) => void
+	) => void
 	onViewChange?: (view: CalendarView) => void
 	onDateChange?: (date: IsoDateString, range: DateRange) => void
 }

@@ -682,9 +682,10 @@ test.describe('a day the clocks change', () => {
 })
 
 /*
- * The suite pins the browser to UTC, which hid this. dayjs's `startOf` read the
- * clock in the MACHINE's zone, so on a Vancouver machine New York's change days
- * started an hour early (spring) or two late (autumn). The week of 9 March then
+ * The suite pins the browser to UTC, which hid this. Using the machine's
+ * local clock instead of the calendar's zone meant that on a Vancouver machine
+ * New York's change days started an hour early (spring) or two late (autumn).
+ * The week of 9 March then
  * snapped back to 2 March, and no navigation could reach it.
  */
 test.describe('a machine whose own clocks change', () => {
@@ -774,9 +775,8 @@ test.describe('navigation', () => {
 	test('moving a week keeps the time grid cells mounted (#300)', async ({
 		page,
 	}) => {
-		// Each cell is a dnd-kit droppable, and dnd-kit copies its whole registry
-		// on every register and unregister. Remounting ~2000 cells per click made
-		// a 15-minute resource week take seconds to navigate.
+		// Avoid remounting ~2000 cells per click so a 15-minute resource week
+		// navigates quickly.
 		await gotoScenario(page, {
 			scenario: 'resources',
 			view: 'week',
@@ -1736,7 +1736,8 @@ test.describe('sticky event titles (#290)', () => {
 			scenario: 'long-resource-events',
 			view: 'month',
 			orientation: 'horizontal',
-			settings: { height: '500px', editable: 'true' },
+			plugins: ['interaction'],
+			settings: { height: '500px' },
 		})
 		const viewport = page.locator(
 			scrollViewportSelector('horizontal-grid-scroll')
@@ -1792,7 +1793,8 @@ test.describe('sticky event titles (#290)', () => {
 		await gotoScenario(page, {
 			scenario: 'long-events',
 			view: 'week',
-			settings: { height: '500px', editable: 'true' },
+			plugins: ['interaction'],
+			settings: { height: '500px' },
 		})
 		const viewport = page.locator(
 			scrollViewportSelector('vertical-grid-scroll')
@@ -1908,7 +1910,8 @@ test.describe('sticky event titles (#290)', () => {
 			scenario: 'long-resource-events',
 			view: 'month',
 			orientation: 'horizontal',
-			settings: { height: '500px', editable: 'true' },
+			plugins: ['interaction'],
+			settings: { height: '500px' },
 		})
 
 		// Scrolled until only the last few pixels of the bar are left in view:
@@ -2044,7 +2047,8 @@ test.describe('an off-the-hour event on the hourly timeline', () => {
 			scenario: 'long-resource-events',
 			view: 'day',
 			orientation: 'horizontal',
-			settings: { scrollTime: '08:00', height: '600px', editable: 'true' },
+			plugins: ['interaction'],
+			settings: { scrollTime: '08:00', height: '600px' },
 		})
 
 	test('draws the bar from its exact start to its exact end', async ({

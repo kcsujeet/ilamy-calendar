@@ -4,10 +4,6 @@ import {
 	isBusinessHour,
 	isRangeWithinBusinessHours,
 } from './core-business-hours.utils'
-import {
-	resolveDurationEditable,
-	resolveStartEditable,
-} from './core-editability.utils'
 import { parseDate } from './temporal'
 
 const at = (iso: string, tz = 'UTC') => {
@@ -93,25 +89,5 @@ describe('core business hours (v4.0 FullCalendar defaults)', () => {
 				businessHours: bh,
 			})
 		).toBe(false)
-	})
-})
-
-describe('core editability (v4.0 default false)', () => {
-	it('defaults editable to false when unset', () => {
-		expect(resolveStartEditable({}, {})).toBe(false)
-		expect(resolveDurationEditable({}, {})).toBe(false)
-	})
-
-	it('respects calendar editable and per-event overrides', () => {
-		expect(resolveStartEditable({}, { editable: true })).toBe(true)
-		expect(resolveStartEditable({ editable: false }, { editable: true })).toBe(
-			false
-		)
-		expect(
-			resolveStartEditable({ startEditable: true }, { editable: false })
-		).toBe(true)
-		expect(
-			resolveDurationEditable({ durationEditable: true }, { editable: false })
-		).toBe(true)
 	})
 })

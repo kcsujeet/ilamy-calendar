@@ -96,11 +96,11 @@ export interface CalendarEvent {
 	resourceId?: string | number
 	resourceIds?: (string | number)[]
 	data?: Record<string, unknown>
-	/** Per-event move/resize override; beats calendar `editable`. */
+	/** Per-event move/resize override; beats interactionPlugin `draggableEvents` / `resizableEvents`. */
 	editable?: boolean
-	/** Per-event move override; defaults to `editable`. */
+	/** Per-event move override; defaults to `editable`, then interactionPlugin `draggableEvents`. */
 	startEditable?: boolean
-	/** Per-event resize override; defaults to `editable`. */
+	/** Per-event resize override; defaults to `editable`, then interactionPlugin `resizableEvents`. */
 	durationEditable?: boolean
 }
 
@@ -211,12 +211,6 @@ export interface ViewConfig {
 	weekViewGranularity?: 'hourly' | 'daily'
 }
 
-export interface CalendarEditFlags {
-	editable?: boolean
-	eventStartEditable?: boolean
-	eventDurationEditable?: boolean
-}
-
 /**
  * Inline style record compatible with React, Vue, Svelte, Solid, and StyleX
  * without depending on React's `CSSProperties`.
@@ -297,7 +291,7 @@ export type CalendarSlotProps = Partial<
 	Record<CalendarSlotName, SlotPropsEntry>
 >
 
-/** Pure navigation step descriptor (replaces dayjs `ManipulateType`). */
+/** Pure navigation step descriptor. */
 export interface NavigationStep {
 	amount: number
 	unit: DateUnit

@@ -16,6 +16,7 @@ import {
 	getWeekNumber,
 	type HeadlessCalendarController,
 	type HorizontalPositionedEvent,
+	type InteractionPreview,
 	isBusinessDay,
 	isSameDay,
 	isToday,
@@ -34,7 +35,6 @@ import {
 	type ZonedDate,
 } from '../../../../index'
 import { formatSubCellSnapMinutes } from '../../../../utils/helpers'
-import type { InteractionPreview } from '../../../interactions/calendar-pointer-engine'
 import { MoreEventsButton } from '../../components/more-events-button'
 import { LegacyRenderHost } from '../../components/slot-host'
 import type {
@@ -1366,10 +1366,8 @@ const TimeGridSlotCell = ({
 			actions,
 		})
 	const resourceId = col.resource ? String(col.resource.id) : undefined
-	const snapMinutes = formatSubCellSnapMinutes(
-		options.snapDuration,
-		slotMinutes
-	)
+	const snapDuration = actions.pluginRuntime.getInteraction()?.snapDuration
+	const snapMinutes = formatSubCellSnapMinutes(snapDuration, slotMinutes)
 
 	return (
 		// biome-ignore lint/a11y/useKeyWithClickEvents: cell selection triggers create dialog

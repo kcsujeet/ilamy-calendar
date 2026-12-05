@@ -5,64 +5,6 @@ export {
 	pickControllerActions,
 } from './lib/controller/core-calendar-controller'
 export {
-	attachCalendarInteractions,
-	type CalendarInteractionConfig,
-	type CalendarInteractionHandle,
-	type CalendarInteractionState,
-	type InteractionMode,
-	type InteractionPreview,
-} from './lib/interactions/calendar-pointer-engine'
-export {
-	type CellSlice,
-	cellElementAt,
-	computeSelectionRange,
-	type DragSelection,
-	findSlotAtPointer,
-	getCellBounds,
-	isSameRegion,
-	type RawCell,
-	readCell,
-	type SlotRectEntry,
-	type SnappedCell,
-	snapCellToPoint,
-} from './lib/interactions/cell-hit-test.utils'
-export {
-	type ConstraintCheckOptions,
-	calculateMovePlacement,
-	calculateResizePlacement,
-	canDragEvent,
-	canResizeEvent,
-	computeGrabOffset,
-	type DragSegment,
-	type GrabOffset,
-	getCellSpan,
-	getDragSegment,
-	getPressedResizeEdge,
-	getResourceUpdates,
-	isPlacementAllowed,
-	isSelectionAllowed,
-	isTimeSlotDrop,
-	NO_GRAB_OFFSET,
-	type PlacementCell,
-	type ResizeEdge,
-	type ResizeGranularity,
-} from './lib/interactions/event-placement.utils'
-export {
-	createPointerGesture,
-	type PointerGestureHandle,
-	type PointerGestureOptions,
-} from './lib/interactions/pointer-gesture'
-export {
-	computeEdgeScroll,
-	type EdgeScrollOptions,
-	exceedsThreshold,
-	intersectRect,
-	type PointerPoint,
-	type Rect,
-	unionRect,
-} from './lib/interactions/rect.utils'
-export { findScrollContainer } from './lib/interactions/scroll.utils'
-export {
 	countAtOrBelow,
 	countBelow,
 	createDayColumnSpanner,
@@ -135,7 +77,6 @@ export {
 export type {
 	BusinessHours,
 	CalendarConstraint,
-	CalendarEditFlags,
 	CalendarEvent,
 	CalendarEventInput,
 	CalendarOwnerState,
@@ -177,8 +118,15 @@ export type {
 export {
 	type CalendarPlugin,
 	type CalendarPluginView,
-	type PluginDragToCreateConfig,
+	type EventResizeEdges,
+	type EventResizeMode,
+	type InteractionMode,
+	type InteractionPreview,
 	type PluginEventFormContext,
+	type PluginInteractionAttachConfig,
+	type PluginInteractionContract,
+	type PluginInteractionHostState,
+	type PluginInteractionOptionsState,
 	type PluginMutationScopeContext,
 	type PluginRuntime,
 	type PluginSlotName,
@@ -226,6 +174,8 @@ export {
 	isBusinessDay,
 	isBusinessHour,
 	isRangeWithinBusinessHours,
+	isSelectionAllowed,
+	type SelectionConstraintOptions,
 } from './utils/core-business-hours.utils'
 export {
 	DAYS_IN_WEEK,
@@ -244,10 +194,6 @@ export {
 	WEEK_DAYS_NUMBER_MAP,
 	withoutHiddenDays,
 } from './utils/core-date-grid.utils'
-export {
-	resolveDurationEditable,
-	resolveStartEditable,
-} from './utils/core-editability.utils'
 export {
 	normalizeEvent,
 	normalizeEvents,

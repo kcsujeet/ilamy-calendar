@@ -29,7 +29,6 @@
 			class="h-full w-full"
 			{@attach ilamyCalendar({
 				dayMaxEvents: 3,
-				editable: true,
 				events: sampleEvents,
 				nowIndicator: true,
 				plugins: calendarPlugins,

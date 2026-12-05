@@ -28,7 +28,6 @@ const useCustomSlots = ref(true)
       <IlamyCalendar
         v-if="useCustomSlots"
         :day-max-events="3"
-        editable
         :events="sampleEvents"
         now-indicator
         :plugins="calendarPlugins"
@@ -46,7 +45,6 @@ const useCustomSlots = ref(true)
       <IlamyCalendar
         v-else
         :day-max-events="3"
-        editable
         :events="sampleEvents"
         now-indicator
         :plugins="calendarPlugins"

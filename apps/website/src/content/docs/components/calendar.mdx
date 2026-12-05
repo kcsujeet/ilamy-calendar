@@ -44,7 +44,7 @@ function MyCalendar() {
 
 ## Plugins
 
-The core is plugin-agnostic and ships **no plugins by default**. Capabilities like recurring events, agenda view, year view, iCalendar export, and drag-to-create are opt-in plugins you register through the `plugins` prop. Each plugin is imported from its own subpath so you only ship the code you use.
+The core is plugin-agnostic and ships **no plugins by default**. Capabilities like drag/resize/drag-to-create interactions, recurring events, agenda view, year view, and iCalendar export are opt-in plugins you register through the `plugins` prop. Each plugin is imported from its own subpath so you only ship the code you use.
 
 ```tsx
 import { IlamyCalendar } from '@ilamy/calendar/react';
@@ -66,13 +66,13 @@ import { icalPlugin } from '@ilamy/calendar/plugins/ical';
 
 | Plugin | Import | Adds |
 |--------|--------|------|
+| `interactionPlugin(options)` | `@ilamy/calendar/plugins/interaction` | Opt-in drag-and-drop (`draggableEvents`), edge resizing (`resizableEvents`), drag-to-create range selection (`dragToCreate`), and `snapDuration`. See [Interaction Plugin](/docs/plugins/interaction). |
 | `recurrencePlugin()` | `@ilamy/calendar/plugins/recurrence` | RFC 5545 recurring-event expansion, scoped edit/delete, and the `rrule`/`recurrenceId`/`exdates` fields on `CalendarEvent`. See [Recurring Events](/docs/plugins/recurrence). |
 | `agendaPlugin({ window })` | `@ilamy/calendar/plugins/agenda` | An agenda (upcoming-events list) view scoped to a `window` (`'day' \| 'week' \| 'month'`, or a number of days). See [Agenda](/docs/plugins/agenda). |
-| `dragToCreatePlugin({ onSelect })` | `@ilamy/calendar/plugins/drag-to-create` | Drag across empty cells to select a range and open the event form with it. See [Drag to Create](/docs/plugins/drag-to-create). |
 | `yearPlugin()` | `@ilamy/calendar/plugins/year` | 12-month year overview grid. See [Year View](/docs/plugins/year). |
 | `icalPlugin()` | `@ilamy/calendar/plugins/ical` | Header `.ics` export button + `exportToICalendar` / `downloadICalendar` with RFC 5545 `VTIMEZONE` & `TZID`. See [iCalendar Plugin](/docs/plugins/ical). |
 
-Valid package entry points are `@ilamy/calendar` (headless core), `@ilamy/calendar/react`, `@ilamy/calendar/vue`, `@ilamy/calendar/svelte`, `@ilamy/calendar/solid`, `@ilamy/calendar/angular`, `@ilamy/calendar/styles.css`, `@ilamy/calendar/styles/base.css`, `@ilamy/calendar/styles/theme.css`, `@ilamy/calendar/testing`, and `@ilamy/calendar/plugins/{recurrence,agenda,drag-to-create,year,ical}`. Deep imports into package internals are blocked.
+Valid package entry points are `@ilamy/calendar` (headless core), `@ilamy/calendar/react`, `@ilamy/calendar/vue`, `@ilamy/calendar/svelte`, `@ilamy/calendar/solid`, `@ilamy/calendar/angular`, `@ilamy/calendar/styles.css`, `@ilamy/calendar/styles/base.css`, `@ilamy/calendar/styles/theme.css`, `@ilamy/calendar/testing`, and `@ilamy/calendar/plugins/{interaction,recurrence,agenda,year,ical}`. Deep imports into package internals are blocked.
 
 ## Props
 
@@ -111,7 +111,6 @@ Valid package entry points are `@ilamy/calendar` (headless core), `@ilamy/calend
 | `slotMinTime` | `string` | `'00:00'` | First visible time in the hour grids (day, week, and resource hour views), `'HH:mm'` or `'HH:mm:ss'`. See [Visible hours](#visible-hours). |
 | `slotMaxTime` | `string` | `'24:00'` | End of the visible time in the hour grids, exclusive, `'HH:mm'` up to `'24:00'`. See [Visible hours](#visible-hours). |
 | `slotDuration` | `15 \| 30 \| 60` | `60` | Granularity of the time grid in minutes for day, week, and resource hour views. `60` shows one row per hour with no sub-hour lines; `30` shows two; `15` shows four with dashed separators. |
-| `snapDuration` | `15 \| 30` | the cell's size | The size, in minutes, that a dragged or resized event and a drag-to-create selection snap to. Takes effect only where it is finer than the cell and divides it: with `slotDuration={60}` and `snapDuration={15}` an event dropped halfway down an hour row lands on the half hour. Applies in the vertical time grid and in the horizontal resource timeline, whose columns are hours. Otherwise the cell's size is used, silently. |
 | `scrollTime` | `string` | - | Initial scroll position for hour-resolution views. Accepts `"HH:mm"` or `"HH:mm:ss"`. Scrolls to the exact minute: `"08:30"` lands halfway into the 8 AM row. Reapplied on navigation, visible hour changes (not a resource added with the same hours), and whenever `scrollTime` changes. Clamps silently to the edge of the nearest visible row when `hideNonBusinessHours` hides the requested hour. Independent of `businessHours`. Requires a fixed calendar height to scroll. |
 | `scrollToNow` | `boolean` | `false` | Open every scrolling grid on the current moment: the start of the current hour in time grids, today's column or row in resource month and daily resource week. Applies only while now is on screen; otherwise falls back to `scrollTime`, or to the start. Reapplied on navigation, visible hour changes, and when the prop changes, not as the clock moves. Requires a fixed calendar height. |
 | `hiddenDays` | `WeekDays[]` | `[]` | Days of the week to hide. A hidden day gets no column or row, in the month, week and day views, with or without `resources`, in every orientation. Not applied to the year view or the agenda view. Hiding all seven days is ignored, with a warning in development. |
@@ -128,11 +127,7 @@ Valid package entry points are `@ilamy/calendar` (headless core), `@ilamy/calend
 | `renderHour` | `(date: IsoDateString) => ReactNode` | - | Custom function to render hour labels in the time gutter of day and week views. Receives an ISO 8601 string for the hour. |
 | `disableCellClick` | `boolean` | `false` | Disable cell click interactions |
 | `disableEventClick` | `boolean` | `false` | Disable event click interactions |
-| `editable` | `boolean` | `false` | Whether events can be moved and resized (defaults to `false` in v4.0, matching FullCalendar). A per-event `editable`, `startEditable` or `durationEditable` overrides it. |
-| `eventStartEditable` | `boolean` | `editable` | Whether events can be moved |
-| `eventDurationEditable` | `boolean` | `editable` | Whether events can be resized by dragging an edge. Resize needs a mouse or pen: on touch-only devices events can be moved but not resized until event selection lands |
-| `eventResizableFromStart` | `boolean` | `false` | Also show a resize handle on the start edge. The end handle shows whenever resizing is allowed |
-| `eventAllow` | `(dropInfo: EventDropInfo, draggedEvent: CalendarEvent) => boolean` | - | Veto a candidate placement while an event is dragged or resized. `dropInfo` is `{ start, end, allDay, resourceId? }`; `draggedEvent` is the event before the drag. Returning `false` shows the not-allowed cursor and a release there changes nothing |
+| `eventAllow` | `(dropInfo: EventDropInfo, draggedEvent: CalendarEvent) => boolean` | - | Veto a candidate placement while an event is dragged or resized with `interactionPlugin`. `dropInfo` is `{ start, end, allDay, resourceId? }`; `draggedEvent` is the event before the drag. Returning `false` shows the not-allowed cursor and a release there changes nothing |
 | `eventConstraint` | `'businessHours'` | `undefined` | Constrains event moves, resizes, and event-form edits to fit inside `businessHours`. |
 | `selectConstraint` | `'businessHours'` | `undefined` | Constrains drag-to-create selections and new-event form bounds to fit inside `businessHours`. |
 | `eventSpacing` | `number` | `1` | Spacing (in pixels) between events in calendar views. Allows customizable gaps between events for better visual clarity. |
@@ -151,6 +146,7 @@ Valid package entry points are `@ilamy/calendar` (headless core), `@ilamy/calend
 |------|------|-------------|
 | `onEventClick` | `(event: CalendarEvent) => void` | Called when an event is clicked |
 | `onCellClick` | `(info: CellInfo) => void` | Called when a date cell is clicked. Receives a `CellInfo` object with `start`, `end` (`IsoDateString`), `allDay`, and optional `resource`. |
+| `onRangeSelect` | `(selection: CellInfo, openEventForm: (input: OpenEventFormInput) => void) => void` | Called when a `dragToCreate` range selection completes in `interactionPlugin`. Omit to open the built-in event form prefilled with `selection`. |
 | `isCellDisabled` | `(info: CellInfo) => boolean` | Return `true` to disable a cell: blocks event-creation clicks, rejects drops onto the cell, and grays it out. |
 | `getCellClassName` | `(info: CellInfo) => string` | Return extra CSS classes for a cell from custom logic (unavailability styling, on-call windows, etc.). Receives the same `CellInfo` as `onCellClick`. Unlike `isCellDisabled`, this is purely visual: cells stay clickable and keep accepting drops. Return `''` for cells you do not want to style. |
 | `onMoreEventsClick` | `(day: IsoDateString, events: CalendarEvent[]) => void` | Called when the "+N more" overflow indicator in a day cell is clicked, receiving the cell's day ISO string and its full event list. When provided, it replaces the built-in all-events dialog. See [More Events Overflow](/docs/customization/components#more-events-overflow). |
@@ -691,35 +687,41 @@ Events that fall on hidden days are not deleted — they simply aren't visible w
 
 ## Moving and resizing events
 
-Events can be dragged to another time, day or resource, and resized by dragging an edge. Both are **off by default** in v4.0 (matching FullCalendar). Pass `editable` to turn them on for the whole calendar, and a flag on one event overrides it.
+Events can be dragged to another time, day or resource, resized by dragging an edge, and created by dragging across empty cells using `@ilamy/calendar/plugins/interaction` (`interactionPlugin`). Without the plugin, events remain clickable (`onEventClick`) and read-only to pointer drags.
 
-```tsx title="A read-only calendar with one event you can move"
+```tsx title="Enable drag, resize, and drag-to-create with interactionPlugin"
+import { IlamyCalendar } from '@ilamy/calendar/react';
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction';
+
 <IlamyCalendar
   events={[
-    { id: 'locked', title: 'Booked', start: '2025-03-12T09:00:00.000Z', end: '2025-03-12T10:00:00.000Z' },
-    { id: 'free', title: 'Tentative', start: '2025-03-12T11:00:00.000Z', end: '2025-03-12T12:00:00.000Z', editable: true },
+    { id: 'locked', title: 'Booked', start: '2025-03-12T09:00:00.000Z', end: '2025-03-12T10:00:00.000Z', editable: false },
+    { id: 'free', title: 'Tentative', start: '2025-03-12T11:00:00.000Z', end: '2025-03-12T12:00:00.000Z' },
   ]}
+  plugins={[interactionPlugin({ draggableEvents: true, resizableEvents: 'end', dragToCreate: true })]}
 />
 ```
 
-| Where | Flag | Controls |
+| Where | Option / Flag | Controls |
 |---|---|---|
-| Calendar | `editable` | Moving and resizing (`false` by default) |
-| Calendar | `eventStartEditable`, `eventDurationEditable` | Moving, and resizing, on their own. Each beats `editable` |
-| Event | `editable`, `startEditable`, `durationEditable` | The same three, for one event. An event's flag beats the calendar's, and within one level the specific flag beats `editable` |
+| Plugin (`interactionPlugin`) | `draggableEvents`, `resizableEvents` (`'none' \| 'start' \| 'end' \| 'both'`), `dragToCreate`, `snapDuration` | Moving (`true` by default), edge handles (`'end'` by default), range selection (`false` by default), and pointer snap size |
+| Event (`CalendarEvent`) | `editable`, `startEditable`, `durationEditable` | Per-event overrides (`false` disables moving/resizing even when the plugin enables them) |
 
-Drag an event's end edge (revealed with a 3-dot grip on hover) to change when it ends. Pass `eventResizableFromStart` to show a handle on the start edge as well. Time grids snap the edge to the slot, day grids to whole days. A resize stays in its grid and keeps the event's resource. Resizing needs a mouse or a pen; on a touch screen events can be moved but not resized.
+Drag an event's end edge (revealed with a 3-dot grip on hover) to change when it ends, or set `resizableEvents: 'start'` / `'both'` in `interactionPlugin`. Time grids snap the edge to the slot, day grids to whole days. A resize stays in its grid and keeps the event's resource. Resizing needs a mouse or a pen; on a touch screen events can be moved but not resized.
 
-`snapDuration` (`15` or `30`) lets a drag, a resize and a [drag-to-create](/docs/plugins/drag-to-create) selection snap finer than the slot. It applies in the vertical time grids and in the horizontal resource timeline. With `slotDuration={60}` and `snapDuration={15}` an event dropped halfway down an hour row lands on the half hour.
+`snapDuration` in `interactionPlugin` (`5`, `10`, `15`, `20`, `30`, or `60`) lets drags, resizes, and range selections snap finer than the slot. It applies in the vertical time grids and in the horizontal resource timeline. With `slotDuration={60}` and `snapDuration={15}` an event dropped halfway down an hour row lands on the half hour. See [Interaction Plugin](/docs/plugins/interaction) for full option details.
 
 ```tsx title="Resizable from both edges, quarter-hour snapping"
 <IlamyCalendar
   events={events}
-  editable
   initialView="week"
   slotDuration={60}
-  snapDuration={15}
-  eventResizableFromStart
+  plugins={[
+    interactionPlugin({
+      resizableEvents: 'both',
+      snapDuration: 15,
+    }),
+  ]}
 />
 ```
 
@@ -728,8 +730,8 @@ Drag an event's end edge (revealed with a 3-dot grip on hover) to change when it
 ```tsx title="No placements in the past, and none on a closed room"
 <IlamyCalendar
   events={events}
-  editable
   resources={rooms}
+  plugins={[interactionPlugin()]}
   eventAllow={(dropInfo) =>
     new Date(dropInfo.start) >= new Date() && dropInfo.resourceId !== 'closed-room'
   }
@@ -1192,9 +1194,9 @@ interface CalendarEvent {
   resourceId?: string | number;  // Single resource assignment (for resource calendars)
   resourceIds?: (string | number)[]; // Multiple resource assignment (for cross-resource events)
   data?: Record<string, unknown>; // Optional custom data (narrow or cast when reading)
-  editable?: boolean;      // Whether this event can be moved and resized. Beats the calendar's `editable`
-  startEditable?: boolean; // Whether this event can be moved. Defaults to `editable`
-  durationEditable?: boolean; // Whether this event can be resized. Defaults to `editable`
+  editable?: boolean;      // Whether this event can be moved and resized. Overrides interactionPlugin defaults
+  startEditable?: boolean; // Whether this event can be moved. Overrides `editable` and interactionPlugin defaults
+  durationEditable?: boolean; // Whether this event can be resized. Overrides `editable` and interactionPlugin defaults
 }
 ```
 

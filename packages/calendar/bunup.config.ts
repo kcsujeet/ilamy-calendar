@@ -6,7 +6,7 @@ export default defineConfig({
 		'src/testing/index.tsx',
 		'src/plugins/recurrence.ts',
 		'src/plugins/agenda.ts',
-		'src/plugins/drag-to-create.ts',
+		'src/plugins/interaction.ts',
 		'src/plugins/year.ts',
 		'src/plugins/ical.ts',
 		'src/adapters/react.ts',

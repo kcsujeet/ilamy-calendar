@@ -12,10 +12,6 @@ import {
 	withoutHiddenDays,
 } from './core-date-grid.utils'
 import {
-	resolveDurationEditable,
-	resolveStartEditable,
-} from './core-editability.utils'
-import {
 	normalizeEvent,
 	normalizeEvents,
 	resolveEventDate,
@@ -163,30 +159,6 @@ describe('core-view-hours', () => {
 			},
 		])
 		expect(collected).toHaveLength(1)
-	})
-})
-
-describe('core-editability', () => {
-	it('defaults editable to false (D8) and follows FullCalendar precedence', () => {
-		expect(resolveStartEditable({}, {})).toBe(false)
-		expect(resolveDurationEditable({}, {})).toBe(false)
-
-		expect(resolveStartEditable({}, { editable: true })).toBe(true)
-		expect(
-			resolveStartEditable({}, { editable: true, eventStartEditable: false })
-		).toBe(false)
-		expect(
-			resolveStartEditable(
-				{ editable: true },
-				{ editable: false, eventStartEditable: false }
-			)
-		).toBe(true)
-		expect(
-			resolveDurationEditable(
-				{ editable: true, durationEditable: false },
-				{ editable: true, eventDurationEditable: true }
-			)
-		).toBe(false)
 	})
 })
 

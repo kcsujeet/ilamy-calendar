@@ -32,7 +32,6 @@ registerIlamyCalendarElement()
 export class UnstyledCalendarComponent {
 	readonly calendarOptions = {
 		dayMaxEvents: 3,
-		editable: true,
 		events: sampleEvents,
 		nowIndicator: true,
 		plugins: calendarPlugins,

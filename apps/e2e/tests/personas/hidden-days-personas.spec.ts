@@ -41,14 +41,13 @@ const open = async (
 	page: Page,
 	options: Parameters<typeof gotoScenario>[1]
 ) => {
-	let plugins = options.plugins
+	let plugins = [...new Set(['interaction', ...(options.plugins ?? [])])]
 	if (options.view === 'year') {
-		plugins = [...new Set([...(options.plugins ?? []), 'year'])]
+		plugins = [...new Set([...plugins, 'year'])]
 	}
 	await gotoScenario(page, {
 		...options,
 		plugins,
-		settings: { editable: 'true', ...options.settings },
 	})
 	await settleAnimations(page)
 }
@@ -373,8 +372,11 @@ test.describe('persona 1: office worker (weekends=false)', () => {
 		await open(page, {
 			scenario: 'basic',
 			view: 'week',
-			plugins: ['drag-to-create'],
-			settings: { weekends: 'false', scrollTime: '09:00' },
+			settings: {
+				weekends: 'false',
+				scrollTime: '09:00',
+				dragToCreate: 'true',
+			},
 		})
 		const grid = new TimeGrid(page)
 		const from = grid.slotAt('2025-03-11T13:00')
@@ -390,8 +392,7 @@ test.describe('persona 1: office worker (weekends=false)', () => {
 		await open(page, {
 			scenario: 'basic',
 			view: 'month',
-			plugins: ['drag-to-create'],
-			settings: { weekends: 'false' },
+			settings: { weekends: 'false', dragToCreate: 'true' },
 		})
 		const month = new MonthGrid(page)
 		await pressAndMoveTo(
@@ -874,7 +875,7 @@ test.describe('persona 3: edge-case hunter', () => {
 		await open(page, {
 			scenario: 'across-hidden-days',
 			view: 'month',
-			settings: { hiddenDays: 'wednesday', eventResizableFromStart: 'true' },
+			settings: { hiddenDays: 'wednesday', resizableEvents: 'both' },
 		})
 		const month = new MonthGrid(page)
 		const bar = month.bar('mid-1')
@@ -887,7 +888,7 @@ test.describe('persona 3: edge-case hunter', () => {
 		await open(page, {
 			scenario: 'across-hidden-days',
 			view: 'month',
-			settings: { hiddenDays: 'friday', eventResizableFromStart: 'true' },
+			settings: { hiddenDays: 'friday', resizableEvents: 'both' },
 		})
 		await expect(handleOf(month.bar('mid-1'), 'end')).toHaveCount(0)
 		await expect(handleOf(month.bar('mid-1'), 'start')).toHaveCount(1)
@@ -899,7 +900,7 @@ test.describe('persona 3: edge-case hunter', () => {
 		await open(page, {
 			scenario: 'across-hidden-days',
 			view: 'week',
-			settings: { hiddenDays: 'wednesday', eventResizableFromStart: 'true' },
+			settings: { hiddenDays: 'wednesday', resizableEvents: 'both' },
 		})
 		const bar = page.getByTestId('calendar-event-mid-1')
 		await expect(handleOf(bar, 'start')).toHaveCount(0)
@@ -907,7 +908,7 @@ test.describe('persona 3: edge-case hunter', () => {
 		await open(page, {
 			scenario: 'across-hidden-days',
 			view: 'week',
-			settings: { hiddenDays: 'friday', eventResizableFromStart: 'true' },
+			settings: { hiddenDays: 'friday', resizableEvents: 'both' },
 		})
 		await expect(
 			handleOf(page.getByTestId('calendar-event-mid-1'), 'end')
@@ -923,7 +924,7 @@ test.describe('persona 3: edge-case hunter', () => {
 		await open(page, {
 			scenario: 'across-hidden-days',
 			view: 'month',
-			settings: { hiddenDays: 'monday', eventResizableFromStart: 'true' },
+			settings: { hiddenDays: 'monday', resizableEvents: 'both' },
 		})
 		const month = new MonthGrid(page)
 		const bars = month.bar('trip-1')
@@ -1205,7 +1206,7 @@ test.describe('extra probes', () => {
 			settings: {
 				...ROTA,
 				granularity: 'daily',
-				eventResizableFromStart: 'true',
+				resizableEvents: 'both',
 			},
 		})
 		const bar = page.getByTestId('calendar-event-long-res-1')
@@ -1376,7 +1377,7 @@ test.describe('extra probes', () => {
 		await open(page, {
 			scenario: 'across-hidden-days',
 			view: 'month',
-			settings: { weekends: 'false', eventResizableFromStart: 'true' },
+			settings: { weekends: 'false', resizableEvents: 'both' },
 		})
 		const month = new MonthGrid(page)
 		await dragTo(
@@ -1436,8 +1437,7 @@ test.describe('extra probes', () => {
 		await open(page, {
 			scenario: 'basic',
 			view: 'month',
-			plugins: ['drag-to-create'],
-			settings: { weekends: 'false' },
+			settings: { weekends: 'false', dragToCreate: 'true' },
 		})
 		const month = new MonthGrid(page)
 		await pressAndMoveTo(

@@ -45,7 +45,6 @@ export class TailwindCustomSlotsCalendarComponent {
 	readonly useCustomSlots = signal(true)
 	readonly calendarOptions = computed(() => ({
 		dayMaxEvents: 3,
-		editable: true,
 		events: sampleEvents,
 		nowIndicator: true,
 		plugins: calendarPlugins,

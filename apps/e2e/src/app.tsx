@@ -7,8 +7,8 @@ import type {
 	Resource,
 } from '@ilamy/calendar'
 import { agendaPlugin } from '@ilamy/calendar/plugins/agenda'
-import { dragToCreatePlugin } from '@ilamy/calendar/plugins/drag-to-create'
 import { icalPlugin } from '@ilamy/calendar/plugins/ical'
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
 import { recurrencePlugin } from '@ilamy/calendar/plugins/recurrence'
 import { yearPlugin } from '@ilamy/calendar/plugins/year'
 import {
@@ -54,7 +54,7 @@ const VIEWS: readonly ViewName[] = ['day', 'week', 'month', 'year', 'agenda']
 const PLUGINS = {
 	agenda: agendaPlugin,
 	recurrence: recurrencePlugin,
-	'drag-to-create': dragToCreatePlugin,
+	interaction: interactionPlugin,
 	year: yearPlugin,
 	ical: icalPlugin,
 } as const
@@ -199,14 +199,20 @@ export const App = () => {
 		throw error
 	}
 
-	// `onSelect=log` records what drag-to-create hands a consumer's `onSelect`
-	// in `window.__selectLog`, so a spec can read the CellInfo it reports.
-	const logsSelections = params.get('onSelect') === 'log'
+	// `onRangeSelect=log` records what drag-to-create hands a consumer's
+	// `onRangeSelect` in `window.__selectLog`, so a spec can read CellInfo.
+	const logsSelections =
+		params.get('onRangeSelect') === 'log' || params.get('onSelect') === 'log'
 	const plugins: IlamyPlugin[] = pluginNames
 		.filter(isPluginName)
 		.map((name) => {
-			if (name === 'drag-to-create' && logsSelections) {
-				return dragToCreatePlugin({ onSelect: recordSelection })
+			if (name === 'interaction') {
+				return interactionPlugin({
+					draggableEvents: urlConfig.draggableEvents,
+					resizableEvents: urlConfig.resizableEvents,
+					dragToCreate: urlConfig.dragToCreate,
+					snapDuration: urlConfig.snapDuration,
+				})
 			}
 			if (name === 'agenda') {
 				return agendaPlugin({ window: urlConfig.agendaWindow })
@@ -229,6 +235,10 @@ export const App = () => {
 		fetchDelay,
 		resourcesFetch,
 		agendaWindow: _agendaWindow,
+		draggableEvents: _draggableEvents,
+		resizableEvents: _resizableEvents,
+		dragToCreate: _dragToCreate,
+		snapDuration: _snapDuration,
 		multiZone,
 		themeVariant,
 		...calendarConfig
@@ -284,6 +294,7 @@ export const App = () => {
 	const { slots: _slotsMode, ...reactCalendarConfig } = calendarConfig
 	const resolvedConfig = {
 		...reactCalendarConfig,
+		...(logsSelections ? { onRangeSelect: recordSelection } : {}),
 		...(css === 'unstyled' || css === 'tailwind' ? { unstyled: true } : {}),
 	}
 

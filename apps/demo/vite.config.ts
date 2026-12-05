@@ -88,8 +88,8 @@ export default defineConfig(({ mode }) => {
 					'calendar/src/plugins/recurrence.ts'
 				),
 				'@ilamy/calendar/plugins/agenda': pkg('calendar/src/plugins/agenda.ts'),
-				'@ilamy/calendar/plugins/drag-to-create': pkg(
-					'calendar/src/plugins/drag-to-create.ts'
+				'@ilamy/calendar/plugins/interaction': pkg(
+					'calendar/src/plugins/interaction.ts'
 				),
 				'@ilamy/calendar/plugins/year': pkg('calendar/src/plugins/year.ts'),
 				'@ilamy/calendar/plugins/ical': pkg('calendar/src/plugins/ical.ts'),

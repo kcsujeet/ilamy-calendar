@@ -8,10 +8,9 @@ const pkg = (path: string) =>
 	fileURLToPath(new URL(`../../packages/${path}`, import.meta.url))
 
 /*
- * Mirrors apps/demo: the `@ilamy/*` packages resolve to SOURCE so the harness
+ * Mirrors apps/demo: the workspace packages resolve to SOURCE so the harness
  * tests the code in the tree rather than the last build, and so every importer
- * shares one instance of each package (the configured-dayjs singleton and the
- * one React context both depend on that).
+ * shares one instance of each package (including React context).
  */
 export default defineConfig({
 	define: {
@@ -52,8 +51,8 @@ export default defineConfig({
 			'@ilamy/calendar/angular': pkg('calendar/src/adapters/angular.ts'),
 			'@ilamy/calendar/testing': pkg('calendar/src/testing/index.tsx'),
 			'@ilamy/calendar/plugins/agenda': pkg('calendar/src/plugins/agenda.ts'),
-			'@ilamy/calendar/plugins/drag-to-create': pkg(
-				'calendar/src/plugins/drag-to-create.ts'
+			'@ilamy/calendar/plugins/interaction': pkg(
+				'calendar/src/plugins/interaction.ts'
 			),
 			'@ilamy/calendar/plugins/ical': pkg('calendar/src/plugins/ical.ts'),
 			'@ilamy/calendar/plugins/recurrence': pkg(

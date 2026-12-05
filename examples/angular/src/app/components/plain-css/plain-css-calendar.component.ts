@@ -51,7 +51,6 @@ export class PlainCssCalendarComponent {
 	readonly calendarOptions = computed(() => ({
 		className: 'plain-css-calendar',
 		dayMaxEvents: 3,
-		editable: true,
 		events: sampleEvents,
 		nowIndicator: true,
 		plugins: calendarPlugins,

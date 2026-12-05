@@ -115,7 +115,7 @@ const isInsideBox = async (locator: Locator, point: Point) => {
 
 /**
  * Presses at `grab.at`, moves to `drop.at` in small steps and lets go: a real
- * pointer sequence, the only kind dnd-kit responds to.
+ * pointer sequence that drives the pointer interaction engine.
  *
  * The grab is checked against what the browser actually hits there, so the
  * drag starts on the handle or bar it means to. The drop is checked by

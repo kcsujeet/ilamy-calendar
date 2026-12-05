@@ -24,11 +24,13 @@ const HELD = { fetch: 'held' }
 
 const openMarch = (
 	page: Page,
-	settings: Record<string, string | number> = DELAYED
+	settings: Record<string, string | number> = DELAYED,
+	plugins: ('recurrence' | 'agenda' | 'interaction' | 'year')[] = []
 ) =>
 	gotoScenario(page, {
 		scenario: 'async-events',
 		view: 'month',
+		plugins,
 		settings,
 	})
 
@@ -108,7 +110,7 @@ test.describe('events as a function', () => {
 	test('a drag is reported and sticks while the events come from a function', async ({
 		page,
 	}) => {
-		await openMarch(page, { editable: 'true' })
+		await openMarch(page, DELAYED, ['interaction'])
 		const month = new MonthGrid(page)
 		const bar = month.event('March lunch')
 		await expect(bar).toBeVisible()

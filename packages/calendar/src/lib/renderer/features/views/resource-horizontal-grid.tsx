@@ -10,6 +10,7 @@ import {
 	type HeadlessCalendarController,
 	type HorizontalCellLayout,
 	type HorizontalPositionedEvent,
+	type InteractionPreview,
 	isToday,
 	layoutHorizontal,
 	now,
@@ -23,7 +24,6 @@ import {
 	type ZonedDate,
 } from '../../../../index'
 import { formatSubCellSnapMinutes } from '../../../../utils/helpers'
-import type { InteractionPreview } from '../../../interactions/calendar-pointer-engine'
 import { MoreEventsButton } from '../../components/more-events-button'
 import { LegacyRenderHost } from '../../components/slot-host'
 import type {
@@ -482,7 +482,7 @@ interface PrecomputedHourSlot {
 
 const buildPrecomputedHourSlots = (
 	hourSlots: ZonedDate[],
-	snapDuration: DomCalendarOptions['snapDuration']
+	snapDuration: number | undefined
 ): PrecomputedHourSlot[] => {
 	const snapMinutes = formatSubCellSnapMinutes(snapDuration, 60)
 	return hourSlots.map((slotStart) => {
@@ -930,7 +930,7 @@ const renderHourlyTimelineView = ({
 	const colTemplate = `var(--ilamy-resource-col-width, ${RESOURCE_COL_WIDTH_PX}px) repeat(${totalCols}, minmax(${HOUR_COL_WIDTH_PX}px, 1fr))`
 	const precomputedHourSlots = buildPrecomputedHourSlots(
 		model.hourSlots,
-		options.snapDuration
+		actions.pluginRuntime.getInteraction()?.snapDuration
 	)
 	return (
 		<div

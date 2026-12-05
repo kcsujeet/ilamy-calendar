@@ -2,6 +2,7 @@ import {
 	type BusinessHours,
 	defaultTranslations,
 	type EventDropInfo,
+	type EventResizeMode,
 	type SlotDuration,
 	type SnapDuration,
 	type TimeFormat,
@@ -56,10 +57,9 @@ export interface UrlConfig {
 	eventConstraint?: 'businessHours'
 	selectConstraint?: 'businessHours'
 	stickyViewHeader?: boolean
-	editable?: boolean
-	eventStartEditable?: boolean
-	eventDurationEditable?: boolean
-	eventResizableFromStart?: boolean
+	draggableEvents?: boolean
+	resizableEvents?: EventResizeMode
+	dragToCreate?: boolean
 	unstyled?: boolean
 	/** Harness-only: render two calendars side-by-side in America/New_York and Asia/Tokyo. */
 	multiZone?: boolean
@@ -488,33 +488,24 @@ export const readUrlConfig = (params: URLSearchParams): UrlConfig => {
 		)
 	}
 
-	const editable = get('editable')
-	if (editable !== null) {
-		config.editable = boolean('editable', editable)
+	const draggableEvents = get('draggableEvents')
+	if (draggableEvents !== null) {
+		config.draggableEvents = boolean('draggableEvents', draggableEvents)
 	}
 
-	const eventStartEditable = get('eventStartEditable')
-	if (eventStartEditable !== null) {
-		config.eventStartEditable = boolean(
-			'eventStartEditable',
-			eventStartEditable
+	const resizableEvents = get('resizableEvents')
+	if (resizableEvents !== null) {
+		config.resizableEvents = oneOf(
+			'resizableEvents',
+			resizableEvents,
+			['none', 'start', 'end', 'both'] as const,
+			String
 		)
 	}
 
-	const eventDurationEditable = get('eventDurationEditable')
-	if (eventDurationEditable !== null) {
-		config.eventDurationEditable = boolean(
-			'eventDurationEditable',
-			eventDurationEditable
-		)
-	}
-
-	const eventResizableFromStart = get('eventResizableFromStart')
-	if (eventResizableFromStart !== null) {
-		config.eventResizableFromStart = boolean(
-			'eventResizableFromStart',
-			eventResizableFromStart
-		)
+	const dragToCreate = get('dragToCreate')
+	if (dragToCreate !== null) {
+		config.dragToCreate = boolean('dragToCreate', dragToCreate)
 	}
 
 	const eventAllow = get('eventAllow')

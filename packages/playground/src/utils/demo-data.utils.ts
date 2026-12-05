@@ -3,10 +3,14 @@ import type {
 	CellInfo,
 	IsoDateString,
 	Resource,
+	SnapDuration,
 } from '@ilamy/calendar'
 import { type AgendaWindow, agendaPlugin } from '@ilamy/calendar/plugins/agenda'
-import { dragToCreatePlugin } from '@ilamy/calendar/plugins/drag-to-create'
 import { icalPlugin } from '@ilamy/calendar/plugins/ical'
+import {
+	type EventResizeMode,
+	interactionPlugin,
+} from '@ilamy/calendar/plugins/interaction'
 import { recurrencePlugin } from '@ilamy/calendar/plugins/recurrence'
 import { yearPlugin } from '@ilamy/calendar/plugins/year'
 import type { IlamyPlugin } from '@ilamy/calendar/react'
@@ -17,12 +21,16 @@ export interface DemoPluginOptions {
 	showExportButton: boolean
 	enableRecurrencePlugin: boolean
 	enableAgendaPlugin: boolean
-	enableDragToCreatePlugin: boolean
+	enableInteractionPlugin: boolean
+	draggableEvents: boolean
+	resizableEvents: EventResizeMode
+	dragToCreate: boolean
+	snapDuration: SnapDuration | 0
 	enableYearPlugin: boolean
 	enableIcalPlugin: boolean
 }
 
-// Recurrence, agenda, drag-to-create, year view, and iCal export are opt-in
+// Recurrence, agenda, interaction, year view, and iCal export are opt-in
 // plugins in v4.0. Built from the active settings; memoize the result in the
 // caller to keep the array reference stable.
 export const createDemoPlugins = ({
@@ -30,7 +38,11 @@ export const createDemoPlugins = ({
 	showExportButton,
 	enableRecurrencePlugin,
 	enableAgendaPlugin,
-	enableDragToCreatePlugin,
+	enableInteractionPlugin,
+	draggableEvents,
+	resizableEvents,
+	dragToCreate,
+	snapDuration,
 	enableYearPlugin,
 	enableIcalPlugin,
 }: DemoPluginOptions): IlamyPlugin[] => {
@@ -38,8 +50,15 @@ export const createDemoPlugins = ({
 	if (enableRecurrencePlugin) {
 		plugins.push(recurrencePlugin())
 	}
-	if (enableDragToCreatePlugin) {
-		plugins.push(dragToCreatePlugin())
+	if (enableInteractionPlugin) {
+		plugins.push(
+			interactionPlugin({
+				draggableEvents,
+				resizableEvents,
+				dragToCreate,
+				snapDuration: snapDuration === 0 ? undefined : snapDuration,
+			})
+		)
 	}
 	if (enableYearPlugin) {
 		plugins.push(yearPlugin())

@@ -5,7 +5,7 @@ import type {
 import type {
 	CalendarPlugin,
 	CalendarPluginView,
-	PluginDragToCreateConfig,
+	PluginInteractionContract,
 	PluginRuntime,
 } from '../../types/plugin.types'
 import { overlapsRange, parseDate, resolveZone } from '../../utils/temporal'
@@ -65,10 +65,10 @@ export const createPluginRuntime = (
 
 		getView: (name: string) => views.find((view) => view.name === name),
 
-		getDragToCreate: (): PluginDragToCreateConfig | undefined => {
+		getInteraction: (): PluginInteractionContract | undefined => {
 			for (const plugin of plugins) {
-				if (plugin.dragToCreate) {
-					return plugin.dragToCreate
+				if (plugin.interaction) {
+					return plugin.interaction
 				}
 			}
 			return undefined

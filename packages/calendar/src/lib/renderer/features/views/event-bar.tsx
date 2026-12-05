@@ -2,14 +2,11 @@
 import { useMemo } from 'preact/hooks'
 import type {
 	CalendarOwnerState,
+	EventResizeEdges,
 	EventSegment,
 	EventSlotContext,
 	HeadlessCalendarController,
 } from '../../../../index'
-import {
-	canDragEvent,
-	canResizeEvent,
-} from '../../../interactions/event-placement.utils'
 import { ResizeHandle } from '../../components/resize-handle'
 import { LegacyRenderHost, SlotHost } from '../../components/slot-host'
 import type {
@@ -211,26 +208,24 @@ const EventBarContent = ({
 }
 
 const EventResizeHandles = ({
-	resizable,
-	fromStart,
+	resizeEdges,
 	axis,
 	eventId,
 	segment,
 	options,
 	ownerState,
 }: {
-	resizable: boolean
-	fromStart: boolean
+	resizeEdges: EventResizeEdges
 	axis: 'horizontal' | 'vertical'
 	eventId: string | number
 	segment: EventSegment
 	options: DomCalendarOptions
 	ownerState: CalendarOwnerState
 }) => {
-	if (!resizable) return null
+	if (!(resizeEdges.start || resizeEdges.end)) return null
 	return (
 		<>
-			{fromStart && segment.isStart && (
+			{resizeEdges.start && segment.isStart && (
 				<ResizeHandle
 					axis={axis}
 					edge="start"
@@ -239,7 +234,7 @@ const EventResizeHandles = ({
 					slotProps={options.slotProps}
 				/>
 			)}
-			{segment.isEnd && (
+			{resizeEdges.end && segment.isEnd && (
 				<ResizeHandle
 					axis={axis}
 					edge="end"
@@ -289,13 +284,20 @@ const PREVIEW_BAR_STYLES = {
 const resolveBarInteractionProps = (
 	staticPill: boolean,
 	isPreview: boolean,
+	hasInteraction: boolean,
 	openFromKeyboard: () => void
 ) => {
 	if (isPreview) {
 		return {}
 	}
 	return {
-		onClick: staticPill ? openFromKeyboard : undefined,
+		onClick:
+			staticPill || !hasInteraction
+				? (e: MouseEvent) => {
+						e.stopPropagation()
+						openFromKeyboard()
+					}
+				: undefined,
 		...createBarKeyHandlers(openFromKeyboard),
 		role: 'button' as const,
 		tabIndex: 0,
@@ -308,18 +310,18 @@ const buildInteractiveAttrs = ({
 	isPreview,
 	segStart,
 	segEnd,
-	options,
+	draggable,
 }: {
 	event: DomCalendarEvent
 	staticPill: boolean
 	isPreview: boolean
 	segStart?: string
 	segEnd?: string
-	options: DomCalendarOptions
+	draggable: boolean
 }) => {
 	const interactive = !staticPill && !isPreview
 	return {
-		'data-draggable': String(interactive && canDragEvent(event, options)),
+		'data-draggable': String(interactive && draggable),
 		'data-event-id': interactive ? String(event.id) : undefined,
 		'data-ilamy-part': isPreview ? 'event-drag-preview' : 'event-bar',
 		'data-seg-end': interactive ? segEnd : undefined,
@@ -338,11 +340,12 @@ const buildEventBarDivProps = ({
 	compact,
 	staticPill,
 	isPreview,
+	hasInteraction,
+	draggable,
 	segmentValue,
 	surface,
 	className,
 	barStyle,
-	options,
 	dataLeft,
 	dataWidth,
 	openFromKeyboard,
@@ -354,11 +357,12 @@ const buildEventBarDivProps = ({
 	compact: boolean
 	staticPill: boolean
 	isPreview: boolean
+	hasInteraction: boolean
+	draggable: boolean
 	segmentValue: EventSegment
 	surface: ResolvedEventSurface
 	className: string | undefined
 	barStyle: Record<string, string | number | undefined> | undefined
-	options: DomCalendarOptions
 	dataLeft?: number
 	dataWidth?: number
 	openFromKeyboard: () => void
@@ -379,13 +383,18 @@ const buildEventBarDivProps = ({
 			isPreview,
 			segStart,
 			segEnd,
-			options,
+			draggable,
 		}),
 		...(isPreview
 			? { 'data-testid': rendererKeys.testId.dragPreview(axis) }
 			: undefined),
 		...buildTruncationAttrs(axis, segmentValue),
-		...resolveBarInteractionProps(staticPill, isPreview, openFromKeyboard),
+		...resolveBarInteractionProps(
+			staticPill,
+			isPreview,
+			hasInteraction,
+			openFromKeyboard
+		),
 		style: isPreview ? mergeStyles(barStyle, PREVIEW_BAR_STYLES) : barStyle,
 		title: event.title,
 	}
@@ -465,6 +474,14 @@ const useEventBarProps = ({
 		[event, segment, state.view, state.timezone, timeFormat]
 	)
 
+	const interaction = actions.pluginRuntime.getInteraction()
+	const hasInteraction = Boolean(interaction)
+	const draggable = Boolean(interaction?.canDragEvent(event))
+	const resizeEdges: EventResizeEdges =
+		!disableResize && !staticPill && !isPreview && interaction
+			? interaction.getResizeEdges(event)
+			: { start: false, end: false }
+
 	const divProps = buildEventBarDivProps({
 		event,
 		axis,
@@ -473,11 +490,12 @@ const useEventBarProps = ({
 		compact,
 		staticPill,
 		isPreview,
+		hasInteraction,
+		draggable,
 		segmentValue,
 		surface,
 		className,
 		barStyle,
-		options,
 		dataLeft,
 		dataWidth,
 		openFromKeyboard,
@@ -488,16 +506,12 @@ const useEventBarProps = ({
 		segmentValue,
 		slotContext,
 		legacyContext,
-		resizable:
-			!disableResize &&
-			!staticPill &&
-			!isPreview &&
-			canResizeEvent(event, options),
+		resizeEdges,
 	}
 }
 
 export const EventBar = (props: EventBarProps) => {
-	const { divProps, segmentValue, slotContext, legacyContext, resizable } =
+	const { divProps, segmentValue, slotContext, legacyContext, resizeEdges } =
 		useEventBarProps(props)
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: interactive bar supports custom event slot content & pointer drag handles
@@ -515,10 +529,9 @@ export const EventBar = (props: EventBarProps) => {
 			<EventResizeHandles
 				axis={props.axis}
 				eventId={props.event.id}
-				fromStart={props.options.eventResizableFromStart === true}
 				options={props.options}
 				ownerState={props.actions.ownerState}
-				resizable={resizable}
+				resizeEdges={resizeEdges}
 				segment={segmentValue}
 			/>
 		</div>

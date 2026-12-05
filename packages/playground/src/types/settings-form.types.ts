@@ -7,6 +7,7 @@ import type {
 	WeekNumberCalculation,
 } from '@ilamy/calendar'
 import type { AgendaWindow } from '@ilamy/calendar/plugins/agenda'
+import type { EventResizeMode } from '@ilamy/calendar/plugins/interaction'
 
 export type FrameworkId = 'react' | 'vue' | 'svelte' | 'solid' | 'angular'
 
@@ -140,7 +141,7 @@ export interface PlaygroundSettings {
 	// Opt-in plugins (v4.0)
 	enableRecurrencePlugin: boolean
 	enableAgendaPlugin: boolean
-	enableDragToCreatePlugin: boolean
+	enableInteractionPlugin: boolean
 	enableYearPlugin: boolean
 	enableIcalPlugin: boolean
 
@@ -204,8 +205,9 @@ export interface PlaygroundSettings {
 	useEventLifecycleCallbacks: boolean
 	disableCellClick: boolean
 	disableEventClick: boolean
-	disableDragAndDrop: boolean
-	eventResizableFromStart: boolean
+	draggableEvents: boolean
+	resizableEvents: EventResizeMode
+	dragToCreate: boolean
 }
 
 export const defaultSettings: PlaygroundSettings = {
@@ -220,7 +222,7 @@ export const defaultSettings: PlaygroundSettings = {
 	useCustomSlotProps: false,
 	enableRecurrencePlugin: true,
 	enableAgendaPlugin: true,
-	enableDragToCreatePlugin: true,
+	enableInteractionPlugin: true,
 	enableYearPlugin: true,
 	enableIcalPlugin: true,
 	firstDayOfWeek: 'sunday',
@@ -274,6 +276,7 @@ export const defaultSettings: PlaygroundSettings = {
 	useEventLifecycleCallbacks: true,
 	disableCellClick: false,
 	disableEventClick: false,
-	disableDragAndDrop: false,
-	eventResizableFromStart: false,
+	draggableEvents: true,
+	resizableEvents: 'end',
+	dragToCreate: true,
 }

@@ -369,11 +369,10 @@ test.describe('the week view numbers the week drawn', () => {
 })
 
 /*
- * 'local' week numbers come from dayjs `week()`, which read a zone whose offset
- * is 0 in winter (London) an hour short after the spring change, so the rows
- * from April on were a week early. They are US weeks here: Sunday start, week 1
- * holds 1 January (29 Dec 2024 to 4 Jan 2025), so Sunday 30 March 2025 is
- * week 14. The rows are the same with the zone on the prop and with none.
+ * 'local' week numbers follow Sunday-start local calendar weeks (week 1 holds
+ * 1 January: 29 Dec 2024 to 4 Jan 2025), so Sunday 30 March 2025 is week 14
+ * without drifting a week early after DST transitions (such as London).
+ * The rows are the same with the zone on the prop and with none.
  */
 test.describe('local week numbers of a London calendar', () => {
 	const monthRows = [

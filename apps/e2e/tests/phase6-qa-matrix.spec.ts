@@ -398,7 +398,7 @@ test.describe('Phase 6 QA Protocol Matrix', () => {
 
 		for (const fw of FRAMEWORKS) {
 			await page.goto(
-				`/?scenario=basic&view=week&framework=${fw}&css=plain&editable=true&eventResizableFromStart=true&scrollTime=08:00`
+				`/?scenario=basic&view=week&framework=${fw}&css=plain&plugins=interaction&resizableEvents=both&scrollTime=08:00`
 			)
 			await page.waitForSelector('[data-testid="dom-week-view"]')
 

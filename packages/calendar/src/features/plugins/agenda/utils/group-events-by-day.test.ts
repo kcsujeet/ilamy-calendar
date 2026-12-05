@@ -177,9 +177,9 @@ describe('groupEventsByDay', () => {
 /**
  * The per-day loop is the agenda's hot path, and it was measured at ~4.4s for a
  * 30-day window over 512 events once a `timezone` was configured (#245). The
- * fix compares epoch milliseconds instead of asking dayjs, so these pin day
- * placement in a zone whose offset differs from the machine's, including across
- * a DST transition where a local day is 23 or 25 hours long.
+ * fix compares epoch milliseconds directly, so these pin day placement in a zone
+ * whose offset differs from the machine's, including across a DST transition
+ * where a local day is 23 or 25 hours long.
  *
  * No suite covered grouping under a timezone before, which is how a numeric
  * conversion could have shifted a day boundary unnoticed.

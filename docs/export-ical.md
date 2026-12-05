@@ -26,11 +26,11 @@ import { icalPlugin } from '@ilamy/calendar/plugins/ical'
 
 ### Core Files
 
-- `packages/plugins/ical/src/export-ical.ts` — RFC 5545 serializer (`VTIMEZONE`, escaping, line folding, `VCALENDAR` wrapper)
-- `packages/plugins/ical/src/ical-plugin.tsx` — `icalPlugin()` + `SLOT_TOOLBAR` Export button
-- `packages/utils/src/ical-format.ts` — shared RFC 5545 date/time & `TZID` formatting helpers
-- `packages/plugins/recurrence/src/ical.ts` — `RRULE`, `EXDATE`, and `RECURRENCE-ID` property emitter
-- `packages/plugins/ical/src/export-ical.test.ts`, `packages/plugins/ical/src/ical-plugin.test.tsx`, `packages/plugins/recurrence/src/ical.test.ts` — unit tests
+- `packages/calendar/src/features/plugins/ical/export-ical.ts` — RFC 5545 serializer (`VTIMEZONE`, escaping, line folding, `VCALENDAR` wrapper)
+- `packages/calendar/src/plugins/ical.ts` & `packages/calendar/src/features/plugins/ical/ical-export-button.tsx` — `icalPlugin()` + `SLOT_TOOLBAR` Export button
+- `packages/calendar/src/utils/ical-format.ts` — shared RFC 5545 date/time & `TZID` formatting helpers
+- `packages/calendar/src/features/plugins/recurrence/ical.ts` — `RRULE`, `EXDATE`, and `RECURRENCE-ID` property emitter
+- `packages/calendar/src/features/plugins/ical/export-ical.test.ts`, `packages/calendar/src/features/plugins/ical/ical-plugin.test.tsx`, `packages/calendar/src/features/plugins/recurrence/ical.test.ts` — unit tests
 - `apps/e2e/tests/ical-export.spec.ts` — downloaded `.ics` verification
 
 ### Key Functions

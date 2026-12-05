@@ -9,6 +9,7 @@ import {
 	formatDate,
 	type HeadlessCalendarController,
 	type HeadlessCalendarState,
+	type InteractionPreview,
 	type OpenEventFormInput,
 	type PluginRuntime,
 	type PluginViewContext,
@@ -16,10 +17,6 @@ import {
 	type ResourcesFetcher,
 	resolveZone,
 } from '../../../index'
-import {
-	attachCalendarInteractions,
-	type InteractionPreview,
-} from '../../interactions/calendar-pointer-engine'
 import { FloatingScrollbars } from '../components/floating-scrollbars'
 import { SlotHost } from '../components/slot-host'
 import {
@@ -62,115 +59,6 @@ const DEFAULT_LIVE_DATE_FORMAT: Intl.DateTimeFormatOptions = {
 	month: 'long',
 	day: 'numeric',
 	year: 'numeric',
-}
-
-const INVALID_OUTLINE = '2px dashed var(--ilamy-danger, #ef4444)'
-const VALID_TINT_COLOR = 'rgba(188, 232, 241, 0.3)'
-
-const clearHighlights = (root: HTMLElement | null) => {
-	if (!root) return
-	delete root.dataset.dragging
-	const tints = root.querySelectorAll('[data-ilamy-drop-tint]')
-	for (const tint of tints) {
-		tint.remove()
-	}
-	const nodes = root.querySelectorAll<HTMLElement>(
-		'[data-drop-target], [data-select-range], [data-drag-origin]'
-	)
-	for (const node of nodes) {
-		delete node.dataset.dropTarget
-		delete node.dataset.selectRange
-		delete node.dataset.dragOrigin
-		node.style.outline = ''
-		node.style.opacity = ''
-	}
-}
-
-const attachDropTint = (cell: HTMLElement) => {
-	cell.dataset.dropTarget = 'true'
-	const tint = document.createElement('div')
-	tint.setAttribute('aria-hidden', 'true')
-	tint.dataset.ilamyDropTint = 'true'
-	tint.style.position = 'absolute'
-	tint.style.inset = '0'
-	tint.style.pointerEvents = 'none'
-	tint.style.backgroundColor = VALID_TINT_COLOR
-	tint.style.zIndex = '5'
-	cell.appendChild(tint)
-}
-
-const matchesPreviewCellBand = (
-	cell: HTMLElement,
-	preview: InteractionPreview
-): boolean => {
-	if (
-		preview.resourceId !== undefined &&
-		cell.dataset.resourceId !== String(preview.resourceId)
-	) {
-		return false
-	}
-	const isAllDayRowCell = cell.dataset.ilamyPart === 'all-day-cell'
-	if (preview.allDay === false && isAllDayRowCell) return false
-	if (preview.allDay === true && cell.dataset.ilamyPart === 'time-slot') {
-		return false
-	}
-	return true
-}
-
-const cellOverlapsPreview = (
-	cell: HTMLElement,
-	pStartMs: number,
-	pEndMs: number,
-	preview: InteractionPreview
-): boolean => {
-	if (!matchesPreviewCellBand(cell, preview)) return false
-	const cStartMs = Date.parse(cell.dataset.start ?? '')
-	const cEndMs = Date.parse(cell.dataset.end ?? '')
-	return cStartMs < pEndMs && cEndMs > pStartMs
-}
-
-const collectCoveredDropCells = (
-	root: HTMLElement,
-	preview: InteractionPreview
-): HTMLElement[] => {
-	if (!(preview.start && preview.end)) return [preview.cellEl]
-	const pStartMs = preview.start.epochMilliseconds
-	const pEndMs = preview.end.epochMilliseconds
-	const candidates = Array.from(
-		root.querySelectorAll<HTMLElement>(
-			'[data-cell="true"][data-start][data-end]'
-		)
-	)
-	const matched = candidates.filter((cell) =>
-		cellOverlapsPreview(cell, pStartMs, pEndMs, preview)
-	)
-	return matched.length > 0 ? matched : [preview.cellEl]
-}
-
-const applyPreviewHighlight = (
-	root: HTMLElement | null,
-	preview: InteractionPreview
-) => {
-	clearHighlights(root)
-	if (!root) return
-	root.dataset.dragging = 'true'
-	if (!preview.allowed) {
-		preview.cellEl.dataset.dropTarget = 'invalid'
-		preview.cellEl.style.outline = INVALID_OUTLINE
-	} else {
-		for (const cell of collectCoveredDropCells(root, preview)) {
-			attachDropTint(cell)
-		}
-	}
-	if (preview.mode === 'move' && preview.eventId !== undefined) {
-		const bar = root.querySelector<HTMLElement>(
-			`[data-event-id="${preview.eventId}"]`
-		)
-		if (bar) {
-			bar.dataset.dragOrigin = 'true'
-			bar.style.opacity = '0.55'
-		}
-	}
 }
 
 const useLiveAnnouncement = (state: HeadlessCalendarState): string => {
@@ -347,16 +235,20 @@ const useCalendarInteractionsBinding = ({
 		onPreviewUpdate,
 	}
 
+	const hasInteraction = Boolean(actions.pluginRuntime.getInteraction())
+
 	useEffect(() => {
 		const root = rootRef.current
-		if (!root) return
-		const handle = attachCalendarInteractions({
+		if (!(root && hasInteraction)) return
+		const interaction = latestRef.current.actions.pluginRuntime.getInteraction()
+		if (!interaction) return
+		const handle = interaction.attach({
 			root,
 			resolveEvent: (eventId) =>
 				latestRef.current.visibleEvents.find(
 					(item) => String(item.id) === eventId
 				),
-			getState: () => {
+			getHostState: () => {
 				const cur = latestRef.current
 				const calState = cur.controller.getState()
 				const hasResources =
@@ -372,13 +264,6 @@ const useCalendarInteractionsBinding = ({
 					resources: calState.resources,
 					timezone: calState.timezone,
 					hiddenDays: calState.hiddenDays,
-					editable: cur.options.editable,
-					eventStartEditable: cur.options.eventStartEditable,
-					eventDurationEditable: cur.options.eventDurationEditable,
-					eventResizableFromStart: cur.options.eventResizableFromStart,
-					enableDragToCreate: Boolean(
-						cur.actions.pluginRuntime.getDragToCreate()
-					),
 					businessHours: cur.options.businessHours,
 					eventConstraint: cur.options.eventConstraint,
 					selectConstraint: cur.options.selectConstraint,
@@ -386,10 +271,11 @@ const useCalendarInteractionsBinding = ({
 					isCellDisabled: cur.options.isCellDisabled,
 					eventAllow: cur.options.eventAllow,
 					slotDurationMinutes: cur.options.slotDuration,
-					snapDurationMinutes: cur.options.snapDuration,
 					scrollAxis,
 				}
 			},
+			getInteraction: () =>
+				latestRef.current.actions.pluginRuntime.getInteraction(),
 			onEventClick: (event) => {
 				const cur = latestRef.current
 				if (cur.options.disableEventClick) return
@@ -399,16 +285,6 @@ const useCalendarInteractionsBinding = ({
 			},
 			onPreviewChange: (preview) => {
 				latestRef.current.onPreviewUpdate(preview)
-				if (!preview) clearHighlights(root)
-				else applyPreviewHighlight(root, preview)
-			},
-			onSelectionChange: (selection) => {
-				clearHighlights(root)
-				if (!selection) return
-				selection.startCell.element.dataset.selectRange = 'true'
-				selection.endCell.element.dataset.selectRange = 'true'
-				selection.endCell.element.style.outline =
-					'1.5px solid color-mix(in srgb, var(--ilamy-muted-fg, #71717a) 55%, transparent)'
 			},
 			onMoveCommit: (event, placement, info) => {
 				const cur = latestRef.current
@@ -444,10 +320,8 @@ const useCalendarInteractionsBinding = ({
 			},
 			onRangeSelect: (selection) => {
 				const cur = latestRef.current
-				cur.options.onRangeSelect?.(selection)
-				const dragConfig = cur.actions.pluginRuntime.getDragToCreate()
-				if (dragConfig?.onSelect) {
-					dragConfig.onSelect(selection, cur.actions.openEventForm)
+				if (cur.options.onRangeSelect) {
+					cur.options.onRangeSelect(selection, cur.actions.openEventForm)
 					return
 				}
 				cur.actions.openCreateDialog(selection)
@@ -455,9 +329,8 @@ const useCalendarInteractionsBinding = ({
 		})
 		return () => {
 			handle.destroy()
-			clearHighlights(root)
 		}
-	}, [rootRef])
+	}, [rootRef, hasInteraction])
 }
 
 const useCalendarRuntime = (

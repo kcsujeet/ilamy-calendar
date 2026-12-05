@@ -337,7 +337,7 @@ const lerp = (from: Point, to: Point, fraction: number): Point => ({
 	y: from.y + (to.y - from.y) * fraction,
 })
 
-/** Press at `start`, pass dnd-kit's activation distance, and return ready to step. */
+/** Press at `start`, pass the pointer activation distance, and return ready to step. */
 const pressAndActivate = async (page: Page, start: Point, towards: Point) => {
 	const distance = Math.hypot(towards.x - start.x, towards.y - start.y) || 1
 	const direction = {
@@ -519,7 +519,7 @@ const measureAutoscroll = async (page: Page, cdp: CDPSession, plan: Plan) => {
 				readMetrics(cdp),
 				readPage(page),
 			])
-			// A one pixel wobble keeps pointermove events flowing while dnd-kit scrolls on its own timer.
+			// A one pixel wobble keeps pointermove events flowing while auto-scroll runs on its own timer.
 			await page.mouse.move(edge.x + (window % 2), edge.y)
 			await page.waitForTimeout(HOLD_WINDOW_MS)
 			const [metricsAfter, pageAfter] = await Promise.all([

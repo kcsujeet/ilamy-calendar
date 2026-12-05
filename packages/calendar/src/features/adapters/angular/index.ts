@@ -122,12 +122,6 @@ export class IlamyCalendarElement extends HtmlElementBase {
 	}
 
 	// fallow-ignore-next-line unused-class-member
-	set editable(value: DomCalendarOptions['editable']) {
-		this.calendarOptions = { ...this.calendarOptions, editable: value }
-		this.syncMounted()
-	}
-
-	// fallow-ignore-next-line unused-class-member
 	set unstyled(value: DomCalendarOptions['unstyled']) {
 		this.calendarOptions = { ...this.calendarOptions, unstyled: value }
 		this.syncMounted()
@@ -274,9 +268,18 @@ export class IlamyCalendarElement extends HtmlElementBase {
 				opts.onCellClick?.(cell)
 				emit('cellClick', cell)
 			},
-			onRangeSelect: (range) => {
-				opts.onRangeSelect?.(range)
+			onRangeSelect: (range, openEventForm) => {
 				emit('rangeSelect', range)
+				if (opts.onRangeSelect) {
+					opts.onRangeSelect(range, openEventForm)
+					return
+				}
+				openEventForm({
+					start: range.start,
+					end: range.end,
+					allDay: range.allDay,
+					resourceId: range.resource?.id,
+				})
 			},
 			onViewChange: (view) => {
 				opts.onViewChange?.(view)

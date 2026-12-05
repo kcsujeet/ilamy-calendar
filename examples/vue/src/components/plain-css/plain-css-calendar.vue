@@ -28,7 +28,6 @@ const dark = ref(false)
       <IlamyCalendar
         calendar-class="plain-css-calendar"
         :day-max-events="3"
-        editable
         :events="sampleEvents"
         now-indicator
         :plugins="calendarPlugins"

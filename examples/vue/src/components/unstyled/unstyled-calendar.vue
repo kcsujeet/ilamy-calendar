@@ -12,7 +12,6 @@ import './unstyled-calendar.css'
     <div class="unstyled-stage">
       <IlamyCalendar
         :day-max-events="3"
-        editable
         :events="sampleEvents"
         now-indicator
         :plugins="calendarPlugins"

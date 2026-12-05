@@ -4,7 +4,7 @@
 [![License](https://img.shields.io/npm/l/@ilamy/calendar?style=flat-square&color=black)](https://github.com/kcsujeet/ilamy-calendar/blob/main/LICENSE)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/kcsujeet/ilamy-calendar/ci.yml?branch=main&style=flat-square)](https://github.com/kcsujeet/ilamy-calendar/actions)
 
-A framework-agnostic, **lightweight and pluggable** calendar library with a TC39 Temporal core, a single internal Preact renderer, a layered CSS token contract (`@ilamy/calendar/styles.css`), and symmetric first-class adapters for **React 19, Vue 3.5+, Svelte 5, Solid 2.0, and Angular 22**. Zero Tailwind, Radix, `@dnd-kit`, or MUI runtime components required — works standalone out of the box and auto-bridges shadcn/ui CSS variables when present.
+A framework-agnostic, **lightweight and pluggable** calendar library with a TC39 Temporal core, a single internal Preact renderer, a layered CSS token contract (`@ilamy/calendar/styles.css`), and symmetric first-class adapters for **React 19, Vue 3.5+, Svelte 5, Solid 2.0, and Angular 22**. Zero third-party UI, CSS, or drag-and-drop runtime packages required — works standalone out of the box and auto-bridges shadcn/ui CSS variables when present.
 
 <div align="center">
   <img width="1159" height="698" alt="Screenshot 2026-07-12 at 2 44 36 PM" src="https://github.com/user-attachments/assets/316c6ad4-2965-4dc4-b779-88b0ac916669" />
@@ -27,7 +27,7 @@ ilamy Calendar is free and open source. If you'd like to support its development
 - **Single-Renderer Multi-Framework Architecture**: One pure headless core (`@ilamy/calendar`) and one internal Preact renderer wrapped symmetrically by React, Vue, Svelte, Solid, and Angular, with framework-agnostic plugins and persistent region `slots` across every adapter.
 - **Layered CSS, Zero Tailwind Required**: Import `@ilamy/calendar/styles.css` (`@layer ilamy.base, ilamy.theme`) in any CSS setup. Automatically bridges shadcn/ui variables (`--background`, `--primary`, `--border`, `--radius`, `.dark`) when present, with zero `@source` directive needed.
 - **RFC 5545 Recurring Events & iCal**: Opt-in `@ilamy/calendar/plugins/recurrence` (RRULE expansion, EXDATE, overrides, Google Calendar-style scoped edits) and `@ilamy/calendar/plugins/ical` (`.ics` export with `VTIMEZONE` / `TZID`).
-- **TC39 Temporal & Native `Intl` i18n**: Exact timezone and DST math without `dayjs` or external locale bundles. Any BCP 47 `locale` works natively, plus `translations` / `translator` for UI copy.
+- **TC39 Temporal & Native `Intl` i18n**: Exact timezone and DST math using TC39 Temporal with zero external locale bundles. Any BCP 47 `locale` works natively, plus `translations` / `translator` for UI copy.
 - **Drag, Drop & Resize**: Smooth event moving and edge resizing via a zero-dependency pointer engine across every framework, with business-hour constraints and `eventAllow` validation.
 
 ---
@@ -45,7 +45,7 @@ ilamy Calendar is free and open source. If you'd like to support its development
 | `@ilamy/calendar/styles.css` | Combined layered CSS (`@layer ilamy.base, ilamy.theme`) — covers grid, header, dialogs, popovers, inputs, selects, and checkboxes with zero Tailwind |
 | `@ilamy/calendar/styles/base.css` | Structural layout only (`@layer ilamy.base`, zero visual chrome) |
 | `@ilamy/calendar/styles/theme.css` | Visual theme tokens (`@layer ilamy.theme`, `--ilamy-*` CSS custom properties) |
-| `@ilamy/calendar/plugins/*` | Opt-in framework-agnostic plugins working across React, Vue, Svelte, Solid, and Angular: `recurrence`, `agenda`, `drag-to-create`, `year`, `ical` |
+| `@ilamy/calendar/plugins/*` | Opt-in framework-agnostic plugins working across React, Vue, Svelte, Solid, and Angular: `interaction`, `recurrence`, `agenda`, `year`, `ical` |
 | `@ilamy/calendar/testing` | React test harness (`CalendarTestProvider`) |
 
 ---
@@ -60,7 +60,7 @@ bun add @ilamy/calendar
 pnpm add @ilamy/calendar
 ```
 
-`temporal-polyfill` and internal `preact` (never exposed in public `.d.ts` or headless core `@ilamy/calendar`) are the **only** runtime dependencies (`@ilamy/calendar` has zero `@dnd-kit/*`, `@radix-ui/*`, `@mui/material`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, or `dayjs` dependencies).
+`temporal-polyfill` and internal `preact` (never exposed in public `.d.ts` or headless core `@ilamy/calendar`) are the **only** runtime dependencies — `@ilamy/calendar` ships with zero third-party UI component, styling, icon, date, or drag-and-drop libraries.
 
 All other integrations are **optional peer dependencies** — install only what you use:
 
@@ -180,7 +180,6 @@ export function MyApp() {
       <IlamyCalendar
         events={events}
         initialView="week"
-        editable
         onEventClick={(event) => console.log('Clicked:', event)}
       />
     </div>
@@ -210,7 +209,7 @@ const events = [
 
 <template>
   <div style="height: 600px">
-    <IlamyCalendar :events="events" editable />
+    <IlamyCalendar :events="events" />
   </div>
 </template>
 ```
@@ -235,7 +234,7 @@ const events = [
   ];
 </script>
 
-<div style="height: 600px" {@attach ilamyCalendar({ events, editable: true })} />
+<div style="height: 600px" {@attach ilamyCalendar({ events })} />
 ```
 
 </details>
@@ -259,7 +258,6 @@ export function App() {
             end: '2026-05-01T11:00:00-05:00',
           },
         ]}
-        editable
       />
     </div>
   );
@@ -367,27 +365,27 @@ The core ships **no plugins**. Every plugin is a **framework-agnostic plugin** �
 ```tsx
 // React (the same plugins[] array works identically in Vue, Svelte, Solid, and Angular)
 import { IlamyCalendar } from '@ilamy/calendar/react';
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction';
 import { recurrencePlugin } from '@ilamy/calendar/plugins/recurrence';
 import { agendaPlugin } from '@ilamy/calendar/plugins/agenda';
-import { dragToCreatePlugin } from '@ilamy/calendar/plugins/drag-to-create';
 import { yearPlugin } from '@ilamy/calendar/plugins/year';
 import { icalPlugin } from '@ilamy/calendar/plugins/ical';
 
 <IlamyCalendar
   events={events}
   plugins={[
+    interactionPlugin({ dragToCreate: true }),
     recurrencePlugin(),
     agendaPlugin({ window: 'week' }),
-    dragToCreatePlugin(),
     yearPlugin(),
     icalPlugin(),
   ]}
 />
 ```
 
+- **`@ilamy/calendar/plugins/interaction`** — opt-in drag-and-drop, event resizing (`resizableEvents: 'none' | 'start' | 'end' | 'both'`), drag-to-create (`dragToCreate`), and `snapDuration`.
 - **`@ilamy/calendar/plugins/recurrence`** — RFC 5545 recurring-event expansion and scoped edit/delete. Augments `CalendarEvent` with `rrule`, `recurrenceId`, and `exdates`.
 - **`@ilamy/calendar/plugins/agenda`** — an agenda (upcoming-events list) view scoped to a `window`.
-- **`@ilamy/calendar/plugins/drag-to-create`** — drag across empty cells to open the event form preselected with that range.
 - **`@ilamy/calendar/plugins/year`** — 12-month year overview grid.
 - **`@ilamy/calendar/plugins/ical`** — RFC 5545 `.ics` export with `VTIMEZONE` & `TZID` support.
 

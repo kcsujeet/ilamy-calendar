@@ -79,8 +79,9 @@ test.describe('horizontal row packing', () => {
 				scenario: 'horizontal-packing',
 				view,
 				orientation: 'horizontal',
-				plugins: ['recurrence', 'agenda', 'drag-to-create'],
+				plugins: ['recurrence', 'agenda', 'interaction'],
 				settings: {
+					dragToCreate: 'true',
 					seed,
 					granularity: 'hourly',
 					dayMaxEvents: 3,
@@ -199,7 +200,8 @@ test.describe('horizontal row packing', () => {
 				scenario: 'horizontal-packing',
 				view: 'day',
 				orientation: 'horizontal',
-				settings: { seed, snapDuration: 15, editable: 'true' },
+				plugins: ['interaction'],
+				settings: { seed, snapDuration: 15 },
 			})
 			await settleAnimations(page)
 			const calendar = new CalendarPage(page)
@@ -612,7 +614,8 @@ test.describe('horizontal row packing', () => {
 				scenario: 'horizontal-packing',
 				view: 'day',
 				orientation: 'horizontal',
-				settings: { slot: 60, editable: 'true' },
+				plugins: ['interaction'],
+				settings: { slot: 60 },
 			})
 			await settleAnimations(page)
 			const initialOffset = await rowDifference(page, 'packing-a', 'packing-b')
@@ -822,8 +825,8 @@ test.describe('numeric resource ids', () => {
 				scenario: 'numeric-resources',
 				view: 'day',
 				orientation,
-				plugins: ['drag-to-create'],
-				settings: { height: '900px' },
+				plugins: ['interaction'],
+				settings: { height: '900px', dragToCreate: 'true' },
 			})
 			const calendar = new CalendarPage(page)
 			await settleAnimations(page)
@@ -886,13 +889,13 @@ test.describe('editing a cross-resource event', () => {
 
 /*
  * A column of the vertical resource week is ONE drop target; its slots are not
- * registered with dnd-kit one by one (30 rooms at 15 minutes mounted 20,000
- * droppables, 7 s of dnd-kit copying its registry). The slot under the pointer
- * is found from the pointer's height in the column, so what this pins is that
+ * registered one by one (30 rooms at 15 minutes would otherwise create ~20,000
+ * per-slot targets). The slot under the pointer is found from the pointer's
+ * height in the column, so what this pins is that
  * the drop still lands on the exact slot and the exact room under the pointer.
  */
 test.describe('dropping onto a slot of a vertical resource week', () => {
-	const settings = { slot: 15, scrollTime: '08:00', editable: 'true' }
+	const settings = { slot: 15, scrollTime: '08:00' }
 
 	/** The slot of a room whose range opens at this instant. */
 	const slotOf = (page: Page, resourceId: string, startISO: string) =>
@@ -934,6 +937,7 @@ test.describe('dropping onto a slot of a vertical resource week', () => {
 			scenario: 'resources',
 			view: 'week',
 			orientation: 'vertical',
+			plugins: ['interaction'],
 			settings,
 		})
 		await page.evaluate(() =>
@@ -960,8 +964,8 @@ test.describe('dropping onto a slot of a vertical resource week', () => {
 		])
 	})
 
-	// A 1px line separates the hours. dnd-kit hit-tests whole pixels, which are
-	// never on it, so the cells covered the line and a drop on it landed on the
+	// A 1px line separates the hours. Hit-testing must resolve the divider line
+	// cleanly to the neighboring slot rather than returning no cell (which would
 	// slot above; one that read no cell would land on today, which the pinned
 	// clock makes Wednesday the 12th, so the event is one from Thursday the 13th.
 	test('an event released on the line between two hours lands on the slot above it', async ({

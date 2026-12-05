@@ -194,10 +194,6 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 				type: Number as PropType<DomCalendarOptions['slotDuration']>,
 				default: undefined,
 			},
-			snapDuration: {
-				type: Number as PropType<DomCalendarOptions['snapDuration']>,
-				default: undefined,
-			},
 			slotMinTime: { type: String, default: undefined },
 			slotMaxTime: { type: String, default: undefined },
 			businessHours: {
@@ -214,14 +210,6 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 			},
 			selectConstraint: {
 				type: String as PropType<DomCalendarOptions['selectConstraint']>,
-				default: undefined,
-			},
-			editable: {
-				type: Boolean as PropType<boolean | undefined>,
-				default: undefined,
-			},
-			eventResizableFromStart: {
-				type: Boolean as PropType<boolean | undefined>,
 				default: undefined,
 			},
 			allDaySlot: {
@@ -379,18 +367,12 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 				assignIfDefined('eventHeight', props.eventHeight)
 				assignIfDefined('eventSpacing', props.eventSpacing)
 				assignIfDefined('slotDuration', props.slotDuration)
-				assignIfDefined('snapDuration', props.snapDuration)
 				assignIfDefined('slotMinTime', props.slotMinTime)
 				assignIfDefined('slotMaxTime', props.slotMaxTime)
 				assignIfDefined('businessHours', props.businessHours)
 				assignIfDefined('hideNonBusinessHours', props.hideNonBusinessHours)
 				assignIfDefined('eventConstraint', props.eventConstraint)
 				assignIfDefined('selectConstraint', props.selectConstraint)
-				assignIfDefined('editable', props.editable)
-				assignIfDefined(
-					'eventResizableFromStart',
-					props.eventResizableFromStart
-				)
 				assignIfDefined('allDaySlot', props.allDaySlot)
 				assignIfDefined('scrollTime', props.scrollTime)
 				assignIfDefined('scrollToNow', props.scrollToNow)
@@ -443,9 +425,18 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 						base.onCellClick?.(cell)
 						emit('cell-click', cell)
 					},
-					onRangeSelect: (range) => {
-						base.onRangeSelect?.(range)
+					onRangeSelect: (range, openEventForm) => {
 						emit('range-select', range)
+						if (base.onRangeSelect) {
+							base.onRangeSelect(range, openEventForm)
+							return
+						}
+						openEventForm({
+							start: range.start,
+							end: range.end,
+							allDay: range.allDay,
+							resourceId: range.resource?.id,
+						})
 					},
 					onViewChange: (view) => {
 						base.onViewChange?.(view)

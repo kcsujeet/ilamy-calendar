@@ -135,7 +135,7 @@ test.describe('Phase 4: Framework-agnostic plugin parity across all frameworks',
 		await page.setViewportSize({ width: 1280, height: 1400 })
 		for (const fw of ['react', 'vue', 'svelte'] as const) {
 			await page.goto(
-				`/?scenario=basic&view=week&framework=${fw}&plugins=drag-to-create&scrollTime=08:00&css=plain`
+				`/?scenario=basic&view=week&framework=${fw}&plugins=interaction&dragToCreate=true&scrollTime=08:00&css=plain`
 			)
 			const fromCell = page
 				.locator('[data-start="2025-03-12T11:00:00.000Z"]')

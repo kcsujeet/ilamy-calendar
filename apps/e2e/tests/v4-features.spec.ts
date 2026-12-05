@@ -63,7 +63,8 @@ test.describe('v4.0 visible 3-dot resize handles (4.0.9)', () => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'week',
-			settings: { editable: 'true', scrollTime: '08:00' },
+			plugins: ['interaction'],
+			settings: { scrollTime: '08:00' },
 		})
 		await settleAnimations(page)
 
@@ -107,7 +108,8 @@ test.describe('v4.0 businessHours shade-only vs constraints (4.0.5)', () => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'month',
-			settings: { editable: 'true', businessHours: '9-17' },
+			plugins: ['interaction'],
+			settings: { businessHours: '9-17' },
 		})
 		await settleAnimations(page)
 		const month = new MonthGrid(page)
@@ -132,8 +134,8 @@ test.describe('v4.0 businessHours shade-only vs constraints (4.0.5)', () => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'month',
+			plugins: ['interaction'],
 			settings: {
-				editable: 'true',
 				businessHours: '9-17',
 				eventConstraint: 'businessHours',
 			},
@@ -160,8 +162,9 @@ test.describe('v4.0 businessHours shade-only vs constraints (4.0.5)', () => {
 		await gotoScenario(page, {
 			scenario: 'basic',
 			view: 'week',
-			plugins: ['drag-to-create'],
+			plugins: ['interaction'],
 			settings: {
+				dragToCreate: 'true',
 				businessHours: '9-17',
 				selectConstraint: 'businessHours',
 				scrollTime: '00:00',

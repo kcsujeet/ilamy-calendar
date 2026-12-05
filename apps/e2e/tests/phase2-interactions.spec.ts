@@ -100,7 +100,7 @@ const openInteractionScenario = async (
 		tz: 'UTC',
 		date: PINNED_NOW,
 		scrollTime: '08:00',
-		editable: 'true',
+		plugins: 'interaction',
 		...params,
 	})
 	await page.goto(`/?${search.toString()}`)
@@ -154,7 +154,7 @@ test.describe('Phase 2 headless pointer engine across frameworks', () => {
 		await openInteractionScenario(page, 'vue', {
 			slot: '60',
 			snapDuration: '15',
-			eventResizableFromStart: 'true',
+			resizableEvents: 'both',
 			seed,
 		})
 		const startBar = eventBarLocator(page, 'vue', 'e-drag')
@@ -177,7 +177,7 @@ test.describe('Phase 2 headless pointer engine across frameworks', () => {
 			await openInteractionScenario(page, framework, {
 				slot: '60',
 				snapDuration: '15',
-				eventResizableFromStart: 'true',
+				resizableEvents: 'both',
 				seed,
 			})
 
@@ -253,8 +253,9 @@ test.describe('Phase 2 headless pointer engine across frameworks', () => {
 			page,
 		}) => {
 			await openInteractionScenario(page, framework, {
-				plugins: 'drag-to-create',
-				onSelect: 'log',
+				plugins: 'interaction',
+				dragToCreate: 'true',
+				onRangeSelect: 'log',
 				slot: '60',
 				snapDuration: '15',
 				seed: '[]',
@@ -320,7 +321,9 @@ test.describe('Phase 2 headless pointer engine across frameworks', () => {
 		page,
 	}) => {
 		await openInteractionScenario(page, 'vue', {
-			onSelect: 'log',
+			plugins: 'interaction',
+			dragToCreate: 'true',
+			onRangeSelect: 'log',
 			height: '420px',
 			scrollTime: '08:00',
 			slot: '60',
@@ -381,7 +384,7 @@ test.describe('Phase 2 headless pointer engine across frameworks', () => {
 			])
 		)
 		await page.goto(
-			`/?framework=vue&scenario=seed-resources&view=day&orientation=horizontal&tz=UTC&date=${PINNED_NOW}&slot=60&snapDuration=15&editable=true&seed=${seed}`
+			`/?framework=vue&scenario=seed-resources&view=day&orientation=horizontal&tz=UTC&date=${PINNED_NOW}&slot=60&snapDuration=15&plugins=interaction&seed=${seed}`
 		)
 		await page.getByTestId('dom-resource-hourly-grid').waitFor()
 

@@ -8,7 +8,10 @@ import type {
 	Resource,
 } from '@ilamy/calendar'
 import { agendaPlugin } from '@ilamy/calendar/plugins/agenda'
-import { dragToCreatePlugin } from '@ilamy/calendar/plugins/drag-to-create'
+import {
+	type EventResizeMode,
+	interactionPlugin,
+} from '@ilamy/calendar/plugins/interaction'
 import { recurrencePlugin } from '@ilamy/calendar/plugins/recurrence'
 import { yearPlugin } from '@ilamy/calendar/plugins/year'
 
@@ -101,12 +104,18 @@ const commonOptions = {
 	weekViewGranularity:
 		(params.get('granularity') as 'hourly' | 'daily' | null) ?? 'hourly',
 	unstyled: isFlag('unstyled'),
-	editable: params.has('editable') ? isFlag('editable') : true,
-	eventResizableFromStart: isFlag('resizableFromStart'),
 	plugins: [
 		agendaPlugin({ window: 'week' }),
 		yearPlugin(),
-		dragToCreatePlugin(),
+		interactionPlugin({
+			draggableEvents: params.has('draggableEvents')
+				? isFlag('draggableEvents')
+				: true,
+			resizableEvents:
+				(params.get('resizableEvents') as EventResizeMode | null) ??
+				(isFlag('resizableFromStart') ? 'both' : 'end'),
+			dragToCreate: true,
+		}),
 		recurrencePlugin(),
 	],
 	dayMaxEvents: 3,

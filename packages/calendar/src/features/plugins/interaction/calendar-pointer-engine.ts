@@ -1,20 +1,21 @@
-import type {
-	CalendarEvent,
-	CellInfo,
-	EventDelta,
-	EventDropInfo,
-	Resource,
-} from '../../types/calendar.types'
-import { resolveSnapDuration, type TimeAxis } from '../../utils/helpers'
 import {
+	type CalendarEvent,
+	type CellInfo,
 	diffDayAndTime,
+	type EventDelta,
+	type EventDropInfo,
+	type EventResizeMode,
 	elapsedDiff,
+	type InteractionMode,
+	type InteractionPreview,
 	parseDate,
+	type Resource,
 	startOf,
 	toOffsetIso,
 	wallClockDiff,
 	type ZonedDate,
-} from '../../utils/temporal'
+} from '@ilamy/calendar'
+import { resolveSnapDuration, type TimeAxis } from '../../../utils/helpers'
 import {
 	cellElementAt,
 	computeSelectionRange,
@@ -29,7 +30,6 @@ import {
 	calculateMovePlacement,
 	calculateResizePlacement,
 	canDragEvent,
-	canResizeEvent,
 	computeGrabOffset,
 	type DragSegment,
 	type GrabOffset,
@@ -40,29 +40,15 @@ import {
 	NO_GRAB_OFFSET,
 	type PlacementCell,
 	type ResizeEdge,
+	resolveEventResizeEdges,
 } from './event-placement.utils'
 import {
 	createPointerGesture,
 	type PointerGestureHandle,
 } from './pointer-gesture'
-import type { PointerPoint, Rect } from './rect.utils'
+import type { PointerPoint } from './rect.utils'
 
-/** Active pointer interaction mode. */
-export type InteractionMode = 'move' | 'resize' | 'select'
-
-/** Live preview emitted during drag, resize, or range selection. */
-export interface InteractionPreview {
-	mode: InteractionMode
-	eventId?: string | number
-	cellEl: HTMLElement
-	allowed: boolean
-	cursor: string
-	bounds?: Rect
-	start?: ZonedDate
-	end?: ZonedDate
-	allDay?: boolean
-	resourceId?: string | number
-}
+export type { InteractionMode, InteractionPreview }
 
 /** Runtime calendar state queried during pointer interactions. */
 export interface CalendarInteractionState extends ConstraintCheckOptions {
@@ -70,8 +56,9 @@ export interface CalendarInteractionState extends ConstraintCheckOptions {
 	resources: Resource[]
 	timezone: string
 	hiddenDays?: Set<number>
-	enableDragToCreate?: boolean
-	eventResizableFromStart?: boolean
+	draggableEvents?: boolean
+	resizableEvents?: EventResizeMode
+	dragToCreate?: boolean
 	slotDurationMinutes?: number
 	snapDurationMinutes?: number
 	scrollAxis?: 'x' | 'y' | 'both'
@@ -424,8 +411,9 @@ export const attachCalendarInteractions = (
 			return
 		}
 		const cell = snappedCellToPlacementCell(snapped, state)
+		const edges = resolveEventResizeEdges(payload.event, state.resizableEvents)
 		const next = calculateResizePlacement(payload.event, cell, payload.edge, {
-			resizableFromStart: Boolean(state.eventResizableFromStart),
+			resizableFromStart: edges.start,
 		})
 		if (!next) {
 			clearResizePreview()
@@ -498,8 +486,9 @@ export const attachCalendarInteractions = (
 	): ActivePayload | null => {
 		const edge = getPressedResizeEdge(downEvent)
 		const event = resolveEventById(barEl.dataset.eventId, state)
-		if (!edge || !event || !canResizeEvent(event, state)) return null
-		if (edge === 'start' && state.eventResizableFromStart !== true) return null
+		if (!(edge && event)) return null
+		const edges = resolveEventResizeEdges(event, state.resizableEvents)
+		if (!edges[edge]) return null
 		downEvent.stopPropagation()
 		return { mode: 'resize', event, edge }
 	}
@@ -511,7 +500,7 @@ export const attachCalendarInteractions = (
 	): ActivePayload | null => {
 		const event = resolveEventById(barEl.dataset.eventId, state)
 		if (!event) return null
-		const grabOffset = canDragEvent(event, state)
+		const grabOffset = canDragEvent(event, state.draggableEvents)
 			? buildGrabOffset(event, barEl, downEvent, state)
 			: NO_GRAB_OFFSET
 		return { mode: 'move', event, barEl, grabOffset }
@@ -522,7 +511,7 @@ export const attachCalendarInteractions = (
 		downEvent: PointerEvent,
 		state: CalendarInteractionState
 	): ActivePayload | null => {
-		if (!state.enableDragToCreate) return null
+		if (!state.dragToCreate) return null
 		const startCell = readSnappedAt(
 			target,
 			{ clientX: downEvent.clientX, clientY: downEvent.clientY },
@@ -631,8 +620,10 @@ export const attachCalendarInteractions = (
 				const curState = config.getState()
 				const allowed =
 					payload.mode === 'resize'
-						? canResizeEvent(payload.event, curState)
-						: canDragEvent(payload.event, curState)
+						? resolveEventResizeEdges(payload.event, curState.resizableEvents)[
+								payload.edge
+							]
+						: canDragEvent(payload.event, curState.draggableEvents)
 				if (!allowed) {
 					gesture.cancel()
 				}
@@ -640,7 +631,7 @@ export const attachCalendarInteractions = (
 			onMove: (point, payload) => {
 				const state = config.getState()
 				if (payload.mode === 'move') {
-					if (canDragEvent(payload.event, state))
+					if (canDragEvent(payload.event, state.draggableEvents))
 						evaluateMove(payload, point, state)
 					return
 				}

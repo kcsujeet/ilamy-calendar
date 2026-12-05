@@ -54,7 +54,7 @@
 					"level": "error",
 					"options": {
 						"paths": {
-							"dayjs": "Please use '@/lib/configs/dayjs-config' instead to ensure timezone consistency."
+							"dayjs": "Use packages/calendar/src/utils/temporal instead."
 						}
 					}
 				}
@@ -159,9 +159,10 @@
 											"react-dom/*",
 											"preact/*",
 											"@dnd-kit/*",
-											"@radix-ui/*"
+											"@radix-ui/*",
+											"**/features/plugins/**"
 										],
-										"message": "Preact, React, @dnd-kit, and @radix-ui cannot be imported in headless core or non-React adapters."
+										"message": "Preact, React, @dnd-kit, @radix-ui, and feature plugins cannot be imported in headless core or non-React adapters."
 									}
 								]
 							}
@@ -185,8 +186,8 @@
 								"paths": {
 									"react": "lib/renderer uses Preact, never React.",
 									"react-dom": "lib/renderer uses Preact, never React DOM.",
-									"@dnd-kit/core": "lib/renderer uses lib/interactions, never @dnd-kit.",
-									"@dnd-kit/modifiers": "lib/renderer uses lib/interactions, never @dnd-kit.",
+									"@dnd-kit/core": "lib/renderer delegates interactions via PluginInteractionContract, never @dnd-kit.",
+									"@dnd-kit/modifiers": "lib/renderer delegates interactions via PluginInteractionContract, never @dnd-kit.",
 									"lucide-react": "lib/renderer uses inline SVGs, never lucide-react.",
 									"class-variance-authority": "lib/renderer uses CSS slot attributes, never CVA.",
 									"clsx": "lib/renderer uses simple string concatenation, never clsx.",
@@ -200,9 +201,10 @@
 											"react/*",
 											"react-dom/*",
 											"@dnd-kit/*",
-											"@radix-ui/*"
+											"@radix-ui/*",
+											"**/features/plugins/**"
 										],
-										"message": "lib/renderer uses internal Preact + semantic native HTML only (zero React, @dnd-kit, or Radix)."
+										"message": "lib/renderer uses internal Preact + semantic native HTML only (zero React, @dnd-kit, Radix, or direct plugin imports)."
 									}
 								]
 							}

@@ -414,7 +414,7 @@ function MyPluginView() {
 
 ## Grid cell attributes plugins may read
 
-A plugin that works on the grid itself (the drag-to-create plugin turns a pointer position into a range)
+A plugin that works on the grid itself (the `interaction` plugin turns a pointer position into a range)
 cannot get that from the React context, so every grid cell describes itself on the element. These
 attributes are a stable contract: a plugin may read them, and a change to one is a breaking change.
 `DroppableCell` (`droppable-cell.tsx`) is the only place that writes them.
@@ -432,8 +432,8 @@ attributes are a stable contract: a plugin may read them, and a change to one is
 Not part of the contract, only styling and test hooks: `data-view`, `data-slot-divider`, `data-drop-target`,
 `data-testid`.
 
-The snap math the drag-to-create plugin and the core share (`getFractionAlong`, `getSnapBucket`,
-`resolveSnapDuration`, `getCellMinutes`) lives in `packages/calendar/src/utils/helpers.ts` (exported from `@ilamy/calendar`), not in React view internals.
+The snap math shared by `interaction` and the core (`getFractionAlong`, `getSnapBucket`,
+`resolveSnapDuration`, `getCellMinutes`) lives in `packages/calendar/src/utils/helpers.ts` (exported from `@ilamy/calendar`), not in renderer view internals.
 
 ---
 

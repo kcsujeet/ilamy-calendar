@@ -9,6 +9,7 @@ import {
 	EVENT_HEIGHT_OPTIONS,
 	EVENT_SPACING_OPTIONS,
 	parseAgendaWindow,
+	RESIZABLE_EVENTS_OPTIONS,
 	SCROLL_TIME_OPTIONS,
 	type SelectOption,
 	SLOT_DURATION_OPTIONS,
@@ -31,8 +32,6 @@ interface GridSelectOption {
 }
 
 const EDITING_TOGGLES: CheckboxOption[] = [
-	{ name: 'disableDragAndDrop', label: 'Read-only events (editable=false)' },
-	{ name: 'eventResizableFromStart', label: 'Resize from start edge' },
 	{ name: 'disableCellClick', label: 'Disable cell clicks' },
 	{ name: 'disableEventClick', label: 'Disable event clicks' },
 ]
@@ -51,12 +50,6 @@ const DENSITY_SELECTS: GridSelectOption[] = [
 		name: 'slotDuration',
 		label: 'Slot Duration',
 		options: SLOT_DURATION_OPTIONS,
-		numeric: true,
-	},
-	{
-		name: 'snapDuration',
-		label: 'Snap Duration',
-		options: SNAP_DURATION_OPTIONS,
 		numeric: true,
 	},
 	{
@@ -88,6 +81,10 @@ export function PluginsPanel() {
 	const { control } = useFormContext<PlaygroundSettings>()
 	const calendarType = useWatch({ control, name: 'calendarType' })
 	const enableAgendaPlugin = useWatch({ control, name: 'enableAgendaPlugin' })
+	const enableInteractionPlugin = useWatch({
+		control,
+		name: 'enableInteractionPlugin',
+	})
 	const enableIcalPlugin = useWatch({ control, name: 'enableIcalPlugin' })
 
 	return (
@@ -99,9 +96,29 @@ export function PluginsPanel() {
 					name="enableRecurrencePlugin"
 				/>
 				<FormCheckbox
-					label="Drag-to-create plugin"
-					name="enableDragToCreatePlugin"
+					label="Interaction plugin (drag, resize, drag-to-create)"
+					name="enableInteractionPlugin"
 				/>
+				{enableInteractionPlugin && (
+					<div className="border-l-2 pl-3 ml-1 space-y-2.5">
+						<FormCheckbox label="Draggable events" name="draggableEvents" />
+						<FormCheckbox
+							label="Drag empty cells to create"
+							name="dragToCreate"
+						/>
+						<FormSelect
+							label="Resizable events"
+							name="resizableEvents"
+							options={RESIZABLE_EVENTS_OPTIONS}
+						/>
+						<FormSelect
+							label="Snap duration"
+							name="snapDuration"
+							options={SNAP_DURATION_OPTIONS}
+							parse={Number}
+						/>
+					</div>
+				)}
 				<FormCheckbox
 					label="Year view plugin (@ilamy/calendar/plugins/year)"
 					name="enableYearPlugin"

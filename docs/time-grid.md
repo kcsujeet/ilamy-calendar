@@ -22,14 +22,14 @@ getViewHours({ referenceDate })    Filter by business hours if enabled
 
 `src/utils/date-utils.ts`
 
-Generates 24 dayjs objects for a given date, one per hour (0-23).
+Generates 24 `ZonedDate` objects for a given date, one per hour (0-23).
 
 ```typescript
 getDayHours({ referenceDate, length? })
 // Returns: [referenceDate@00:00, referenceDate@01:00, ..., referenceDate@23:00]
 ```
 
-Builds row N from the wall-clock string `YYYY-MM-DDTHH:00:00.000` (then `.tz()`), so that row N always represents "the hour labeled N" and carries the UTC offset of ITS hour in the calendar's zone. The day is parsed once, not once per row: a day with no clock change anywhere near it (neither the calendar's zone nor the machine's, within 36 hours either side) parses and `.tz()`s only its first row and derives the other 23 with `add(i, 'hour')`; a day with one parses each row from its own wall-clock string. The cheap path is 20x faster (`.tz()` is about 45 us a row) and `date-utils.test.ts` pins it equal to the per-row parse for every day of 2025 in five calendar zones, under several machine zones; `bun scripts/bench-day-hours.tsx` (in `packages/calendar`) measures it. This keeps grid rows aligned across all columns in a week view. The `.hour(i)` setter it replaced kept the start of the day's offset, which on a day the clocks change put a row after the change an hour off whenever the machine's own clocks change that day (the machine's zone leaking through dayjs, `docs/timezones.md`), and only showed once a visible-hours window did not start at midnight. The labels on a spring-forward day are unchanged: the missing 2 AM row still reads 3 AM.
+Builds each row in the calendar's zone via TC39 Temporal (`packages/calendar/src/utils/temporal.ts`) so row N always represents "the hour labeled N" and carries the UTC offset of ITS hour in the calendar's zone, keeping grid rows aligned across all columns in a week view even across DST transitions (`docs/timezones.md`). The labels on a spring-forward day stay accurate: a missing hour advances cleanly without shifting neighboring rows.
 
 ### getViewHours
 
@@ -114,7 +114,7 @@ hour generation once the zone is settled.
 
 ### The Problem
 
-On DST spring-forward days (e.g., March 8, 2026 in America/Halifax), 2 AM doesn't exist. `dayjs('2026-03-08').hour(2)` returns a dayjs object with `.hour() === 3`.
+On DST spring-forward days (e.g., March 8, 2026 in America/Halifax), 2 AM doesn't exist — wall-clock construction advances seamlessly to 3 AM while preserving exact column alignment.
 
 This causes two issues:
 1. **Duplicate hour values**: Both `.hour(2)` and `.hour(3)` return hour 3, producing duplicate React keys.
@@ -163,20 +163,14 @@ Since the `dayIndex` key fix handles the duplicate, `.hour(i)` is correct for gr
 
 Rows (and the hour columns of a resource timeline) are labelled by clock hour,
 so a bar and the current-time line are placed by clock time too:
-`wallClockDiff` (`@ilamy/utils/helpers`) measures from the column's midnight
+`wallClockDiff` (`packages/calendar/src/utils/temporal.ts`) measures from the column's midnight
 the way a clock face reads it. `layoutVertical`, `layoutHorizontal` and
 `CurrentTimeIndicator` all use it. FullCalendar places them the same way: its
 `DateMarker` holds the zone's wall-clock fields as a UTC date
 (`timestampToMarker`, core `datelib/env.ts`) and `computeDateTop` measures from
 the marker's start of day (timegrid `TimeColsSlatsCoords.ts`, v6.1.21).
 
-dayjs diffs days and weeks by clock time already, but hours and minutes by the
-time that passes (`zoneDelta` in dayjs `src/index.js`). With a plain
-`diff(…, 'hour')`, 09:00 on a 23-hour day sat on the 8 AM row and on a 25-hour
-day on the 10 AM row (#311). Nothing assumes a change is an hour long: the
-offsets come from the IANA data the runtime's `Intl` API ships, so a zone that
-moves by 30 minutes (Lord Howe Island) or changes its rules is placed the same
-way. Tests pin both.
+`wallClockDiff` measures wall-clock differences cleanly across DST transitions rather than pure elapsed UTC hours so 09:00 on a 23-hour or 25-hour day sits on the 9 AM row (#311). Nothing assumes a change is an hour long: the offsets come from the IANA data in TC39 Temporal, so a zone that moves by 30 minutes (Lord Howe Island) or changes its rules is placed accurately. Tests pin both.
 
 ### Horizontal row packing
 
@@ -208,10 +202,7 @@ producing a false “more” count. A bar truncated to later columns counts as
 hidden only in the earlier columns it cannot draw. Day-axis bars still reserve
 whole days.
 
-`useProcessedWeekEvents` keys these entries by column for the cells (by the
-column's `Dayjs` instance, since two columns can share an instant), without scanning the
-placements again. Cells display the supplied counts and use the full event
-list for the overflow dialog; they do not fetch or calculate counts themselves.
+`layoutHorizontal` keys these entries by column (`ZonedDate` instance, since two columns can share an instant) without scanning the placements again. Cells display the supplied counts and use the full event list for the overflow dialog; they do not fetch or calculate counts themselves.
 
 Short hourly bars reserve at least 0.4 of a column (24 minutes on an hour axis),
 before the renderer's normal spacing insets. The layout applies this minimum
@@ -233,11 +224,7 @@ The now-line is drawn only in hour grids and only while the `nowIndicator` prop
 is `true` (default). `weekNumbers` and `weekNumberCalculation` choose the
 number shown in the week headers and in month rows (`getWeekNumber`,
 `utils/week-number.ts`). `'local'` is the locale's own count (its first weekday starts a week, week 1
-holds its `yearStart` day of January, what dayjs `week()` gives), which does not
-follow `firstDayOfWeek`. Both counts are plain arithmetic on the calendar day,
-not dayjs `week()`/`diff()`, which read a zone whose offset is 0 in winter
-(London, Lisbon, Dublin) through the machine's zone and came out a week early
-after the spring change; `'ISO'` is ISO 8601 (a custom function was cut before release). A month row shows
+holds its `yearStart` day of January), which does not follow `firstDayOfWeek`. Both counts are pure calendar-day arithmetic via `packages/calendar/src/utils/temporal.ts`, avoiding local/machine timezone drift after DST transitions; `'ISO'` is ISO 8601 (a custom function was cut before release). A month row shows
 the number of its first day, and a week header the number of the week's first
 drawn day, so a week and its month row agree whichever day is current
 (FullCalendar `TimeGridWeekNumber.tsx:44-50`).
@@ -257,16 +244,12 @@ every other grid that is not a regular month) shows no week numbers even with
 
 ### Testing
 
-`dayjs.tz.setDefault('America/New_York')` in a unit test exercises a DST zone
-whatever the machine's zone (see `wallClockDiff`, `layoutVertical` and
-`layoutHorizontal` tests). In the browser, the e2e harness takes the zone from
-`?tz=` and the clock from `gotoScenario({ now })`: the `dst-days` scenario pins
-a booking and the now-line on both 2025 change days.
+Unit tests pass `timezone` explicitly (never global state) to exercise DST zones regardless of the machine zone (see `wallClockDiff`, `layoutVertical` and `layoutHorizontal` tests). In the browser, the e2e harness takes the zone from `?tz=` and the clock from `gotoScenario({ now })`: the `dst-days` scenario pins a booking and the now-line on both 2025 change days.
 
 ## Resizing
 
 A bar offers a handle on an edge only when that edge is the event's own: the end handle on the segment that
-really ends (`isEnd`), the start handle (with `eventResizableFromStart`) on the segment that really starts
+really ends (`isEnd`), the start handle (with `resizableEvents: 'start'` or `'both'`) on the segment that really starts
 (`isStart`), as in FullCalendar (`StandardEvent.tsx:95-96`, v7.1.1). A single-day timed event in a grid of days
 (month, resource month) reads as a dot there and has no handle (`daygrid/event-rendering.ts:13-26`); in a grid
 of hours it does.
@@ -319,23 +302,11 @@ A finer snap needs the pointer's position INSIDE the cell, which the cell alone 
 
 - A cell with a finer snap publishes `snapMinutes` and `axis` (the axis its time runs along) in its drop data
   and as `data-snap-minutes` / `data-time-axis`. A cell that snaps to itself publishes neither.
-- Drag and resize: `getSnappedOverData` (`dnd-utils.ts`) takes the pointer's LIVE viewport position and the
-  cell's live rect from dnd-kit, and narrows the cell to the snap-sized piece under it (`snapDropCell`,
-  `utils/snap-drop-cell.ts`). The pointer is tracked by `useCalendarDrag` from `pointermove`/`touchmove`
-  (seeded from the press), not read from the drag event's `delta`: dnd-kit hands handlers
-  `scrollAdjustedTranslate`, which already includes the scroll since the drag began
-  (`@dnd-kit/core` `core.esm.js`, `onDragMove`/`onDragEnd`), while `over.rect` is re-measured after that
-  scroll, so using `delta` counted the scroll twice and clamped a drop to the first or last slice after any
-  auto-scroll or wheel scroll. A live pointer and a live rect agree however far the grid scrolls. Drop and resize times are computed from that piece, so a resize
-  still ends at the END of the hovered piece and a start edge at its start. The grab offset is floored to the
-  snap, so an event grabbed mid-bar keeps its offset in snap steps. A keyboard drag has no pointer and keeps the
-  start of the cell.
-- Drag-to-create: `snapCellToPoint` (`drag-to-create/utils/snap-cell.ts`) does the same to the cell read from
-  the DOM, at the press and on every move; the selection runs from the start of the first piece to the end of
-  the last, and the mirror is the union of the pieces, measured from the live element each time.
-- On a clock-change day a snapped drop is the cell's own wall-clock hour plus the snap offset: the drop still
-  sets `.hour()`/`.minute()` on the cell's date (the grid builds that date with the offset in force at the
-  hour), and a resize still rebuilds its edge from a zoneless string (`docs/timezones.md`).
+- Drag, resize, and drag-to-create: `features/plugins/interaction/` (`calendar-pointer-engine.ts`, `cell-hit-test.utils.ts`, `event-placement.utils.ts`) takes the pointer's LIVE viewport position and the cell's live rect, and narrows the cell to the snap-sized piece under it (`snapCellToPoint`). The pointer is tracked by the pointer interaction engine from `pointermove`/`touchmove` (seeded from the press) and measured against the current live cell rect so scrolling does not double-count or clamp drops to the first or last slice after auto-scroll or wheel scroll. A live pointer and a live rect agree however far the grid scrolls. Drop and resize times are computed from that piece, so a resize still ends at the END of the hovered piece and a start edge at its start. The grab offset is floored to the snap, so an event grabbed mid-bar keeps its offset in snap steps.
+- Drag-to-create uses the same `snapCellToPoint` helper against the live DOM cell at the press and on every move; the selection runs from the start of the first piece to the end of the last, and the preview highlight spans the active range.
+- On a clock-change day a snapped drop uses the cell's own wall-clock hour plus the snap offset: the drop sets
+  hour/minute on the cell's date via `packages/calendar/src/utils/temporal.ts` (the grid builds that date with
+  the offset in force at the hour), and a resize rebuilds its edge from a zoneless string (`docs/timezones.md`).
 
 ## VerticalGrid Component
 
@@ -356,8 +327,8 @@ Renders the grid structure: header, optional all-day row, and scrollable body wi
 ```typescript
 {
   id: string              // Unique column ID (e.g., 'day-col-2025-06-15')
-  day?: dayjs.Dayjs       // Calendar date (undefined for time column)
-  days: dayjs.Dayjs[]     // Hour slots for this column
+  day?: ZonedDate         // Calendar date (undefined for time column)
+  days: ZonedDate[]       // Hour slots for this column
   gridType: 'hour'
   className?: string
   noEvents?: boolean      // True for the time-label column

@@ -1,4 +1,5 @@
 import type { CalendarEvent } from '@ilamy/calendar'
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
 import { recurrencePlugin } from '@ilamy/calendar/plugins/recurrence'
 import { yearPlugin } from '@ilamy/calendar/plugins/year'
 import { IlamyCalendar } from '@ilamy/calendar/react'
@@ -40,7 +41,7 @@ const ScenarioCalendar = ({ plan }: { plan: Plan }) => {
 	const resources = useMemo(() => buildResources(plan), [plan])
 	const [events, setEvents] = useState<CalendarEvent[]>(() => buildEvents(plan))
 	const plugins = useMemo(() => {
-		const list = []
+		const list = [interactionPlugin()]
 		if (plan.plugins?.includes('recurrence')) {
 			list.push(recurrencePlugin())
 		}
@@ -61,7 +62,6 @@ const ScenarioCalendar = ({ plan }: { plan: Plan }) => {
 		<div style={{ height: '100vh', width: '100vw' }}>
 			<Profiler id="calendar" onRender={recordCommit}>
 				<IlamyCalendar
-					editable
 					events={events}
 					initialDate={OPEN_DATE}
 					initialView={plan.view}

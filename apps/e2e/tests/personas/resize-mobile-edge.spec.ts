@@ -18,7 +18,7 @@ type Opts = Parameters<typeof gotoScenario>[1]
 const openSettled = async (page: Page, options: Opts) => {
 	await gotoScenario(page, {
 		...options,
-		settings: { editable: 'true', ...options.settings },
+		plugins: ['interaction', ...(options.plugins ?? [])],
 	})
 	await page.evaluate(() =>
 		Promise.all(document.getAnimations().map((a) => a.finished))
@@ -315,7 +315,7 @@ test.describe('persona 1: mobile user (375x812, touch)', () => {
 		await openSettled(page, {
 			scenario: 'short-events',
 			view: 'day',
-			settings: { eventResizableFromStart: 'true' },
+			settings: { resizableEvents: 'both' },
 		})
 		const grid = new TimeGrid(page)
 		const bar = grid.bars('short-1')
@@ -336,7 +336,7 @@ test.describe('persona 1: mobile user (375x812, touch)', () => {
 		await openSettled(page, {
 			scenario: 'short-events',
 			view: 'day',
-			settings: { eventResizableFromStart: 'true', scrollTime: '08:00' },
+			settings: { resizableEvents: 'both', scrollTime: '08:00' },
 		})
 		const grid = new TimeGrid(page)
 		const from = await centre(grid.bars('short-1').locator('> *').first())
@@ -379,7 +379,7 @@ for (const machineZone of ['UTC', 'America/New_York']) {
 				orientation: 'vertical',
 				timezone: NY,
 				date,
-				settings: { eventResizableFromStart: 'true' },
+				settings: { resizableEvents: 'both' },
 			})
 
 		/**
@@ -544,7 +544,7 @@ for (const machineZone of ['UTC', 'America/New_York']) {
 				view: 'month',
 				timezone: NY,
 				date: '2025-03-12T13:00:00.000Z',
-				settings: { eventResizableFromStart: 'true' },
+				settings: { resizableEvents: 'both' },
 			})
 			const month = new MonthGrid(page)
 			const before = await month.eventNamed('Field survey')
@@ -664,7 +664,7 @@ test.describe('persona 3: edge-case hunter', () => {
 			view: 'week',
 			settings: {
 				slot: 60,
-				eventResizableFromStart: 'true',
+				resizableEvents: 'both',
 				scrollTime: '00:00',
 			},
 		})
@@ -692,7 +692,7 @@ test.describe('persona 3: edge-case hunter', () => {
 			view: 'week',
 			settings: {
 				slot: 60,
-				eventResizableFromStart: 'true',
+				resizableEvents: 'both',
 				scrollTime: '00:00',
 			},
 		})
@@ -720,7 +720,7 @@ test.describe('persona 3: edge-case hunter', () => {
 			view: 'week',
 			settings: {
 				slot: 30,
-				eventResizableFromStart: 'true',
+				resizableEvents: 'both',
 				scrollTime: '09:00',
 			},
 		})
@@ -780,7 +780,7 @@ test.describe('persona 3: edge-case hunter', () => {
 		await openSettled(page, {
 			scenario: 'short-events',
 			view: 'week',
-			settings: { eventResizableFromStart: 'true' },
+			settings: { resizableEvents: 'both' },
 		})
 		const grid = new TimeGrid(page)
 		const bar = grid.bars('short-1')
@@ -847,7 +847,7 @@ test.describe('persona 3: edge-case hunter', () => {
 			const from = await centre(handleOf(grid.bars('basic-1'), 'end'))
 			await page.mouse.move(from.x, from.y)
 			await page.mouse.down()
-			// 3px in all, in steps with pauses, so dnd-kit has measured the cell under the pointer before the release.
+			// 3px in all, in steps with pauses, so the pointer engine measures the cell under the pointer before the release.
 			for (let step = 1; step <= 12; step += 1) {
 				await page.mouse.move(from.x, from.y + (3 * step) / 12)
 				await page.waitForTimeout(40)

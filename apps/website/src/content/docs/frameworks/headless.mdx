@@ -16,12 +16,13 @@ The root package entry `@ilamy/calendar` contains zero DOM, UI, CSS, or framewor
 
 ```ts title="headless-controller.ts"
 import {
+  add,
   buildMonthViewModel,
   createCalendarController,
   now,
+  parseDate,
   toOffsetIso,
   withTime,
-  add,
 } from '@ilamy/calendar'
 
 const today = now('America/New_York')
@@ -52,10 +53,9 @@ const controller = createCalendarController({
 const unsubscribe = controller.subscribe(() => {
   const state = controller.getState()
   const model = buildMonthViewModel({
-    currentDate: state.currentDate,
+    currentDate: parseDate(state.currentDate, state.timezone) ?? now(state.timezone),
     events: state.events,
     firstDayOfWeek: state.firstDayOfWeek,
-    timezone: state.timezone,
     locale: state.locale,
   })
   renderMyCustomGrid(model)
@@ -91,11 +91,11 @@ Every builder is a pure function with zero side effects:
 
 | Builder | Input highlights | Output |
 | --- | --- | --- |
-| `buildMonthViewModel` | `currentDate`, `events`, `firstDayOfWeek`, `hiddenDays`, `timezone`, `locale` | Weeks array (`MonthWeekViewModel[]`) and cells (`MonthCellViewModel[]`) |
-| `buildTimeGridViewModel` | `view` (`'week' \| 'day'`), `currentDate`, `events`, `hours`, `businessHours`, `timezone`, `locale` | Visible columns (`TimeGridColumnViewModel[]`) and all-day / timed partitions |
-| `buildResourceTimelineViewModel` | `view`, `orientation`, `granularity`, `currentDate`, `resources`, `events`, `timezone` | Resource rows (`ResourceTimelineRowViewModel[]`) and bars |
+| `buildMonthViewModel` | `currentDate`, `events`, `firstDayOfWeek`, `locale`, `hiddenDays`, `businessHours` | Weeks array (`MonthWeekViewModel[]`) and cells (`MonthCellViewModel[]`) |
+| `buildTimeGridViewModel` | `mode` (`'day' \| 'week'`), `currentDate`, `events`, `firstDayOfWeek`, `timezone`, `locale` | Visible columns (`TimeGridColumnViewModel[]`) and all-day / timed partitions |
+| `buildResourceTimelineViewModel` | `mode` (`'day' \| 'week' \| 'month'`), `currentDate`, `events`, `resources`, `firstDayOfWeek`, `timezone`, `weekViewGranularity` | Resource rows (`ResourceTimelineRowViewModel[]`) and bars |
 | `buildYearViewModel` | `currentDate`, `events`, `firstDayOfWeek`, `timezone`, `locale` | 12 months (`YearMonthViewModel[]`) with day cells and counts |
-| `buildAgendaViewModel` | `currentDate`, `events`, `window`, `timezone`, `locale` | Chronological day groups (`AgendaDayGroup[]`) |
+| `buildAgendaViewModel` | `currentDate`, `events`, `window`, `timezone`, `firstDayOfWeek` | Chronological day groups (`AgendaDayGroup[]`) |
 
 ## `MountedCalendar` vs `HeadlessCalendarController`
 

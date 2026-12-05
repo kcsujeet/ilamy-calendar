@@ -132,23 +132,14 @@ To share `cal.controller` with a mounted calendar UI, mount it with `mountSolidC
 
 ```tsx title="SolidStoreSync.tsx"
 import { createIlamyCalendar, mountSolidCalendar } from '@ilamy/calendar/solid'
-import { createSignal, onMount } from 'solid-js'
+import { createSignal } from 'solid-js'
 
 export function SignalSyncedCalendar() {
-  let container!: HTMLDivElement
   const [events] = createSignal(initialEvents)
 
   const cal = createIlamyCalendar({
     initialView: 'month',
     timezone: 'America/New_York',
-  })
-
-  onMount(() => {
-    mountSolidCalendar(container, () => ({
-      controller: cal.controller,
-      events: events(),
-      nowIndicator: true,
-    }))
   })
 
   return (
@@ -159,7 +150,16 @@ export function SignalSyncedCalendar() {
         <button onClick={() => cal.today()}>Today</button>
         <button onClick={() => cal.nextPeriod()}>Next</button>
       </div>
-      <div ref={container} style={{ height: '600px' }} />
+      <div
+        ref={(el) => {
+          mountSolidCalendar(el, () => ({
+            controller: cal.controller,
+            events: events(),
+            nowIndicator: true,
+          }))
+        }}
+        style={{ height: '600px' }}
+      />
     </>
   )
 }

@@ -190,19 +190,19 @@
 }
 
 .heading-anchor {
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
   cursor: pointer;
   transition: all 0.2s ease;
   opacity: 0.7;
 }
 
 .heading-anchor:hover {
-  color: hsl(var(--primary));
+  color: var(--primary);
   opacity: 1;
 }
 
 .heading-anchor .check-icon {
-  color: hsl(var(--primary));
+  color: var(--primary);
 }
 
 section[id] {

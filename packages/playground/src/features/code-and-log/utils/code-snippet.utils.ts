@@ -18,7 +18,7 @@ const formatBusinessHoursLiteral = (values: PlaygroundSettings): string =>
 const STYLEX_SLOT_DECL = (mode: 'dark' | 'light') => {
 	const bg = mode === 'dark' ? '#0f172a' : '#ffffff'
 	const primary = mode === 'dark' ? '#3b82f6' : '#2563eb'
-	return `stylexSlotProps = { root: { style: { '--ilamy-bg': '${bg}', '--ilamy-primary': '${primary}', colorScheme: '${mode}' } } }`
+	return `stylexSlotProps = { root: { style: { '--ilamy-background': '${bg}', '--ilamy-primary': '${primary}', colorScheme: '${mode}' } } }`
 }
 
 const TAILWIND_SLOT_DECL =
@@ -178,7 +178,7 @@ const buildReactComponentSetup = (
 			],
 			preamble: [
 				'const muiTheme = useTheme()',
-				"const muiSlotProps = { root: { style: { '--ilamy-bg': muiTheme.palette.background.paper, '--ilamy-primary': muiTheme.palette.primary.main } } }",
+				"const muiSlotProps = { root: { style: { '--ilamy-background': muiTheme.palette.background.paper, '--ilamy-primary': muiTheme.palette.primary.main } } }",
 			],
 			propLines: [
 				'slotProps={muiSlotProps}',

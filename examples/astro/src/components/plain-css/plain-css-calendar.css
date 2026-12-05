@@ -50,18 +50,18 @@
 /* Plain CSS token overrides (no Tailwind classes needed on the calendar) */
 .plain-css-calendar[data-ilamy-root] {
 	--ilamy-primary: #2563eb;
-	--ilamy-primary-fg: #ffffff;
+	--ilamy-primary-foreground: #ffffff;
 	--ilamy-radius: 0.625rem;
 }
 
 .plain-css-wrapper[data-theme='dark'] .plain-css-calendar[data-ilamy-root] {
 	color-scheme: dark;
-	--ilamy-bg: #0f172a;
-	--ilamy-fg: #f8fafc;
-	--ilamy-surface: #1e293b;
+	--ilamy-background: #0f172a;
+	--ilamy-foreground: #f8fafc;
+	--ilamy-card: #1e293b;
 	--ilamy-muted: #1e293b;
-	--ilamy-muted-fg: #94a3b8;
+	--ilamy-muted-foreground: #94a3b8;
 	--ilamy-border: #334155;
 	--ilamy-primary: #38bdf8;
-	--ilamy-primary-fg: #09090b;
+	--ilamy-primary-foreground: #09090b;
 }

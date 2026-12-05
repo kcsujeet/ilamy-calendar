@@ -273,17 +273,17 @@ const createImperativeMatrixSlots = (
 export const MATRIX_STYLEX_SLOT_PROPS: CalendarSlotProps = {
 	root: {
 		style: {
-			'--ilamy-bg': '#ffffff',
-			'--ilamy-fg': '#0f172a',
-			'--ilamy-surface': '#f8fafc',
+			'--ilamy-background': '#ffffff',
+			'--ilamy-foreground': '#0f172a',
+			'--ilamy-card': '#f8fafc',
 			'--ilamy-muted': '#f1f5f9',
-			'--ilamy-muted-fg': '#475569',
+			'--ilamy-muted-foreground': '#475569',
 			'--ilamy-border': '#e2e8f0',
 			'--ilamy-primary': '#2563eb',
-			'--ilamy-primary-fg': '#ffffff',
-			'--ilamy-danger': '#ef4444',
+			'--ilamy-primary-foreground': '#ffffff',
+			'--ilamy-destructive': '#ef4444',
 			'--ilamy-radius': '8px',
-			'--ilamy-font': 'system-ui, -apple-system, sans-serif',
+			'--ilamy-font-sans': 'system-ui, -apple-system, sans-serif',
 			colorScheme: 'light',
 		},
 	},
@@ -292,17 +292,17 @@ export const MATRIX_STYLEX_SLOT_PROPS: CalendarSlotProps = {
 export const MATRIX_MUI_VARS_SLOT_PROPS: CalendarSlotProps = {
 	root: {
 		style: {
-			'--ilamy-bg': '#ffffff',
-			'--ilamy-fg': '#1a1a1a',
-			'--ilamy-surface': '#fafafa',
+			'--ilamy-background': '#ffffff',
+			'--ilamy-foreground': '#1a1a1a',
+			'--ilamy-card': '#fafafa',
 			'--ilamy-muted': '#f5f5f5',
-			'--ilamy-muted-fg': '#666666',
+			'--ilamy-muted-foreground': '#666666',
 			'--ilamy-border': 'rgba(0, 0, 0, 0.12)',
 			'--ilamy-primary': '#1976d2',
-			'--ilamy-primary-fg': '#ffffff',
-			'--ilamy-danger': '#d32f2f',
+			'--ilamy-primary-foreground': '#ffffff',
+			'--ilamy-destructive': '#d32f2f',
 			'--ilamy-radius': '4px',
-			'--ilamy-font': 'Roboto, Helvetica, Arial, sans-serif',
+			'--ilamy-font-sans': 'Roboto, Helvetica, Arial, sans-serif',
 			colorScheme: 'light',
 		},
 	},
@@ -311,7 +311,7 @@ export const MATRIX_MUI_VARS_SLOT_PROPS: CalendarSlotProps = {
 export const MATRIX_TAILWIND_SLOT_PROPS: CalendarSlotProps = {
 	root: {
 		style: {
-			'--ilamy-selection-bg':
+			'--ilamy-selection-background':
 				'color-mix(in srgb, var(--primary) 16%, transparent)',
 			'--ilamy-selection-border':
 				'color-mix(in srgb, var(--primary) 55%, transparent)',

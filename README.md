@@ -139,8 +139,8 @@ export function MuiCalendar({ events }) {
       slotProps={{
         root: {
           style: {
-            '--ilamy-bg': muiTheme.palette.background.paper,
-            '--ilamy-fg': muiTheme.palette.text.primary,
+            '--ilamy-background': muiTheme.palette.background.paper,
+            '--ilamy-foreground': muiTheme.palette.text.primary,
             '--ilamy-primary': muiTheme.palette.primary.main,
             '--ilamy-border': muiTheme.palette.divider,
           },

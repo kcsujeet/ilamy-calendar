@@ -25,6 +25,20 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 		expect(baseCss).toContain('var(--border,')
 		expect(baseCss).toContain('var(--primary,')
 		expect(baseCss).toContain('var(--radius,')
+		expect(baseCss).toContain('--ilamy-background:')
+		expect(baseCss).toContain('--ilamy-foreground:')
+		expect(baseCss).toContain('--ilamy-card:')
+		expect(baseCss).toContain('--ilamy-muted:')
+		expect(baseCss).toContain('--ilamy-muted-foreground:')
+		expect(baseCss).toContain('--ilamy-border:')
+		expect(baseCss).toContain('--ilamy-primary:')
+		expect(baseCss).toContain('--ilamy-primary-foreground:')
+		expect(baseCss).toContain('--ilamy-destructive:')
+		expect(baseCss).toContain('--ilamy-radius:')
+		expect(baseCss).toContain('--ilamy-font-sans:')
+		expect(combinedCss).not.toMatch(
+			/--ilamy-(?:bg|fg|surface|muted-fg|primary-fg|danger|font|selection-bg)(?:[^a-z0-9-]|$)/
+		)
 		expect(baseCss).not.toContain('--ilamy-header-gap')
 		expect(baseCss).toContain('@supports (color: light-dark(white, black))')
 		expect(baseCss).toContain('@media (prefers-color-scheme: dark)')
@@ -71,7 +85,7 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 		)
 		expect(baseCss).toContain('@container ilamy-grid (min-width: 48rem)')
 		expect(themeCss).toMatch(
-			/\[data-ilamy-part=['"]year-day-btn['"]\]\[data-outside-month=['"]true['"]\]\)\s*\{[^}]*color:\s*var\(--ilamy-muted-fg\)/
+			/\[data-ilamy-part=['"]year-day-btn['"]\]\[data-outside-month=['"]true['"]\]\)\s*\{[^}]*color:\s*var\(--ilamy-muted-foreground\)/
 		)
 		expect(themeCss).toMatch(
 			/\[data-ilamy-part=['"]year-day-btn['"]\]\[data-selected=['"]true['"]\]:not\(\[data-today=['"]true['"]\]\)\)\s*\{[^}]*background-color:\s*var\(--ilamy-muted\)/
@@ -83,10 +97,10 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 			/\[data-ilamy-part=['"]year-day-dot['"]\]:nth-child\(3\)\)\s*\{[^}]*background-color:\s*#22c55e/
 		)
 		expect(themeCss).toMatch(
-			/\[data-ilamy-part=['"]year-day-btn['"]\]\[data-today=['"]true['"]\]\s*\[data-ilamy-part=['"]year-day-dot['"]\]\)\s*\{[^}]*background-color:\s*var\(--ilamy-primary-fg\)/
+			/\[data-ilamy-part=['"]year-day-btn['"]\]\[data-today=['"]true['"]\]\s*\[data-ilamy-part=['"]year-day-dot['"]\]\)\s*\{[^}]*background-color:\s*var\(--ilamy-primary-foreground\)/
 		)
 		expect(themeCss).toMatch(
-			/\[data-ilamy-part=['"]event-bar-content['"]\]\)\s*\{[^}]*border:\s*1\.5px solid var\(--ilamy-surface\)/
+			/\[data-ilamy-part=['"]event-bar-content['"]\]\)\s*\{[^}]*border:\s*1\.5px solid var\(--ilamy-card\)/
 		)
 	})
 
@@ -119,10 +133,10 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 			/\[data-drop-target=['"](?:true|valid)['"]\]\)\s*\{[^}]*outline:/
 		)
 		expect(themeCss).toMatch(
-			/\[data-ilamy-slot=['"]cell['"]\]\[data-drop-target=['"]invalid['"]\]\)\s*\{[^}]*outline:\s*2px dashed var\(--ilamy-danger\)/
+			/\[data-ilamy-slot=['"]cell['"]\]\[data-drop-target=['"]invalid['"]\]\)\s*\{[^}]*outline:\s*2px dashed var\(--ilamy-destructive\)/
 		)
 		expect(themeCss).toMatch(
-			/--ilamy-selection-bg:\s*color-mix\(in srgb,\s*var\(--ilamy-primary\)/
+			/--ilamy-selection-background:\s*color-mix\(in srgb,\s*var\(--ilamy-primary\)/
 		)
 		expect(themeCss).toMatch(
 			/--ilamy-selection-border:\s*color-mix\(in srgb,\s*var\(--ilamy-primary\)/

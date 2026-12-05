@@ -926,7 +926,7 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 						: '',
 					selectionBg: root
 						? getComputedStyle(root)
-								.getPropertyValue('--ilamy-selection-bg')
+								.getPropertyValue('--ilamy-selection-background')
 								.trim()
 						: '',
 					selectionBorder: root

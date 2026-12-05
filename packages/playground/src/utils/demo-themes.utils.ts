@@ -53,17 +53,17 @@ const buildStylexTokenVars = (
 ): CalendarSlotProps => ({
 	root: {
 		style: {
-			'--ilamy-bg': tokens.background,
-			'--ilamy-fg': tokens.text,
-			'--ilamy-surface': tokens.surface,
+			'--ilamy-background': tokens.background,
+			'--ilamy-foreground': tokens.text,
+			'--ilamy-card': tokens.surface,
 			'--ilamy-muted': tokens.surfaceMuted,
-			'--ilamy-muted-fg': tokens.textMuted,
+			'--ilamy-muted-foreground': tokens.textMuted,
 			'--ilamy-border': tokens.border,
 			'--ilamy-primary': tokens.primary,
-			'--ilamy-primary-fg': tokens.primaryForeground,
-			'--ilamy-danger': tokens.danger,
+			'--ilamy-primary-foreground': tokens.primaryForeground,
+			'--ilamy-destructive': tokens.danger,
 			'--ilamy-radius': tokens.radius,
-			'--ilamy-font': tokens.fontFamily,
+			'--ilamy-font-sans': tokens.fontFamily,
 			'--background': tokens.background,
 			'--foreground': tokens.text,
 			'--card': tokens.surface,
@@ -373,7 +373,7 @@ const CUSTOM_SLOT_PROPS_DARK: CalendarSlotProps = {
 const TAILWIND_SLOT_PROPS: CalendarSlotProps = {
 	root: {
 		style: {
-			'--ilamy-selection-bg':
+			'--ilamy-selection-background':
 				'color-mix(in srgb, var(--primary) 16%, transparent)',
 			'--ilamy-selection-border':
 				'color-mix(in srgb, var(--primary) 55%, transparent)',

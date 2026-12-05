@@ -5,36 +5,36 @@
 	 * with clean light/dark fallbacks so the calendar works with zero Tailwind.
 	 */
 	:where([data-ilamy-root]) {
-		--ilamy-bg-light: #ffffff;
-		--ilamy-bg-dark: #09090b;
-		--ilamy-fg-light: #09090b;
-		--ilamy-fg-dark: #fafafa;
-		--ilamy-surface-light: #f8fafc;
-		--ilamy-surface-dark: #18181b;
+		--ilamy-background-light: #ffffff;
+		--ilamy-background-dark: #09090b;
+		--ilamy-foreground-light: #09090b;
+		--ilamy-foreground-dark: #fafafa;
+		--ilamy-card-light: #f8fafc;
+		--ilamy-card-dark: #18181b;
 		--ilamy-muted-light: #f4f4f5;
 		--ilamy-muted-dark: #27272a;
-		--ilamy-muted-fg-light: #52525b;
-		--ilamy-muted-fg-dark: #a1a1aa;
+		--ilamy-muted-foreground-light: #52525b;
+		--ilamy-muted-foreground-dark: #a1a1aa;
 		--ilamy-border-light: #e4e4e7;
 		--ilamy-border-dark: #27272a;
 		--ilamy-primary-light: #18181b;
 		--ilamy-primary-dark: #fafafa;
-		--ilamy-primary-fg-light: #fafafa;
-		--ilamy-primary-fg-dark: #18181b;
-		--ilamy-danger-light: #ef4444;
-		--ilamy-danger-dark: #f87171;
+		--ilamy-primary-foreground-light: #fafafa;
+		--ilamy-primary-foreground-dark: #18181b;
+		--ilamy-destructive-light: #ef4444;
+		--ilamy-destructive-dark: #f87171;
 
-		--ilamy-bg: var(--background, var(--ilamy-bg-light));
-		--ilamy-fg: var(--foreground, var(--ilamy-fg-light));
-		--ilamy-surface: var(--card, var(--ilamy-surface-light));
+		--ilamy-background: var(--background, var(--ilamy-background-light));
+		--ilamy-foreground: var(--foreground, var(--ilamy-foreground-light));
+		--ilamy-card: var(--card, var(--ilamy-card-light));
 		--ilamy-muted: var(--muted, var(--ilamy-muted-light));
-		--ilamy-muted-fg: var(--muted-foreground, var(--ilamy-muted-fg-light));
+		--ilamy-muted-foreground: var(--muted-foreground, var(--ilamy-muted-foreground-light));
 		--ilamy-border: var(--border, var(--ilamy-border-light));
 		--ilamy-primary: var(--primary, var(--ilamy-primary-light));
-		--ilamy-primary-fg: var(--primary-foreground, var(--ilamy-primary-fg-light));
-		--ilamy-danger: var(--destructive, var(--ilamy-danger-light));
+		--ilamy-primary-foreground: var(--primary-foreground, var(--ilamy-primary-foreground-light));
+		--ilamy-destructive: var(--destructive, var(--ilamy-destructive-light));
 		--ilamy-radius: var(--radius, 0.5rem);
-		--ilamy-font: var(--font-sans, inherit);
+		--ilamy-font-sans: var(--font-sans, inherit);
 		--ilamy-resource-col-width: 160px;
 		--ilamy-resource-daily-col-width: 176px;
 
@@ -81,15 +81,15 @@
 
 	@media (prefers-color-scheme: dark) {
 		:where([data-ilamy-root]:not([data-color-scheme='light'])) {
-			--ilamy-bg: var(--background, var(--ilamy-bg-dark));
-			--ilamy-fg: var(--foreground, var(--ilamy-fg-dark));
-			--ilamy-surface: var(--card, var(--ilamy-surface-dark));
+			--ilamy-background: var(--background, var(--ilamy-background-dark));
+			--ilamy-foreground: var(--foreground, var(--ilamy-foreground-dark));
+			--ilamy-card: var(--card, var(--ilamy-card-dark));
 			--ilamy-muted: var(--muted, var(--ilamy-muted-dark));
-			--ilamy-muted-fg: var(--muted-foreground, var(--ilamy-muted-fg-dark));
+			--ilamy-muted-foreground: var(--muted-foreground, var(--ilamy-muted-foreground-dark));
 			--ilamy-border: var(--border, var(--ilamy-border-dark));
 			--ilamy-primary: var(--primary, var(--ilamy-primary-dark));
-			--ilamy-primary-fg: var(--primary-foreground, var(--ilamy-primary-fg-dark));
-			--ilamy-danger: var(--destructive, var(--ilamy-danger-dark));
+			--ilamy-primary-foreground: var(--primary-foreground, var(--ilamy-primary-foreground-dark));
+			--ilamy-destructive: var(--destructive, var(--ilamy-destructive-dark));
 		}
 	}
 
@@ -103,15 +103,15 @@
 
 	@supports (color: light-dark(white, black)) {
 		:where([data-ilamy-root]) {
-			--ilamy-bg: var(--background, light-dark(var(--ilamy-bg-light), var(--ilamy-bg-dark)));
-			--ilamy-fg: var(--foreground, light-dark(var(--ilamy-fg-light), var(--ilamy-fg-dark)));
-			--ilamy-surface: var(--card, light-dark(var(--ilamy-surface-light), var(--ilamy-surface-dark)));
+			--ilamy-background: var(--background, light-dark(var(--ilamy-background-light), var(--ilamy-background-dark)));
+			--ilamy-foreground: var(--foreground, light-dark(var(--ilamy-foreground-light), var(--ilamy-foreground-dark)));
+			--ilamy-card: var(--card, light-dark(var(--ilamy-card-light), var(--ilamy-card-dark)));
 			--ilamy-muted: var(--muted, light-dark(var(--ilamy-muted-light), var(--ilamy-muted-dark)));
-			--ilamy-muted-fg: var(--muted-foreground, light-dark(var(--ilamy-muted-fg-light), var(--ilamy-muted-fg-dark)));
+			--ilamy-muted-foreground: var(--muted-foreground, light-dark(var(--ilamy-muted-foreground-light), var(--ilamy-muted-foreground-dark)));
 			--ilamy-border: var(--border, light-dark(var(--ilamy-border-light), var(--ilamy-border-dark)));
 			--ilamy-primary: var(--primary, light-dark(var(--ilamy-primary-light), var(--ilamy-primary-dark)));
-			--ilamy-primary-fg: var(--primary-foreground, light-dark(var(--ilamy-primary-fg-light), var(--ilamy-primary-fg-dark)));
-			--ilamy-danger: var(--destructive, light-dark(var(--ilamy-danger-light), var(--ilamy-danger-dark)));
+			--ilamy-primary-foreground: var(--primary-foreground, light-dark(var(--ilamy-primary-foreground-light), var(--ilamy-primary-foreground-dark)));
+			--ilamy-destructive: var(--destructive, light-dark(var(--ilamy-destructive-light), var(--ilamy-destructive-dark)));
 		}
 	}
 
@@ -529,7 +529,7 @@
 		font-size: 0.625rem;
 		line-height: 1;
 		font-variant-numeric: tabular-nums;
-		color: var(--ilamy-muted-fg);
+		color: var(--ilamy-muted-foreground);
 	}
 
 	:where([data-ilamy-part='cell-day-num']) {
@@ -1165,7 +1165,7 @@
 		padding: 1rem 0.5rem;
 		text-align: center;
 		font-size: 0.875rem;
-		color: var(--ilamy-muted-fg);
+		color: var(--ilamy-muted-foreground);
 	}
 
 	:where([data-ilamy-part='time-picker-list']) {

@@ -349,12 +349,14 @@ test.describe('the demo with its default settings, on a Sunday', () => {
 		expect(muiPrimary).toBeTruthy()
 		await page.getByTestId('components-native').click()
 
-		// Switch CSS to StyleX — injects --ilamy-bg CSS custom property on calendar root
+		// Switch CSS to StyleX — injects --ilamy-background CSS custom property on calendar root
 		await page.getByTestId('css-stylex').click()
 		await expect(page.locator('[data-active-css="stylex"]')).toBeVisible()
 		const hasStylexVar = await page
 			.getByTestId('ilamy-calendar')
-			.evaluate((el) => Boolean(el.style.getPropertyValue('--ilamy-bg')))
+			.evaluate((el) =>
+				Boolean(el.style.getPropertyValue('--ilamy-background'))
+			)
 		expect(hasStylexVar).toBe(true)
 
 		// Switch CSS to Unstyled — strips default border on calendar body
@@ -446,7 +448,7 @@ test.describe('the demo with its default settings, on a Sunday', () => {
 			.getByTestId('framework-stage-angular')
 			.getByTestId('ilamy-calendar')
 		const hasStylexToken = await angularRoot.evaluate((el) =>
-			Boolean(el.style.getPropertyValue('--ilamy-bg'))
+			Boolean(el.style.getPropertyValue('--ilamy-background'))
 		)
 		expect(hasStylexToken).toBe(true)
 

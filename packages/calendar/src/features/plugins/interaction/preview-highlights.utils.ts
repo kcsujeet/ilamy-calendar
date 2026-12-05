@@ -1,9 +1,10 @@
 import type { InteractionPreview } from '@ilamy/calendar'
 import { computeSelectionRange, type SnappedCell } from './cell-hit-test.utils'
 
-const INVALID_OUTLINE = '2px dashed var(--ilamy-danger, #ef4444)'
+const INVALID_OUTLINE = '2px dashed var(--ilamy-destructive, #ef4444)'
 const VALID_TINT_COLOR = 'rgba(188, 232, 241, 0.3)'
-const SELECTION_BG_COLOR = 'var(--ilamy-selection-bg, rgba(59, 130, 246, 0.16))'
+const SELECTION_BG_COLOR =
+	'var(--ilamy-selection-background, rgba(59, 130, 246, 0.16))'
 const SELECTION_BORDER_COLOR =
 	'var(--ilamy-selection-border, rgba(59, 130, 246, 0.6))'
 const SELECTION_BORDER_WIDTH = '1.5px'

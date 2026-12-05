@@ -277,8 +277,8 @@ const buildTruncationAttrs = (
 const PREVIEW_BAR_STYLES = {
 	pointerEvents: 'none',
 	boxShadow:
-		'0 8px 20px rgb(0 0 0 / 0.14), inset 0 0 0 1.5px color-mix(in srgb, var(--ilamy-muted-fg, #71717a) 60%, transparent)',
-	border: '1.5px solid var(--ilamy-bg, #ffffff)',
+		'0 8px 20px rgb(0 0 0 / 0.14), inset 0 0 0 1.5px color-mix(in srgb, var(--ilamy-muted-foreground, #71717a) 60%, transparent)',
+	border: '1.5px solid var(--ilamy-background, #ffffff)',
 } as const
 
 const resolveBarInteractionProps = (

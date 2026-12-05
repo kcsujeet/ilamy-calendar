@@ -40,7 +40,7 @@ export function resolvePrimitiveHeaderStyles(
 			newBtn:
 				'inline-flex items-center justify-center gap-1.5 h-9 px-3 text-sm font-medium border border-current/25 rounded cursor-pointer hover:bg-current/10',
 			menuDropdown:
-				'min-w-36 rounded border border-current/25 bg-[var(--ilamy-bg)] p-1 shadow-lg',
+				'min-w-36 rounded border border-current/25 bg-[var(--ilamy-background)] p-1 shadow-lg',
 			menuItem:
 				'flex items-center justify-between w-full px-2.5 py-1.5 text-sm rounded cursor-pointer hover:bg-current/10',
 			menuItemActive:
@@ -71,18 +71,18 @@ export function resolvePrimitiveHeaderStyles(
 
 	// Plain CSS & StyleX honor --ilamy-* CSS variables set on the calendar root.
 	return {
-		header: 'w-full min-h-9 text-[var(--ilamy-fg)]',
-		arrowGroup: `inline-flex items-center h-9 border border-[var(--ilamy-border)] bg-[var(--ilamy-bg)] overflow-hidden ${groupRadius}`,
+		header: 'w-full min-h-9 text-[var(--ilamy-foreground)]',
+		arrowGroup: `inline-flex items-center h-9 border border-[var(--ilamy-border)] bg-[var(--ilamy-background)] overflow-hidden ${groupRadius}`,
 		arrowBtn:
-			'h-9 px-2.5 text-sm font-medium text-[var(--ilamy-fg)] hover:bg-[var(--ilamy-muted)] cursor-pointer transition-colors',
-		todayBtn: `h-9 px-3 text-sm font-medium border border-[var(--ilamy-border)] bg-[var(--ilamy-bg)] text-[var(--ilamy-fg)] hover:bg-[var(--ilamy-muted)] cursor-pointer transition-colors ${controlRadius}`,
-		titleBtn: `h-9 px-3 inline-flex items-center gap-1.5 text-sm font-semibold border border-[var(--ilamy-border)] bg-[var(--ilamy-bg)] text-[var(--ilamy-fg)] hover:bg-[var(--ilamy-muted)] cursor-pointer transition-colors ${controlRadius}`,
+			'h-9 px-2.5 text-sm font-medium text-[var(--ilamy-foreground)] hover:bg-[var(--ilamy-muted)] cursor-pointer transition-colors',
+		todayBtn: `h-9 px-3 text-sm font-medium border border-[var(--ilamy-border)] bg-[var(--ilamy-background)] text-[var(--ilamy-foreground)] hover:bg-[var(--ilamy-muted)] cursor-pointer transition-colors ${controlRadius}`,
+		titleBtn: `h-9 px-3 inline-flex items-center gap-1.5 text-sm font-semibold border border-[var(--ilamy-border)] bg-[var(--ilamy-background)] text-[var(--ilamy-foreground)] hover:bg-[var(--ilamy-muted)] cursor-pointer transition-colors ${controlRadius}`,
 		switcherGroup: `items-center h-9 p-0.5 bg-[var(--ilamy-muted)] border border-[var(--ilamy-border)] ${groupRadius}`,
-		viewBtn: `h-8 px-2.5 text-sm font-medium text-[var(--ilamy-muted-fg)] hover:text-[var(--ilamy-fg)] cursor-pointer transition-colors ${controlRadius}`,
-		viewBtnActive: `h-8 px-2.5 text-sm font-medium bg-[var(--ilamy-bg)] text-[var(--ilamy-fg)] shadow-xs cursor-pointer ${controlRadius}`,
-		newBtn: `inline-flex items-center justify-center gap-1.5 h-9 px-3 text-sm font-medium bg-[var(--ilamy-primary)] text-[var(--ilamy-primary-fg)] hover:opacity-90 cursor-pointer transition-opacity ${controlRadius}`,
+		viewBtn: `h-8 px-2.5 text-sm font-medium text-[var(--ilamy-muted-foreground)] hover:text-[var(--ilamy-foreground)] cursor-pointer transition-colors ${controlRadius}`,
+		viewBtnActive: `h-8 px-2.5 text-sm font-medium bg-[var(--ilamy-background)] text-[var(--ilamy-foreground)] shadow-xs cursor-pointer ${controlRadius}`,
+		newBtn: `inline-flex items-center justify-center gap-1.5 h-9 px-3 text-sm font-medium bg-[var(--ilamy-primary)] text-[var(--ilamy-primary-foreground)] hover:opacity-90 cursor-pointer transition-opacity ${controlRadius}`,
 		menuDropdown:
-			'min-w-36 rounded-md border border-[var(--ilamy-border)] bg-[var(--ilamy-bg)] text-[var(--ilamy-fg)] p-1 shadow-lg',
+			'min-w-36 rounded-md border border-[var(--ilamy-border)] bg-[var(--ilamy-background)] text-[var(--ilamy-foreground)] p-1 shadow-lg',
 		menuItem:
 			'flex items-center justify-between w-full px-2.5 py-1.5 text-sm font-medium rounded-sm cursor-pointer hover:bg-[var(--ilamy-muted)]',
 		menuItemActive:

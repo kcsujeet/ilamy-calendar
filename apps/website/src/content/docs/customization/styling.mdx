@@ -34,22 +34,22 @@ Choose **one** way to load `@ilamy/calendar/styles.css` depending on whether you
 
 ### CSS Variables & shadcn / Base UI Bridging
 
-Inside `@layer ilamy.base`, `[data-ilamy-root]` reads `--ilamy-*` variables that automatically bridge standard shadcn / Tailwind variables (`--background`, `--foreground`, `--card`, `--muted`, `--muted-foreground`, `--border`, `--primary`, `--primary-foreground`, `--destructive`, `--radius`, `--font-sans`, and `.dark`), with crisp light/dark fallbacks when no theme variables exist:
+Inside `@layer ilamy.base`, `[data-ilamy-root]` exposes `--ilamy-*` semantic tokens that follow the shadcn/ui `background`/`foreground` naming convention (`--ilamy-<name>` mirrors `--<name>`), automatically bridging standard shadcn / Tailwind variables (`--background`, `--foreground`, `--card`, `--muted`, `--muted-foreground`, `--border`, `--primary`, `--primary-foreground`, `--destructive`, `--radius`, `--font-sans`, and `.dark`) with crisp light/dark fallbacks so the calendar works identically with or without shadcn or Tailwind:
 
 | Token | Bridges variable | Purpose |
 |---|---|---|
-| `--ilamy-bg` | `--background` | Calendar and cell background |
-| `--ilamy-fg` | `--foreground` | Primary text color |
-| `--ilamy-surface` | `--card` | Surface & bar separation border |
+| `--ilamy-background` | `--background` | Calendar and cell background |
+| `--ilamy-foreground` | `--foreground` | Primary text color |
+| `--ilamy-card` | `--card` | Surface & bar separation border |
 | `--ilamy-muted` | `--muted` | View switcher track, hover & non-business tint |
-| `--ilamy-muted-fg` | `--muted-foreground` | Secondary labels & outside-month text |
+| `--ilamy-muted-foreground` | `--muted-foreground` | Secondary labels & outside-month text |
 | `--ilamy-border` | `--border` | Grid borders & control borders |
 | `--ilamy-primary` | `--primary` | Today badge, primary actions & default event bars |
-| `--ilamy-primary-fg` | `--primary-foreground` | Text on primary surfaces |
-| `--ilamy-danger` | `--destructive` | Current-time indicator & delete action |
+| `--ilamy-primary-foreground` | `--primary-foreground` | Text on primary surfaces |
+| `--ilamy-destructive` | `--destructive` | Current-time indicator & delete action |
 | `--ilamy-radius` | `--radius` | Border radius for controls, dialogs & event bars |
-| `--ilamy-font` | `--font-sans` | Root font family |
-| `--ilamy-selection-bg` | Derived from `--ilamy-primary` | Drag-to-create selection range fill |
+| `--ilamy-font-sans` | `--font-sans` | Root font family |
+| `--ilamy-selection-background` | Derived from `--ilamy-primary` | Drag-to-create selection range fill |
 | `--ilamy-selection-border` | Derived from `--ilamy-primary` | Drag-to-create selection range outline |
 
 ### CSS Selector Overrides (`[data-ilamy-slot="..."]`)
@@ -81,7 +81,7 @@ import '@ilamy/calendar/styles/base.css'
 const tailwindSlotProps: CalendarSlotProps = {
   root: {
     style: {
-      '--ilamy-selection-bg':
+      '--ilamy-selection-background':
         'color-mix(in srgb, var(--primary) 16%, transparent)',
       '--ilamy-selection-border':
         'color-mix(in srgb, var(--primary) 55%, transparent)',
@@ -141,13 +141,13 @@ import { IlamyCalendar } from '@ilamy/calendar/react'
 
 const styles = stylex.create({
   root: {
-    '--ilamy-bg': '#ffffff',
-    '--ilamy-fg': '#0f172a',
-    '--ilamy-surface': '#f8fafc',
+    '--ilamy-background': '#ffffff',
+    '--ilamy-foreground': '#0f172a',
+    '--ilamy-card': '#f8fafc',
     '--ilamy-muted': '#f1f5f9',
     '--ilamy-border': '#e2e8f0',
     '--ilamy-primary': '#2563eb',
-    '--ilamy-primary-fg': '#ffffff',
+    '--ilamy-primary-foreground': '#ffffff',
     '--ilamy-radius': '8px',
     colorScheme: 'light',
   },
@@ -188,20 +188,20 @@ export function muiThemeToSlotProps(theme: Theme): CalendarSlotProps {
   return {
     root: {
       style: {
-        '--ilamy-bg': theme.palette.background.paper,
-        '--ilamy-fg': theme.palette.text.primary,
-        '--ilamy-surface': theme.palette.background.default,
+        '--ilamy-background': theme.palette.background.paper,
+        '--ilamy-foreground': theme.palette.text.primary,
+        '--ilamy-card': theme.palette.background.default,
         '--ilamy-muted':
           theme.palette.mode === 'dark'
             ? theme.palette.background.default
             : theme.palette.grey[100],
-        '--ilamy-muted-fg': theme.palette.text.secondary,
+        '--ilamy-muted-foreground': theme.palette.text.secondary,
         '--ilamy-border': theme.palette.divider,
         '--ilamy-primary': theme.palette.primary.main,
-        '--ilamy-primary-fg': theme.palette.primary.contrastText,
-        '--ilamy-danger': theme.palette.error.main,
+        '--ilamy-primary-foreground': theme.palette.primary.contrastText,
+        '--ilamy-destructive': theme.palette.error.main,
         '--ilamy-radius': radius,
-        '--ilamy-font': theme.typography.fontFamily ?? 'inherit',
+        '--ilamy-font-sans': theme.typography.fontFamily ?? 'inherit',
         colorScheme: theme.palette.mode,
       },
     },

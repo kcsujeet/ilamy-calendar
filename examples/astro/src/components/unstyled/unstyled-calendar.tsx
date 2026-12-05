@@ -1,5 +1,3 @@
-'use client'
-
 import { IlamyCalendar } from '@ilamy/calendar/react'
 import { calendarPlugins, sampleEvents } from '../sample-data'
 import './unstyled-calendar.css'

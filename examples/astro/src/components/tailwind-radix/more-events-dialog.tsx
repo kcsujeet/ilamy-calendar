@@ -1,5 +1,3 @@
-'use client'
-
 import type { MoreEventsDialogSlotContext } from '@ilamy/calendar'
 import * as Dialog from '@radix-ui/react-dialog'
 

@@ -1,6 +1,6 @@
 # Vite + ilamy Calendar Example
 
-This example demonstrates how to integrate `@ilamy/calendar` in a plain **Vite + React** project using **Tailwind CSS v4** via `@tailwindcss/vite`.
+This example demonstrates how to integrate `@ilamy/calendar` in a **Vite + React** project across Plain CSS, Unstyled, Tailwind CSS v4 (`@tailwindcss/vite`, optional), StyleX, and MUI.
 
 ## Key Integration Points
 
@@ -75,6 +75,6 @@ vite/
 
 ## Learn More
 
-- [ilamy Calendar Documentation](https://ilamy.dev/docs)
+- [ilamy Calendar Documentation](https://ilamy.dev/docs/introduction)
 - [Vite Documentation](https://vite.dev)
 - [Tailwind CSS v4 with Vite](https://tailwindcss.com/docs/installation/using-vite)

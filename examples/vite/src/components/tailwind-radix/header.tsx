@@ -139,7 +139,7 @@ export function RadixHeader({
 				<div className="inline-flex rounded-md bg-muted p-0.5">
 					{views.map((item) => (
 						<button
-							className={`h-8 rounded-sm px-2.5 text-sm font-medium capitalize ${
+							className={`h-8 rounded-md px-2.5 text-sm font-medium capitalize ${
 								view === item
 									? 'bg-background text-foreground shadow-xs'
 									: 'text-muted-foreground hover:text-foreground'

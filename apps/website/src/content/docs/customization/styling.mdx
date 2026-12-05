@@ -1,33 +1,40 @@
 ---
 title: Styling & Themes
-description: Customize ilamy Calendar with framework-agnostic layered CSS (styles.css, base.css, theme.css), --ilamy-* CSS tokens, Tailwind slotProps, StyleX variables, and Material UI theme mapping.
+description: Customize ilamy Calendar with layered CSS (styles.css, base.css, theme.css), --ilamy-* CSS tokens, Tailwind slotProps, StyleX variables, and Material UI theme mapping.
 slug: docs/customization/styling
 ---
 
-ilamy Calendar separates **styling** (`CSS` via stylesheets, `--ilamy-*` variables, and `slotProps`) from **component UIs** (`Components` via region-level [`slots`](/docs/customization/components)). `@ilamy/calendar` ships with zero third-party UI, CSS, or drag-and-drop packages.
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-Every recipe below works identically across **React, Vue, Svelte, Solid, and Angular**.
+ilamy Calendar separates **styling** (CSS stylesheets, `--ilamy-*` tokens, and `slotProps`) from **component UI** ([region `slots`](/docs/customization/components)). Every recipe below works identically across **React, Vue, Svelte, Solid, and Angular**.
 
 ---
 
-## 1. Plain CSS (`@ilamy/calendar/styles.css`)
+## Default CSS & Tokens
 
-Import `@ilamy/calendar/styles.css` once in your application entry — **no Tailwind installation or `@source` directive is required**:
+Choose **one** way to load `@ilamy/calendar/styles.css` depending on whether you use Tailwind CSS v4:
 
-```ts title="main.tsx"
-import '@ilamy/calendar/styles.css'
-```
+<Tabs>
+  <TabItem label="Standard (No Tailwind)">
+    Import `@ilamy/calendar/styles.css` once in your application entry (for example `main.tsx`):
 
-If your app uses Tailwind CSS v4 or shadcn/ui, import `@ilamy/calendar/styles.css` **before** `@import 'tailwindcss';` so Tailwind utilities sit in a higher cascade layer:
+    ```ts title="main.tsx"
+    import '@ilamy/calendar/styles.css'
+    ```
+  </TabItem>
+  <TabItem label="Tailwind CSS v4 / shadcn">
+    Import `@ilamy/calendar/styles.css` **before** `@import 'tailwindcss';` in your global stylesheet so Tailwind utilities sit in a higher cascade layer and override calendar styles cleanly (no `@source` directive needed):
 
-```css title="globals.css"
-@import '@ilamy/calendar/styles.css';
-@import 'tailwindcss';
-```
+    ```css title="globals.css"
+    @import '@ilamy/calendar/styles.css';
+    @import 'tailwindcss';
+    ```
+  </TabItem>
+</Tabs>
 
-### Design Tokens & shadcn/Base UI Auto-Bridging
+### CSS Variables & shadcn / Base UI Bridging
 
-Inside `@layer ilamy.base`, `[data-ilamy-root]` reads `--ilamy-*` tokens that automatically fall back to standard shadcn/Tailwind CSS variables (`--background`, `--foreground`, `--card`, `--muted`, `--muted-foreground`, `--border`, `--primary`, `--primary-foreground`, `--destructive`, `--radius`, `--font-sans`, and `.dark`), with crisp light/dark fallbacks when no theme variables exist:
+Inside `@layer ilamy.base`, `[data-ilamy-root]` reads `--ilamy-*` variables that automatically bridge standard shadcn / Tailwind variables (`--background`, `--foreground`, `--card`, `--muted`, `--muted-foreground`, `--border`, `--primary`, `--primary-foreground`, `--destructive`, `--radius`, `--font-sans`, and `.dark`), with crisp light/dark fallbacks when no theme variables exist:
 
 | Token | Bridges variable | Purpose |
 |---|---|---|
@@ -42,10 +49,12 @@ Inside `@layer ilamy.base`, `[data-ilamy-root]` reads `--ilamy-*` tokens that au
 | `--ilamy-danger` | `--destructive` | Current-time indicator & delete action |
 | `--ilamy-radius` | `--radius` | Border radius for controls, dialogs & event bars |
 | `--ilamy-font` | `--font-sans` | Root font family |
+| `--ilamy-selection-bg` | Derived from `--ilamy-primary` | Drag-to-create selection range fill |
+| `--ilamy-selection-border` | Derived from `--ilamy-primary` | Drag-to-create selection range outline |
 
 ### CSS Selector Overrides (`[data-ilamy-slot="..."]`)
 
-All built-in rules in `@layer ilamy.base` and `@layer ilamy.theme` are wrapped in `:where(...)` (zero specificity). Plain CSS rules override them without `!important`:
+Built-in rules in `@layer ilamy.base` and `@layer ilamy.theme` are wrapped in `:where(...)` (zero specificity), so plain CSS rules override them without `!important`:
 
 ```css
 [data-ilamy-slot='event-bar'] {
@@ -60,21 +69,27 @@ All built-in rules in `@layer ilamy.base` and `@layer ilamy.theme` are wrapped i
 
 ---
 
-## 2. Structural Only (`unstyled`) & Tailwind Recipe
+## Tailwind & Unstyled
 
-To strip every visual rule from `@ilamy/calendar/styles/theme.css` while keeping flex/grid layout, sticky headers, scrolling, and accessibility attributes intact, import `@ilamy/calendar/styles/base.css` (or set `unstyled`) and supply Tailwind utility classes via `slotProps`:
+To strip every visual rule from `@ilamy/calendar/styles/theme.css` while keeping flex/grid layout, sticky headers, scrolling, and accessibility attributes intact, import `@ilamy/calendar/styles/base.css` (or pass `unstyled`) and supply Tailwind utility classes via `slotProps`:
 
-```tsx title="TailwindCalendar.tsx (React)"
+```tsx title="TailwindCalendar.tsx"
 import type { CalendarSlotProps } from '@ilamy/calendar'
 import { IlamyCalendar } from '@ilamy/calendar/react'
 import '@ilamy/calendar/styles/base.css'
 
 const tailwindSlotProps: CalendarSlotProps = {
   root: {
+    style: {
+      '--ilamy-selection-bg':
+        'color-mix(in srgb, var(--primary) 16%, transparent)',
+      '--ilamy-selection-border':
+        'color-mix(in srgb, var(--primary) 55%, transparent)',
+    },
     className: [
       'bg-background text-foreground text-sm',
-      "[&_[data-ilamy-slot='arrow-group']]:border [&_[data-ilamy-slot='arrow-group']]:border-border [&_[data-ilamy-slot='arrow-group']]:rounded-md",
-      "[&_[data-ilamy-slot='view-switcher']]:bg-muted [&_[data-ilamy-slot='view-switcher']]:rounded-md [&_[data-ilamy-slot='view-switcher']]:p-[3px]",
+      "[&_[data-ilamy-slot='arrow-group']]:border [&_[data-ilamy-slot='arrow-group']]:border-border [&_[data-ilamy-slot='arrow-group']]:rounded-lg",
+      "[&_[data-ilamy-slot='view-switcher']]:bg-muted [&_[data-ilamy-slot='view-switcher']]:rounded-lg [&_[data-ilamy-slot='view-switcher']]:p-[3px]",
       "[&_[data-ilamy-slot='month-header']]:bg-background [&_[data-ilamy-slot='month-header']]:border-b [&_[data-ilamy-slot='month-header']]:border-border",
     ].join(' '),
   },
@@ -115,15 +130,14 @@ The exact same `tailwindSlotProps` object works in Vue (`:slot-props="tailwindSl
 
 ---
 
-## 3. StyleX Recipe (`--ilamy-*` Tokens + `slotProps`)
+## StyleX
 
-Keep `@ilamy/calendar/styles.css` loaded for structural and theme tokens, and pass StyleX tokens or compiled `stylex.props(...)` output directly through `slotProps`:
+Keep `@ilamy/calendar/styles.css` loaded and pass StyleX tokens or compiled `stylex.props(...)` output directly through `slotProps`:
 
 ```tsx title="StylexCalendar.tsx"
 import * as stylex from '@stylexjs/stylex'
 import type { CalendarSlotProps } from '@ilamy/calendar'
 import { IlamyCalendar } from '@ilamy/calendar/react'
-import '@ilamy/calendar/styles.css'
 
 const styles = stylex.create({
   root: {
@@ -153,13 +167,13 @@ export function StylexCalendar({ events }) {
 }
 ```
 
-Because `stylex.props(...)` returns `{ className, style }`, the same object plugs into `slotProps` in Vue, Svelte, Solid, and Angular without any wrapper library.
+Because `stylex.props(...)` returns `{ className, style }`, the same object works in Vue, Svelte, Solid, and Angular.
 
 ---
 
-## 4. Material UI Theme Recipe (`Theme` → `--ilamy-*` Variables)
+## Material UI
 
-Sync a Material UI `Theme` with the built-in calendar grid by mapping `theme.palette`, `theme.shape`, and `theme.typography` to `--ilamy-*` CSS custom properties in a small helper:
+Keep `@ilamy/calendar/styles.css` loaded and map your MUI `Theme` (`palette`, `shape`, `typography`) to `--ilamy-*` CSS variables in `slotProps.root`:
 
 ```tsx title="muiThemeToSlotProps.ts"
 import type { CalendarSlotProps } from '@ilamy/calendar'
@@ -198,7 +212,6 @@ export function muiThemeToSlotProps(theme: Theme): CalendarSlotProps {
 ```tsx title="MuiStyledCalendar.tsx"
 import { useTheme } from '@mui/material/styles'
 import { IlamyCalendar } from '@ilamy/calendar/react'
-import '@ilamy/calendar/styles.css'
 import { muiThemeToSlotProps } from './muiThemeToSlotProps'
 
 export function MuiStyledCalendar({ events }) {
@@ -207,10 +220,10 @@ export function MuiStyledCalendar({ events }) {
 }
 ```
 
-You can combine this styling helper independently with native dialogs or with a MUI `Dialog` in [`slots.eventForm`](/docs/customization/components#material-ui-dialog-react).
+Combine this styling helper with native dialogs or with an MUI `Dialog` in [`slots.eventForm`](/docs/customization/components#material-ui-dialog-react).
 
 ---
 
 ## Cells During a Drag
 
-While an event is dragged over the calendar, the grid wrapper carries `data-dragging="true"`. Built-in and custom cell selectors can use it to suppress hover highlights during a drag.
+While an event is dragged over the calendar, the grid wrapper carries `data-dragging="true"`. Custom cell selectors can target `[data-ilamy-root]:not([data-dragging='true'])` to avoid showing hover highlights while dragging.

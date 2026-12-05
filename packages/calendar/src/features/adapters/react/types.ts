@@ -22,32 +22,6 @@ import type {
 	TranslatorFunction,
 } from '../../../index'
 
-export type {
-	CalendarClassesOverride,
-	CalendarConstraint,
-	CalendarSlotProps,
-	CellInfo,
-	DateRange,
-	EventFormSlotContext,
-	EventSegment,
-	EventSlotContext,
-	EventsFetcher,
-	EventsFetchInfo,
-	HeaderSlotContext,
-	MoreEventsDialogSlotContext,
-	OpenEventFormInput,
-	PluginEventFormContext,
-	RecurrenceScopeDialogSlotContext,
-	RenderCurrentTimeIndicatorProps,
-	ResourceSlotContext,
-	ResourcesFetcher,
-	SlotContextMap,
-	SlotDuration,
-	SlotName,
-	SnapDuration,
-	WeekNumberCalculation,
-} from '../../../index'
-
 export type IlamyPlugin = CalendarPlugin
 export type PluginView = CalendarPluginView
 export type IlamyCalendarPropEvent = CalendarEventInput

@@ -1,5 +1,3 @@
-'use client'
-
 import { Dialog } from '@base-ui/react/dialog'
 import type { CalendarEventInput, EventFormSlotContext } from '@ilamy/calendar'
 import { type FormEvent, useEffect, useState } from 'react'

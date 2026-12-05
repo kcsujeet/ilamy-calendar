@@ -13,3 +13,6 @@ bun run dev
 ```
 
 > Inside this monorepo, `@ilamy/calendar` points to `file:../../packages/calendar`. Outside this repo, replace it with `"^4.0.0"`.
+
+- `src/styles.css` imports `@ilamy/calendar/styles.css` once before `@import 'tailwindcss';` (`tailwindcss` is optional).
+- Docs: [https://ilamy.dev/docs/introduction](https://ilamy.dev/docs/introduction)

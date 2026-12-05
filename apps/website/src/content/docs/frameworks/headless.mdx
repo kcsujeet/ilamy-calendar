@@ -1,0 +1,112 @@
+---
+title: Headless Core
+description: Build completely custom calendar interfaces or framework stores with @ilamy/calendar's zero-UI controller, view-model builders, and TC39 Temporal helpers.
+slug: docs/frameworks/headless
+---
+
+The root package entry `@ilamy/calendar` contains zero DOM, UI, CSS, or framework dependencies. You can build custom calendar views in any JavaScript/TypeScript environment using:
+
+- `createCalendarController` — reactive state store, navigation, and CRUD
+- Pure view-model builders (`buildMonthViewModel`, `buildTimeGridViewModel`, `buildResourceTimelineViewModel`, `buildYearViewModel`, `buildAgendaViewModel`)
+- Geometry layout helpers (`layoutHorizontal`, `layoutVertical`, `getHorizontalBarStyle`, `getVerticalBarStyle`)
+- Zero-global-state TC39 Temporal helpers (`now`, `parseDate`, `add`, `subtract`, `withTime`, `formatDate`, `toOffsetIso`, etc.)
+- `createTranslator` & `defaultTranslations` for UI copy
+
+## Controller (`createCalendarController`)
+
+```ts title="headless-controller.ts"
+import {
+  buildMonthViewModel,
+  createCalendarController,
+  now,
+  toOffsetIso,
+  withTime,
+  add,
+} from '@ilamy/calendar'
+
+const today = now('America/New_York')
+
+const controller = createCalendarController({
+  initialView: 'month',
+  timezone: 'America/New_York',
+  events: [
+    {
+      id: '1',
+      title: 'Architecture Review',
+      start: toOffsetIso(withTime(today, { hour: 10, minute: 0 })),
+      end: toOffsetIso(withTime(today, { hour: 11, minute: 0 })),
+    },
+    {
+      id: '2',
+      title: 'Release Cut',
+      start: toOffsetIso(add(today, 2, 'day')),
+      end: toOffsetIso(add(today, 3, 'day')),
+      allDay: true,
+    },
+  ],
+  onDateChange: (date, range) => {
+    console.log('Date moved:', date, range)
+  },
+})
+
+const unsubscribe = controller.subscribe(() => {
+  const state = controller.getState()
+  const model = buildMonthViewModel({
+    currentDate: state.currentDate,
+    events: state.events,
+    firstDayOfWeek: state.firstDayOfWeek,
+    timezone: state.timezone,
+    locale: state.locale,
+  })
+  renderMyCustomGrid(model)
+})
+
+controller.nextPeriod()
+unsubscribe()
+```
+
+### `HeadlessCalendarState`
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `currentDate` | `IsoDateString` | Current anchor date (ISO 8601 with offset) |
+| `view` | `CalendarView` | Active view (`'month'`, `'week'`, `'day'`, or plugin view) |
+| `events` | `CalendarEvent[]` | Normalized events held by the controller |
+| `resources` | `Resource[]` | Registered resources |
+| `timezone` | `string` | Active IANA timezone |
+| `locale` | `string` | Active BCP 47 locale tag |
+| `firstDayOfWeek` | `number` | First day of week (`0 = Sunday`) |
+| `hiddenDays` | `Set<number> \| undefined` | Hidden weekday numbers |
+| `visibleRange` | `DateRange` | `{ start, end }` ISO range for the active view |
+
+### `HeadlessCalendarController` Methods
+
+- **Subscription & reads**: `getState()`, `subscribe(listener)` (returns unsubscribe function), `getEventsInRange(start, end)`
+- **Navigation**: `nextPeriod(step?)`, `prevPeriod(step?)`, `today()`, `selectDate(date)` (fires `onDateChange`), `setCurrentDate(date)` (silent update), `setView(view, date?)`
+- **Mutations & config**: `setEvents(events)`, `addEvent(event)`, `updateEvent(id, updates)`, `deleteEvent(id)`, `setResources(resources)`, `updateConfig(config)`
+
+## View-Model Builders
+
+Every builder is a pure function with zero side effects:
+
+| Builder | Input highlights | Output |
+| --- | --- | --- |
+| `buildMonthViewModel` | `currentDate`, `events`, `firstDayOfWeek`, `hiddenDays`, `timezone`, `locale` | Weeks array (`MonthWeekViewModel[]`) and cells (`MonthCellViewModel[]`) |
+| `buildTimeGridViewModel` | `view` (`'week' \| 'day'`), `currentDate`, `events`, `hours`, `businessHours`, `timezone`, `locale` | Visible columns (`TimeGridColumnViewModel[]`) and all-day / timed partitions |
+| `buildResourceTimelineViewModel` | `view`, `orientation`, `granularity`, `currentDate`, `resources`, `events`, `timezone` | Resource rows (`ResourceTimelineRowViewModel[]`) and bars |
+| `buildYearViewModel` | `currentDate`, `events`, `firstDayOfWeek`, `timezone`, `locale` | 12 months (`YearMonthViewModel[]`) with day cells and counts |
+| `buildAgendaViewModel` | `currentDate`, `events`, `window`, `timezone`, `locale` | Chronological day groups (`AgendaDayGroup[]`) |
+
+## `MountedCalendar` vs `HeadlessCalendarController`
+
+Framework adapters that mount the built-in renderer (`VueIlamyCalendarExposed`, `mountIlamyCalendar`, `mountSolidCalendar`, `<IlamyCalendar ref=... />` in Solid, `mountAngularCalendar`) return or expose a `MountedCalendar` handle in addition to `controller`. `MountedCalendar` adds UI-specific actions (`scrollToTime`, `refetchEvents`, `refetchResources`, `openEventForm`, `closeEventForm`, `addEvent`, `updateEvent`, `deleteEvent`, `applyScopedEdit`, `applyScopedDelete`, `getSnapshot`, `subscribeSnapshot`, `update`, `destroy`) that also run registered plugins (like recurrence expansion and `onEventsChange` batches).
+
+When building your own framework wrapper or custom store, you can check how Vue (`useIlamyCalendar`), Svelte (`createIlamyCalendar`), Solid (`createIlamyCalendar`), and Angular (`createAngularCalendar`) wrap `createCalendarController` and `pickControllerActions`.
+
+## Temporal Date Helpers
+
+Never pull `dayjs` or hand-roll timezone math. `@ilamy/calendar` exports immutable, timezone-safe Temporal primitives backed by `temporal-polyfill`:
+
+- `now(timezone?)`, `parseDate(input, timezone?)`, `toOffsetIso(zonedDate)`, `toUtcIso(zonedDate)`, `toDate(zonedDate)`
+- `add(date, amount, unit)`, `subtract(date, amount, unit)`, `startOf(date, unit)`, `endOf(date, unit)`, `withTime(date, { hour, minute })`, `withZone(date, timezone)`
+- `formatDate(date, formatOrIntlOptions, locale?)`, `formatDateRange(start, end, options, locale?)`, `isSameDay`, `isBefore`, `isAfter`, `overlapsRange`

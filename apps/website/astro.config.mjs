@@ -8,6 +8,9 @@ import tsconfigPaths from 'vite-tsconfig-paths'
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://ilamy.dev',
+	redirects: {
+		'/docs/features/ical-export': '/docs/plugins/ical',
+	},
 	server: {
 		host: true,
 		port: 4200,
@@ -56,10 +59,18 @@ export default defineConfig({
 							slug: 'docs/getting-started/installation',
 						},
 						{ label: 'Usage', slug: 'docs/getting-started/usage' },
-						{
-							label: 'Vue, Svelte, Solid & Angular',
-							slug: 'docs/frameworks/overview',
-						},
+					],
+				},
+				{
+					label: 'Frameworks',
+					items: [
+						{ label: 'Overview', slug: 'docs/frameworks/overview' },
+						{ label: 'React', slug: 'docs/frameworks/react' },
+						{ label: 'Vue', slug: 'docs/frameworks/vue' },
+						{ label: 'Svelte', slug: 'docs/frameworks/svelte' },
+						{ label: 'Solid', slug: 'docs/frameworks/solid' },
+						{ label: 'Angular', slug: 'docs/frameworks/angular' },
+						{ label: 'Headless Core', slug: 'docs/frameworks/headless' },
 					],
 				},
 				{
@@ -93,7 +104,6 @@ export default defineConfig({
 							label: 'Internationalization',
 							slug: 'docs/features/internationalization',
 						},
-						{ label: 'iCal Export', slug: 'docs/features/ical-export' },
 					],
 				},
 				{

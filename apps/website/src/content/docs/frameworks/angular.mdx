@@ -1,0 +1,243 @@
+---
+title: Angular 22
+description: Use @ilamy/calendar/angular with <ilamy-calendar>, Angular Signals, template refs, mountAngularCalendar, and SlotMount.
+slug: docs/frameworks/angular
+---
+
+`@ilamy/calendar/angular` ships the standards-based `<ilamy-calendar>` Custom Element (`IlamyCalendarElement` via `registerIlamyCalendarElement`), the Angular Signals store `createAngularCalendar`, and `mountAngularCalendar` with zero React dependencies. Works seamlessly in zoneless Angular 22 standalone components.
+
+## Setup (`<ilamy-calendar>`)
+
+Import `@ilamy/calendar/styles.css` once in `src/styles.css` (or before `@import 'tailwindcss';` — see [Installation](/docs/getting-started/installation)), register `<ilamy-calendar>`, and add `CUSTOM_ELEMENTS_SCHEMA`:
+
+```ts title="calendar.component.ts"
+import {
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  computed,
+  signal,
+} from '@angular/core'
+import type { CalendarEvent, EventsChange } from '@ilamy/calendar'
+import { registerIlamyCalendarElement } from '@ilamy/calendar/angular'
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
+
+registerIlamyCalendarElement()
+
+const plugins = [interactionPlugin({ dragToCreate: true })]
+
+@Component({
+  selector: 'app-calendar',
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `
+    <div style="height: 600px">
+      <ilamy-calendar
+        style="display: block; width: 100%; height: 100%"
+        [options]="calendarOptions()"
+        (eventsChange)="onEventsChange($event)"
+      ></ilamy-calendar>
+    </div>
+  `,
+})
+export class CalendarComponent {
+  readonly events = signal<CalendarEvent[]>([
+    {
+      id: '1',
+      title: 'Team Standup',
+      start: '2026-11-19T09:30:00-05:00',
+      end: '2026-11-19T10:00:00-05:00',
+      backgroundColor: '#dbeafe',
+      color: '#1d4ed8',
+    },
+  ])
+
+  readonly calendarOptions = computed(() => ({
+    events: this.events(),
+    plugins,
+    timezone: 'America/New_York',
+    nowIndicator: true,
+  }))
+
+  onEventsChange(event: Event): void {
+    const change = (event as CustomEvent<EventsChange>).detail
+    console.log('Batch change:', change)
+  }
+}
+```
+
+## Element Properties & CustomEvents
+
+`<ilamy-calendar>` exposes direct Angular property bindings for `[options]`, `[events]`, `[resources]`, `[initialView]`, `[initialDate]`, `[timezone]`, `[locale]`, `[unstyled]`, `[slotProps]`, `[slots]`, `[allDaySlot]`, `[scrollTime]`, `[scrollToNow]`, `[plugins]`, `[eventHeight]`, and `[eventSpacing]`. Pass any remaining `DomCalendarOptions` keys (such as `controller`, `businessHours`, `loading`, `eventAllow`, `isCellDisabled`, `className`) inside `[options]`.
+
+Every DOM CustomEvent bubbles with its payload on `(event as CustomEvent).detail`:
+
+| Event binding | `CustomEvent.detail` type |
+| --- | --- |
+| `(eventAdd)` | `CalendarEvent` |
+| `(eventUpdate)` | `CalendarEvent` |
+| `(eventDelete)` | `CalendarEvent` |
+| `(eventsChange)` | `EventsChange` |
+| `(eventClick)` | `CalendarEvent` |
+| `(cellClick)` | `CellInfo` |
+| `(rangeSelect)` | `CellInfo` |
+| `(viewChange)` | `CalendarView` |
+| `(dateChange)` | `{ date: IsoDateString; range: DateRange }` |
+
+## Alternatives to React's `useIlamyCalendarContext`
+
+Angular does not use `useIlamyCalendarContext()`. Depending on where your code runs, use one of these three approaches:
+
+### 1. Inside Custom UI: Imperative `SlotMount<P>` Contracts
+
+Pass `SlotMount<P>` objects in `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`). Each slot mounts into a persistent host `HTMLElement` once and receives updated context via `update(nextProps)`:
+
+```ts title="header-slot.ts"
+import type { HeaderSlotContext, SlotMount } from '@ilamy/calendar'
+
+export const angularHeaderSlot: SlotMount<HeaderSlotContext> = {
+  mount: (host, initialProps) => {
+    let ctx = initialProps
+    const bar = document.createElement('div')
+    bar.className = 'flex items-center justify-between border-b p-2'
+    bar.innerHTML = `
+      <div class="flex gap-1">
+        <button data-role="prev" type="button">Prev</button>
+        <button data-role="today" type="button">Today</button>
+        <button data-role="next" type="button">Next</button>
+      </div>
+      <strong data-role="title"></strong>
+      <button data-role="new" type="button">+ New</button>
+    `
+
+    const titleEl = bar.querySelector('[data-role="title"]')!
+    bar.querySelector<HTMLButtonElement>('[data-role="prev"]')!.onclick = () => ctx.prevPeriod()
+    bar.querySelector<HTMLButtonElement>('[data-role="today"]')!.onclick = () => ctx.today()
+    bar.querySelector<HTMLButtonElement>('[data-role="next"]')!.onclick = () => ctx.nextPeriod()
+    bar.querySelector<HTMLButtonElement>('[data-role="new"]')!.onclick = () => ctx.openEventForm()
+
+    const sync = (next: HeaderSlotContext) => {
+      ctx = next
+      titleEl.textContent = next.title
+    }
+
+    sync(initialProps)
+    host.appendChild(bar)
+
+    return {
+      update: (next) => sync(next),
+      destroy: () => bar.remove(),
+    }
+  },
+}
+```
+
+### 2. Imperative Control from Outside: Template `#cal` or `mountAngularCalendar`
+
+Reference `#cal` on `<ilamy-calendar>` with Angular's `viewChild` to invoke `nextPeriod()`, `prevPeriod()`, `today()`, `setView(view)`, `scrollToTime(time)`, `refetchEvents()`, `refetchResources()`, or `getController()`:
+
+```ts title="angular-template-ref.component.ts"
+import {
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  type ElementRef,
+  viewChild,
+} from '@angular/core'
+import {
+  type IlamyCalendarElement,
+  registerIlamyCalendarElement,
+} from '@ilamy/calendar/angular'
+
+registerIlamyCalendarElement()
+
+@Component({
+  selector: 'app-toolbar-control',
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `
+    <div class="mb-2 flex gap-2">
+      <button (click)="cal()?.nativeElement?.prevPeriod()">Prev</button>
+      <button (click)="cal()?.nativeElement?.today()">Today</button>
+      <button (click)="cal()?.nativeElement?.nextPeriod()">Next</button>
+      <button (click)="cal()?.nativeElement?.setView('week')">Week</button>
+      <button (click)="cal()?.nativeElement?.scrollToTime('09:00')">Jump to 9 AM</button>
+    </div>
+
+    <ilamy-calendar
+      #cal
+      style="display: block; height: 600px"
+      [events]="events"
+    ></ilamy-calendar>
+  `,
+})
+export class ToolbarControlComponent {
+  readonly cal = viewChild<ElementRef<IlamyCalendarElement>>('cal')
+  events = [/* ... */]
+}
+```
+
+If you prefer attaching directly to a plain container element with full `MountedCalendar` access (`openEventForm`, `addEvent`, `updateEvent`, `deleteEvent`, `subscribeSnapshot`), call `mountAngularCalendar(element, options)` inside `afterNextRender` and clean up with `mounted.destroy()` on `DestroyRef`.
+
+### 3. Reactive External State: `createAngularCalendar` Signals Store
+
+`createAngularCalendar(options)` wraps the headless controller in native Angular `Signal`s (`state`, `currentDate`, `view`, `events`, `resources`, `visibleRange` — all read-only signals) plus navigation/mutation methods and `destroy()`. Unsubscribe cleanly using `DestroyRef` and link it to `<ilamy-calendar>` through `[options]`:
+
+```ts title="angular-signals-sync.component.ts"
+import {
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  computed,
+  DestroyRef,
+  inject,
+} from '@angular/core'
+import {
+  createAngularCalendar,
+  registerIlamyCalendarElement,
+} from '@ilamy/calendar/angular'
+
+registerIlamyCalendarElement()
+
+@Component({
+  selector: 'app-signals-calendar',
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `
+    <div class="mb-2 flex items-center gap-2">
+      <span>{{ cal.view() }} — {{ cal.visibleRange().start }} → {{ cal.visibleRange().end }}</span>
+      <button (click)="cal.prevPeriod()">Prev</button>
+      <button (click)="cal.today()">Today</button>
+      <button (click)="cal.nextPeriod()">Next</button>
+      <button (click)="cal.setView('week')">Week</button>
+    </div>
+
+    <ilamy-calendar
+      style="display: block; height: 600px"
+      [options]="options()"
+      [events]="events"
+    ></ilamy-calendar>
+  `,
+})
+export class SignalsCalendarComponent {
+  readonly cal = createAngularCalendar({
+    initialView: 'month',
+    timezone: 'America/New_York',
+  })
+
+  readonly options = computed(() => ({
+    controller: this.cal.controller,
+  }))
+
+  events = [/* ... */]
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.cal.destroy())
+  }
+}
+```
+
+:::tip[Shared controller options]
+When passing `controller: cal.controller` inside `[options]`, set `initialView`, `initialDate`, `timezone`, `onDateChange`, and `onViewChange` on `createAngularCalendar(...)`. To mutate events on a mounted `<ilamy-calendar>`, update your bound `[events]` signal/array rather than calling `cal.addEvent()` directly, so plugin normalization and UI rows stay in sync.
+:::
+
+## Live Example
+
+Explore [examples/angular](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/angular) for runnable Angular 22 standalone zoneless examples with Plain CSS, Unstyled + `slotProps`, and Tailwind CSS v4 + custom `SlotMount` dialogs.

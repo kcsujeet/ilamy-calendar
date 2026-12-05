@@ -1,7 +1,11 @@
-import type { CalendarEvent, IsoDateString, Resource } from '@ilamy/calendar'
+import type {
+	CalendarEvent,
+	IsoDateString,
+	RenderCurrentTimeIndicatorProps,
+	Resource,
+} from '@ilamy/calendar'
 import {
 	type EventFormProps,
-	type RenderCurrentTimeIndicatorProps,
 	useIlamyCalendarContext,
 } from '@ilamy/calendar/react'
 import { Button } from '../../../components/ui/button'

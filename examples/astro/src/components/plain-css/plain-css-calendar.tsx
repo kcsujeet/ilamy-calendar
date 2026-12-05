@@ -1,5 +1,3 @@
-'use client'
-
 import { IlamyCalendar } from '@ilamy/calendar/react'
 import { useState } from 'react'
 import './plain-css-calendar.css'

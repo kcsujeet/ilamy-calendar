@@ -10,29 +10,35 @@ The interaction plugin adds pointer and touch **event drag-and-drop**, **event e
 
 ## Installation
 
-Import `interactionPlugin` from the `@ilamy/calendar/plugins/interaction` subpath and pass it to `plugins`:
+Import `interactionPlugin` from `@ilamy/calendar/plugins/interaction` and define your `plugins` array outside your component so the same plugin instances are reused across re-renders:
 
 ```tsx
 import { IlamyCalendar } from '@ilamy/calendar/react';
 import { interactionPlugin } from '@ilamy/calendar/plugins/interaction';
+
+const plugins = [
+  interactionPlugin({
+    draggableEvents: true,
+    resizableEvents: 'both',
+    dragToCreate: true,
+    snapDuration: 15,
+  }),
+];
 
 export default function MyCalendar() {
   return (
     <IlamyCalendar
       events={events}
       initialView="week"
-      plugins={[
-        interactionPlugin({
-          draggableEvents: true,
-          resizableEvents: 'both',
-          dragToCreate: true,
-          snapDuration: 15,
-        }),
-      ]}
+      plugins={plugins}
     />
   );
 }
 ```
+
+:::tip[Why define `plugins` outside your component?]
+Callbacks and constraints (`onRangeSelect`, `eventAllow`, `onEventsChange`, etc.) live on `<IlamyCalendar />` instead of inside plugin options specifically so `plugins` stays pure and can be declared once at module scope with a stable reference.
+:::
 
 ## Options
 
@@ -47,7 +53,7 @@ interface InteractionPluginOptions {
   /** Allow dragging across empty cells to select a range and create an event. @default false */
   dragToCreate?: boolean;
   /** Finer snap interval in minutes for drags, resizes, and range selections. */
-  snapDuration?: SnapDuration; // 5 | 10 | 15 | 20 | 30 | 60
+  snapDuration?: SnapDuration; // 15 | 30
 }
 ```
 
@@ -56,7 +62,7 @@ interface InteractionPluginOptions {
 | `draggableEvents` | `boolean` | `true` | Allows dragging events to a new slot, day, or resource. |
 | `resizableEvents` | `'none' \| 'start' \| 'end' \| 'both'` | `'end'` | Controls which edges render resize handles (`'end'`, `'start'`, `'both'`, or `'none'`). |
 | `dragToCreate` | `boolean` | `false` | Enables dragging across empty cells to select a time range. |
-| `snapDuration` | `5 \| 10 \| 15 \| 20 \| 30 \| 60` | — | Overrides `slotDuration` for finer pointer snapping during drags, resizes, and range selections. |
+| `snapDuration` | `15 \| 30` | — | Overrides `slotDuration` for finer pointer snapping during drags, resizes, and range selections. |
 
 ## Callbacks & Constraints on `<IlamyCalendar />`
 
@@ -67,20 +73,26 @@ Constraint and callback props live directly on `<IlamyCalendar />`:
 - `businessHours`, `eventConstraint`, `selectConstraint`, `isCellDisabled`: constrain valid drop and selection targets.
 
 ```tsx
-<IlamyCalendar
-  events={events}
-  plugins={[interactionPlugin({ dragToCreate: true })]}
-  onRangeSelect={(selection, openEventForm) => {
-    console.log('selected', selection.start, selection.end);
-    openEventForm({
-      start: selection.start,
-      end: selection.end,
-      allDay: selection.allDay,
-      resource: selection.resource,
-    });
-  }}
-  eventAllow={({ event, start, end }) => start.getDay() !== 0}
-/>
+const plugins = [interactionPlugin({ dragToCreate: true })];
+
+export function InteractiveCalendar() {
+  return (
+    <IlamyCalendar
+      events={events}
+      plugins={plugins}
+      onRangeSelect={(selection, openEventForm) => {
+        console.log('selected', selection.start, selection.end);
+        openEventForm({
+          start: selection.start,
+          end: selection.end,
+          allDay: selection.allDay,
+          resource: selection.resource,
+        });
+      }}
+      eventAllow={(dropInfo) => new Date(dropInfo.start).getDay() !== 0}
+    />
+  );
+}
 ```
 
 ## Per-Event Overrides

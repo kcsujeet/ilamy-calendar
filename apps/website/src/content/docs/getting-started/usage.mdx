@@ -4,79 +4,185 @@ description: Get up and running with ilamy Calendar in just a few minutes.
 slug: docs/getting-started/usage
 ---
 
-import { Steps } from '@astrojs/starlight/components';
-import { Aside } from '@astrojs/starlight/components';
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Get up and running with ilamy Calendar in just a few minutes.
-
-## Basic Setup
-
-Once you've installed `@ilamy/calendar`, follow these steps to configure and use the calendar:
+Follow these steps after installing `@ilamy/calendar` to render your first calendar.
 
 <Steps>
 
-1. ### Import the Layered Stylesheet
+1. ### Load the Stylesheet Once
 
-   Import `@ilamy/calendar/styles.css` once in your application. It ships `@layer ilamy.base, ilamy.theme` and works standalone with **zero Tailwind installed** — no `@source` directive needed:
+   Pick **one** of these depending on your CSS setup:
 
-   ```ts title="main.tsx"
-   import '@ilamy/calendar/styles.css';
-   ```
+   <Tabs>
+     <TabItem label="Standard (No Tailwind)">
+       ```ts title="main.tsx"
+       import '@ilamy/calendar/styles.css';
+       ```
+     </TabItem>
+     <TabItem label="Tailwind CSS v4 / shadcn">
+       Import it **before** `@import 'tailwindcss';` so Tailwind utilities override calendar styles and shadcn tokens apply automatically:
 
-   If your app uses Tailwind CSS v4 (or shadcn/ui), import it **before** `@import 'tailwindcss';` in your CSS file:
+       ```css title="globals.css"
+       @import '@ilamy/calendar/styles.css';
+       @import 'tailwindcss';
+       ```
+     </TabItem>
+   </Tabs>
 
-   ```css title="globals.css"
-   @import '@ilamy/calendar/styles.css';
-   @import 'tailwindcss';
-   ```
+2. ### Render `<IlamyCalendar />`
 
-   <Aside>
-   When shadcn CSS variables (`--background`, `--foreground`, `--border`, `--primary`, `--muted`, `--radius`, `.dark`) are present on the page, `--ilamy-*` tokens inherit them automatically.
-   </Aside>
+   Give the wrapper element an explicit height (for scrolling time grids and sticky headers) and pass events with ISO 8601 strings or `Date` instances:
 
-2. ### Import and Use the Calendar
+   <Tabs>
+     <TabItem label="React 19">
+       ```tsx title="MyCalendar.tsx"
+       import { IlamyCalendar } from '@ilamy/calendar/react';
+       import type { CalendarEvent } from '@ilamy/calendar';
 
-   Import `IlamyCalendar` from `@ilamy/calendar/react` (or use `@ilamy/calendar/vue`, `@ilamy/calendar/svelte`, `@ilamy/calendar/solid`, or `@ilamy/calendar/angular`). Events accept plain ISO 8601 strings or native JavaScript `Date` objects:
+       const events: CalendarEvent[] = [
+         {
+           id: '1',
+           title: 'Team Standup',
+           start: '2026-03-02T09:00:00-05:00',
+           end: '2026-03-02T09:30:00-05:00',
+         },
+       ];
+
+       export default function MyCalendar() {
+         return (
+           <div style={{ height: '600px' }}>
+             <IlamyCalendar events={events} />
+           </div>
+         );
+       }
+       ```
+
+       See [React 19 Guide](/docs/frameworks/react).
+     </TabItem>
+     <TabItem label="Vue 3.5">
+       ```vue title="MyCalendar.vue"
+       <script setup lang="ts">
+       import { IlamyCalendar } from '@ilamy/calendar/vue';
+
+       const events = [
+         {
+           id: '1',
+           title: 'Team Standup',
+           start: '2026-03-02T09:00:00-05:00',
+           end: '2026-03-02T09:30:00-05:00',
+         },
+       ];
+       </script>
+
+       <template>
+         <div style="height: 600px">
+           <IlamyCalendar :events="events" />
+         </div>
+       </template>
+       ```
+
+       See [Vue 3.5 Guide](/docs/frameworks/vue).
+     </TabItem>
+     <TabItem label="Svelte 5">
+       ```svelte title="MyCalendar.svelte"
+       <script lang="ts">
+         import { ilamyCalendar } from '@ilamy/calendar/svelte';
+
+         const events = [
+           {
+             id: '1',
+             title: 'Team Standup',
+             start: '2026-03-02T09:00:00-05:00',
+             end: '2026-03-02T09:30:00-05:00',
+           },
+         ];
+       </script>
+
+       <div style="height: 600px" {@attach ilamyCalendar({ events })} />
+       ```
+
+       See [Svelte 5 Guide](/docs/frameworks/svelte).
+     </TabItem>
+     <TabItem label="Solid 2.0">
+       ```tsx title="MyCalendar.tsx"
+       import { IlamyCalendar } from '@ilamy/calendar/solid';
+
+       const events = [
+         {
+           id: '1',
+           title: 'Team Standup',
+           start: '2026-03-02T09:00:00-05:00',
+           end: '2026-03-02T09:30:00-05:00',
+         },
+       ];
+
+       export function MyCalendar() {
+         return (
+           <div style={{ height: '600px' }}>
+             <IlamyCalendar events={events} />
+           </div>
+         );
+       }
+       ```
+
+       See [Solid 2.0 Guide](/docs/frameworks/solid).
+     </TabItem>
+     <TabItem label="Angular 22">
+       ```ts title="my-calendar.component.ts"
+       import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+       import { registerIlamyCalendarElement } from '@ilamy/calendar/angular';
+
+       registerIlamyCalendarElement();
+
+       @Component({
+         selector: 'app-calendar',
+         standalone: true,
+         schemas: [CUSTOM_ELEMENTS_SCHEMA],
+         template: `<ilamy-calendar style="display: block; height: 600px" [events]="events"></ilamy-calendar>`,
+       })
+       export class MyCalendarComponent {
+         events = [
+           {
+             id: '1',
+             title: 'Team Standup',
+             start: '2026-03-02T09:00:00-05:00',
+             end: '2026-03-02T09:30:00-05:00',
+           },
+         ];
+       }
+       ```
+
+       See [Angular 22 Guide](/docs/frameworks/angular).
+     </TabItem>
+   </Tabs>
+
+   For framework-specific stores, emits, slots, and headless usage, see [Multi-Framework Support](/docs/frameworks/overview).
+
+3. ### Add Plugins (Optional)
+
+   Out of the box, the calendar renders Month, Week, and Day views with click callbacks (`onEventClick`, `onCellClick`). Import plugins only for extra features you need:
 
    ```tsx title="MyCalendar.tsx"
    import { IlamyCalendar } from '@ilamy/calendar/react';
-   import type { CalendarEvent } from '@ilamy/calendar';
-   import '@ilamy/calendar/styles.css';
+   import { interactionPlugin } from '@ilamy/calendar/plugins/interaction';
+   import { recurrencePlugin } from '@ilamy/calendar/plugins/recurrence';
+   import { yearPlugin } from '@ilamy/calendar/plugins/year';
+   import { agendaPlugin } from '@ilamy/calendar/plugins/agenda';
+   import { icalPlugin } from '@ilamy/calendar/plugins/ical';
 
-   const events: CalendarEvent[] = [
-     {
-       id: '1',
-       title: 'Team Standup',
-       start: '2026-03-02T09:00:00-05:00',
-       end: '2026-03-02T09:30:00-05:00',
-     },
+   const plugins = [
+     interactionPlugin({ dragToCreate: true }), // drag, resize, range select
+     recurrencePlugin(),                        // requires `rrule`
+     yearPlugin(),
+     agendaPlugin({ window: 'week' }),
+     icalPlugin(),
    ];
 
    export default function MyCalendar() {
      return (
        <div style={{ height: '600px' }}>
-         <IlamyCalendar events={events} />
-       </div>
-     );
-   }
-   ```
-
-3. ### Add plugins (optional)
-
-   The core ships **no plugins** by default. Capabilities like pointer drag/resize/drag-to-create, recurring events, agenda view, year view, and iCalendar export are opt-in: import them from their subpath and register them via the `plugins` prop. Skip this step if you don't need them.
-
-   ```tsx title="MyCalendar.tsx"
-   import { IlamyCalendar } from '@ilamy/calendar/react';
-   import { recurrencePlugin } from '@ilamy/calendar/plugins/recurrence';
-   import { yearPlugin } from '@ilamy/calendar/plugins/year';
-   import { icalPlugin } from '@ilamy/calendar/plugins/ical';
-
-   export default function MyCalendar() {
-     return (
-       <div style={{ height: '600px' }}>
-         <IlamyCalendar
-           plugins={[recurrencePlugin(), yearPlugin(), icalPlugin()]}
-         />
+         <IlamyCalendar events={events} plugins={plugins} />
        </div>
      );
    }

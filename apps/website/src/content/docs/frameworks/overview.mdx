@@ -1,36 +1,38 @@
 ---
 title: Multi-Framework Support
-description: Use @ilamy/calendar out of the box in React 19, Vue 3.5, Svelte 5, Solid 2.0, and Angular 22 from one shared headless core and internal Preact renderer.
+description: Use @ilamy/calendar in React 19, Vue 3.5+, Svelte 5+, Solid 2.0+, and Angular 22+ with shared plugins and CSS tokens.
 slug: docs/frameworks/overview
 ---
 
-import { Tabs, TabItem } from '@astrojs/starlight/components';
+import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
 
-`@ilamy/calendar` v4.0 is built around **one internal Preact renderer and built-in zero-dependency pointer drag/resize engine**, **one framework-agnostic plugin system**, and **one CSS token contract (`--ilamy-*`)** — wrapped symmetrically for **React 19**, **Vue 3.5**, **Svelte 5**, **Solid 2.0**, and **Angular 22**.
+`@ilamy/calendar` provides native adapters for **React 19, Vue 3.5+, Svelte 5+, Solid 2.0+, and Angular 22+**, plus a framework-agnostic headless core. All adapters share the same props, plugins, timezone engine, and `--ilamy-*` CSS tokens. Non-React adapters ship zero React code.
 
-Every adapter runs on the exact same TC39 Temporal date core, shared view-model builders, layout engine, internal renderer, and CSS styling contract (`@ilamy/calendar/styles.css`). In React, custom UIs (`slots`, `renderEvent`, `headerComponent`, `renderResource`, `renderEventForm`, `renderHour`, `renderCurrentTimeIndicator`, `onMoreEventsClick`) mount cleanly through React portals while `useIlamyCalendarContext()` and `ref` preserve the React DX. **Every adapter has zero third-party UI, CSS, date, or drag-and-drop dependencies**, and non-React adapters ship zero React code.
+## Package Entry Points
 
-## Entry Points
+| Target | Import | Version | Guide | Main Exports |
+| --- | --- | --- | --- | --- |
+| **Headless Core** | `@ilamy/calendar` | Any JS/TS | [Headless Core](/docs/frameworks/headless) | `createCalendarController`, Temporal date helpers, layout & view-model utilities, `defaultTranslations`, `createTranslator`, `SLOT_*`, shared domain & slot types (`CalendarEvent`, `Resource`, `BusinessHours`, `Translations`, `HeaderSlotContext`, `EventFormSlotContext`, `CalendarSlotProps`) |
+| **React** | `@ilamy/calendar/react` | React 19.2+ | [React Guide](/docs/frameworks/react) | `<IlamyCalendar />`, `useIlamyCalendarContext`, `IlamyCalendarProps`, `IlamyCalendarApi`, `IlamyPlugin`, `PluginView` |
+| **Vue** | `@ilamy/calendar/vue` | Vue 3.5+ | [Vue Guide](/docs/frameworks/vue) | `<IlamyCalendar />` (props, emits, scoped slots `#header`, `#event`, `#resource`, `#event-form`, `#more-events-dialog`, `#recurrence-scope-dialog`), `useIlamyCalendar`, `createVueSlotMount` |
+| **Svelte** | `@ilamy/calendar/svelte` | Svelte 5+ | [Svelte Guide](/docs/frameworks/svelte) | `ilamyCalendar` attachment (`{@attach}`), `ilamyCalendarAction` (`use:`), `createIlamyCalendar`, `createSvelteSlotMount`, `mountIlamyCalendar` |
+| **Solid** | `@ilamy/calendar/solid` | Solid 2.0+ | [Solid Guide](/docs/frameworks/solid) | `<IlamyCalendar />`, `createIlamyCalendar`, `createSolidSlotMount`, `mountSolidCalendar` |
+| **Angular** | `@ilamy/calendar/angular` | Angular 22+ | [Angular Guide](/docs/frameworks/angular) | `registerIlamyCalendarElement`, `IlamyCalendarElement` (`<ilamy-calendar>` Custom Element), `createAngularCalendar`, `mountAngularCalendar` |
+| **Plugins** | `@ilamy/calendar/plugins/{interaction,recurrence,agenda,year,ical}` | Any JS/TS | [Interaction Plugin](/docs/plugins/interaction) | `interactionPlugin`, `recurrencePlugin`, `agendaPlugin`, `yearPlugin`, `icalPlugin` |
+| **Stylesheets** | `@ilamy/calendar/styles.css`, `./styles/base.css`, `./styles/theme.css` | Pure CSS | [Styling](/docs/customization/styling) | Layered CSS (`@layer ilamy.base, ilamy.theme`) with Tailwind/shadcn auto-bridging and `--ilamy-*` tokens |
 
-| Target | Import | Version | What it exports |
-| --- | --- | --- | --- |
-| **Headless Core** | `@ilamy/calendar` | Any JS/TS | `createCalendarController`, Temporal helpers, layout engines, shared view-model builders, `defaultTranslations`, `createTranslator`, shared domain & slot types (`CalendarEvent`, `Resource`, `BusinessHours`, `Translations`, `CalendarPlugin`, `SlotName`, `CalendarSlotProps`, etc.) |
-| **React** | `@ilamy/calendar/react` | React 19.2+ | `<IlamyCalendar />`, `useIlamyCalendarContext`, `SLOT_*`, `IlamyPlugin`, `PluginView` (renders via the internal Preact renderer + React portals for region `slots` and React callbacks) |
-| **Vue** | `@ilamy/calendar/vue` | Vue 3.5+ | `<IlamyCalendar />` component (props, emits, persistent scoped slots `#header`/`#event`/`#resource`/`#eventForm`/`#moreEventsDialog`/`#recurrenceScopeDialog`), `useIlamyCalendar`, `createVueSlotMount` |
-| **Svelte** | `@ilamy/calendar/svelte` | Svelte 5+ | `ilamyCalendar` Svelte 5 Attachment (`{@attach}`), `ilamyCalendarAction` (`use:`), `createIlamyCalendar`, `createSvelteSlotMount`, `mountIlamyCalendar` |
-| **Solid** | `@ilamy/calendar/solid` | Solid 2.0+ | `<IlamyCalendar />` component, `createIlamyCalendar`, `createSolidSlotMount`, `mountSolidCalendar` |
-| **Angular** | `@ilamy/calendar/angular` | Angular 22+ | `registerIlamyCalendarElement`, `IlamyCalendarElement` (`<ilamy-calendar>` Custom Element with `[options]`/`[events]` & typed `CustomEvent`s), `createAngularCalendar`, `mountAngularCalendar` |
-| **Plugins (All Frameworks)** | `@ilamy/calendar/plugins/{recurrence,agenda,year,ical,interaction}` | Any JS/TS | Framework-agnostic plugins (`recurrencePlugin`, `agendaPlugin`, `yearPlugin`, `icalPlugin`, `interactionPlugin`) shared identically across React, Vue, Svelte, Solid, and Angular via `plugins` |
-| **Stylesheets** | `@ilamy/calendar/styles.css`, `./styles/base.css`, `./styles/theme.css` | Pure CSS | Layered CSS (`@layer ilamy.base, ilamy.theme`) with shadcn/Base UI auto-bridging, plus `unstyled` & `--ilamy-*` token hooks for Tailwind, StyleX, and MUI |
+Shared domain and slot types (`CalendarEvent`, `Resource`, `HeaderSlotContext`, `EventFormSlotContext`, `CalendarSlotProps`, etc.) and `SLOT_*` constants are exported exclusively from `@ilamy/calendar`, while each `@ilamy/calendar/<framework>` entry exports only its framework component, hooks/stores, and adapter-specific types.
 
 ## Quick Start by Framework
+
+Each example assumes you imported `@ilamy/calendar/styles.css` in your app entry (or before `@import 'tailwindcss';` in `globals.css`).
 
 <Tabs>
   <TabItem label="React 19">
     ```tsx
     import { IlamyCalendar } from '@ilamy/calendar/react'
+    import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
     import type { CalendarEvent } from '@ilamy/calendar'
-    import '@ilamy/calendar/styles.css'
 
     const events: CalendarEvent[] = [
       {
@@ -41,11 +43,14 @@ Every adapter runs on the exact same TC39 Temporal date core, shared view-model 
       },
     ]
 
+    const plugins = [interactionPlugin()]
+
     export function CalendarDemo() {
       return (
         <div style={{ height: '600px' }}>
           <IlamyCalendar
             events={events}
+            plugins={plugins}
             timezone="America/New_York"
             nowIndicator
             onEventsChange={(change) => console.log(change)}
@@ -59,9 +64,11 @@ Every adapter runs on the exact same TC39 Temporal date core, shared view-model 
     ```vue
     <script setup lang="ts">
     import { IlamyCalendar } from '@ilamy/calendar/vue'
+    import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
     import { icalPlugin } from '@ilamy/calendar/plugins/ical'
-    import '@ilamy/calendar/styles.css'
     import { ref } from 'vue'
+
+    const plugins = [interactionPlugin(), icalPlugin()]
 
     const events = ref([
       {
@@ -77,7 +84,7 @@ Every adapter runs on the exact same TC39 Temporal date core, shared view-model 
       <div style="height: 600px">
         <IlamyCalendar
           :events="events"
-          :plugins="[icalPlugin()]"
+          :plugins="plugins"
           timezone="America/New_York"
           now-indicator
           @events-change="(change) => console.log(change)"
@@ -94,8 +101,10 @@ Every adapter runs on the exact same TC39 Temporal date core, shared view-model 
     ```svelte
     <script lang="ts">
       import { ilamyCalendar } from '@ilamy/calendar/svelte'
+      import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
       import { icalPlugin } from '@ilamy/calendar/plugins/ical'
-      import '@ilamy/calendar/styles.css'
+
+      const plugins = [interactionPlugin(), icalPlugin()]
 
       let events = $state([
         {
@@ -111,7 +120,7 @@ Every adapter runs on the exact same TC39 Temporal date core, shared view-model 
       style="height: 600px"
       {@attach ilamyCalendar({
         events,
-        plugins: [icalPlugin()],
+        plugins,
         timezone: 'America/New_York',
         nowIndicator: true,
         onEventsChange: (change) => console.log(change),
@@ -123,8 +132,10 @@ Every adapter runs on the exact same TC39 Temporal date core, shared view-model 
     ```tsx
     import { createSignal } from 'solid-js'
     import { IlamyCalendar } from '@ilamy/calendar/solid'
+    import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
     import { icalPlugin } from '@ilamy/calendar/plugins/ical'
-    import '@ilamy/calendar/styles.css'
+
+    const plugins = [interactionPlugin(), icalPlugin()]
 
     export function CalendarDemo() {
       const [events] = createSignal([
@@ -140,7 +151,7 @@ Every adapter runs on the exact same TC39 Temporal date core, shared view-model 
         <div style={{ height: '600px' }}>
           <IlamyCalendar
             events={events()}
-            plugins={[icalPlugin()]}
+            plugins={plugins}
             timezone="America/New_York"
             nowIndicator
             onEventsChange={(change) => console.log(change)}
@@ -159,10 +170,12 @@ Every adapter runs on the exact same TC39 Temporal date core, shared view-model 
       signal,
     } from '@angular/core'
     import { registerIlamyCalendarElement } from '@ilamy/calendar/angular'
+    import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
     import { icalPlugin } from '@ilamy/calendar/plugins/ical'
-    import '@ilamy/calendar/styles.css'
 
     registerIlamyCalendarElement()
+
+    const plugins = [interactionPlugin(), icalPlugin()]
 
     @Component({
       selector: 'app-calendar-demo',
@@ -188,7 +201,7 @@ Every adapter runs on the exact same TC39 Temporal date core, shared view-model 
 
       readonly calendarOptions = computed(() => ({
         events: this.events(),
-        plugins: [icalPlugin()],
+        plugins,
         timezone: 'America/New_York',
         nowIndicator: true,
       }))
@@ -201,17 +214,54 @@ Every adapter runs on the exact same TC39 Temporal date core, shared view-model 
   </TabItem>
 </Tabs>
 
-## Bring Your Own Design System (Every Framework)
+## Context, State & Control Across Frameworks
 
-Every adapter shares **pure token-based styling** alongside **framework-native region slots**:
+In React, components inside slots read state via [`useIlamyCalendarContext()`](/docs/components/use-ilamy-calendar-context) and external toolbars read a `ref`. Other frameworks replace the hook with direct slot context and native reactive stores:
 
-### Framework-Agnostic Styling & Token Integration
+| Capability | React | Vue 3.5+ | Svelte 5 | Solid 2.0 | Angular 22 | Headless JS/TS |
+| --- | --- | --- | --- | --- | --- | --- |
+| Custom UI context | `useIlamyCalendarContext()` or `slots` props | Scoped slot props (`#header`, `#event`, `#event-form`, ...) | Slot component `$props()` (`+ getAllContexts()`) | Slot `Accessor<Ctx>` function (`ctx()`) | `SlotMount<P>` props | N/A |
+| External imperative handle | `ref` (`IlamyCalendarApi`) | Template `ref` (`VueIlamyCalendarExposed`) | `mountIlamyCalendar()` (`MountedSvelteCalendar`) | `ref={(cal) => ...}` / `mountSolidCalendar()` (`MountedCalendar`) | `#cal` (`IlamyCalendarElement`) / `mountAngularCalendar()` | `createCalendarController()` |
+| Reactive external store | `useIlamyCalendarContext()` | `useIlamyCalendar()` (`ShallowRef` + `ComputedRef`) | `createIlamyCalendar()` (`$derived` / `$effect`) | `createIlamyCalendar()` (`Accessor` signals) | `createAngularCalendar()` (`Signal`s + `destroy()`) | `controller.subscribe()` |
 
-- **Zero-config layered CSS (`@ilamy/calendar/styles.css`):** Works with zero Tailwind installed and automatically bridges shadcn/Base UI CSS variables (`--background`, `--foreground`, `--border`, `--primary`, `--muted`, `--radius`, `.dark`). For Tailwind v4, `@import '@ilamy/calendar/styles.css';` before `@import 'tailwindcss';` requires no `@source` directive.
-- **StyleX & Material UI Tokens:** Pass `--ilamy-*` CSS variables and compiled `stylex.props(...)` or MUI theme palette tokens directly through `slotProps.root` across any framework without any styling wrapper package. See [Styling & Themes](/docs/customization/styling).
-- **Unstyled + `slotProps` + `[data-ilamy-slot]`:** Import `@ilamy/calendar/styles/base.css` (structural layout only) or pass `unstyled: true` with `slotProps` (`root`, `header`, `toolbar`, `navButton`, `viewButton`, `viewButtonActive`, `grid`, `dayHeader`, `cell`, `cellToday`, `cellDisabled`, `cellNonBusiness`, `allDayRow`, `eventBar`, `resizeHandle`, `nowIndicator`, `moreLink`, `resourceHeader`) or override `[data-ilamy-slot="..."]` directly in CSS.
+See [useIlamyCalendarContext & Framework Alternatives](/docs/components/use-ilamy-calendar-context#using-vue-svelte-solid-or-angular) for side-by-side code snippets.
 
-### Custom Region Slots (Base UI, Radix, React Aria, MUI, bits-ui)
+## Styling & Custom UI Across Frameworks
 
-- **Zero-dependency native HTML defaults:** Built-in dialogs, popovers, inputs, selects, and checkboxes use semantic native HTML elements styled by `@ilamy/calendar/styles.css` (zero `@radix-ui/*`, zero icon packs, zero `@mui/material` runtime components).
-- **Persistent region slots across every framework:** Plug your own `header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, or `recurrenceScopeDialog` UI via `slots` (`ReactCalendarSlots` portals in React, scoped slots in Vue, `createSvelteSlotMount` / `createSolidSlotMount`, or `SlotMount` objects), while `--ilamy-*` tokens keep theme colors and spacing synchronized automatically. See [Customizing Components](/docs/customization/components).
+- **CSS & Tokens:** Every adapter respects `@ilamy/calendar/styles.css`, `unstyled` + `slotProps`, and `--ilamy-*` CSS variables. See [Styling & Themes](/docs/customization/styling).
+- **Custom Components:** Swap `header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, or `recurrenceScopeDialog` using framework-native `slots` (React portals, Vue scoped templates, Svelte/Solid components, or DOM `SlotMount` objects). See [Components & Region Slots](/docs/customization/components).
+
+## Framework Guides
+
+<CardGrid>
+  <Card title="React 19" href="/docs/frameworks/react">
+    Next.js 16 App Router, Astro 7, `ref`, `useIlamyCalendarContext`, and portal `slots`.
+
+    [Open React guide →](/docs/frameworks/react/)
+  </Card>
+  <Card title="Vue 3.5+" href="/docs/frameworks/vue">
+    Scoped slots, kebab-case emits, template refs, and `useIlamyCalendar`.
+
+    [Open Vue guide →](/docs/frameworks/vue/)
+  </Card>
+  <Card title="Svelte 5" href="/docs/frameworks/svelte">
+    Attachments, actions, `mountIlamyCalendar`, `createIlamyCalendar`, and Svelte slots.
+
+    [Open Svelte guide →](/docs/frameworks/svelte/)
+  </Card>
+  <Card title="Solid 2.0" href="/docs/frameworks/solid">
+    `<IlamyCalendar />`, `mountSolidCalendar`, `createIlamyCalendar`, and signal slots.
+
+    [Open Solid guide →](/docs/frameworks/solid/)
+  </Card>
+  <Card title="Angular 22" href="/docs/frameworks/angular">
+    `<ilamy-calendar>` Custom Element, `createAngularCalendar` signals, and `SlotMount`.
+
+    [Open Angular guide →](/docs/frameworks/angular/)
+  </Card>
+  <Card title="Headless Core" href="/docs/frameworks/headless">
+    Zero-UI controller, view-model builders, layout geometry, and Temporal helpers.
+
+    [Open Headless guide →](/docs/frameworks/headless/)
+  </Card>
+</CardGrid>

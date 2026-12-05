@@ -19,7 +19,8 @@ export const sampleEvents: CalendarEvent[] = [
 		title: 'Team Standup',
 		start: toOffsetIso(withTime(today, { hour: 9, minute: 30 })),
 		end: toOffsetIso(withTime(today, { hour: 10, minute: 0 })),
-		color: '#2563eb',
+		backgroundColor: '#dbeafe',
+		color: '#1d4ed8',
 	},
 	{
 		id: '2',
@@ -28,7 +29,8 @@ export const sampleEvents: CalendarEvent[] = [
 			withTime(add(today, 1, 'day'), { hour: 14, minute: 0 })
 		),
 		end: toOffsetIso(withTime(add(today, 1, 'day'), { hour: 15, minute: 30 })),
-		color: '#7c3aed',
+		backgroundColor: '#f3e8ff',
+		color: '#6d28d9',
 	},
 	{
 		id: '3',
@@ -36,7 +38,8 @@ export const sampleEvents: CalendarEvent[] = [
 		start: toOffsetIso(withTime(add(today, 2, 'day'), { hour: 0, minute: 0 })),
 		end: toOffsetIso(withTime(add(today, 4, 'day'), { hour: 0, minute: 0 })),
 		allDay: true,
-		color: '#059669',
+		backgroundColor: '#d1fae5',
+		color: '#047857',
 	},
 ]
 

@@ -317,4 +317,81 @@ console.log('SUBPATH_OK:' + jsSubpaths.length + ':' + cssSubpaths.length);
 			`SUBPATH_OK:${jsSubpaths.length}:${cssSubpaths.length}`
 		)
 	})
+
+	it('exports shared domain/slot types and SLOT_* exclusively from core, not framework adapters', async () => {
+		const parseExportedSymbols = (dts: string): Set<string> => {
+			const names = new Set<string>()
+			for (const match of dts.matchAll(/export\s*(?:type\s*)?\{([^}]+)\}/g)) {
+				for (const item of match[1].split(',')) {
+					const trimmed = item.trim()
+					if (!trimmed) continue
+					const parts = trimmed.split(/\s+as\s+/)
+					names.add((parts[1] ?? parts[0]).trim())
+				}
+			}
+			return names
+		}
+
+		const sharedCoreSymbols = [
+			'HeaderSlotContext',
+			'EventSlotContext',
+			'ResourceSlotContext',
+			'EventFormSlotContext',
+			'MoreEventsDialogSlotContext',
+			'RecurrenceScopeDialogSlotContext',
+			'SlotContextMap',
+			'SlotName',
+			'CalendarSlotProps',
+			'CellInfo',
+			'DateRange',
+			'EventSegment',
+			'EventsFetcher',
+			'EventsFetchInfo',
+			'ResourcesFetcher',
+			'OpenEventFormInput',
+			'RenderCurrentTimeIndicatorProps',
+			'CalendarClassesOverride',
+			'CalendarConstraint',
+			'SlotDuration',
+			'SnapDuration',
+			'WeekNumberCalculation',
+			'SLOT_EVENT_FORM',
+			'SLOT_EVENT_MUTATION_SCOPE',
+			'SLOT_TOOLBAR',
+		]
+
+		const coreExports = parseExportedSymbols(
+			readFileSync(resolve(DIST_DIR, 'index.d.ts'), 'utf8')
+		)
+		for (const sym of sharedCoreSymbols) {
+			expect(coreExports.has(sym), `core dist/index.d.ts missing ${sym}`).toBe(
+				true
+			)
+		}
+
+		const adapterNames = ['react', 'vue', 'svelte', 'solid', 'angular']
+		for (const adapter of adapterNames) {
+			const adapterExports = parseExportedSymbols(
+				readFileSync(resolve(DIST_DIR, `adapters/${adapter}.d.ts`), 'utf8')
+			)
+			for (const sym of [
+				...sharedCoreSymbols,
+				'EventMutationScopeSlotContext',
+				'ToolbarSlotContext',
+				'PluginEventFormContext',
+			]) {
+				expect(
+					adapterExports.has(sym),
+					`adapters/${adapter}.d.ts should not re-export core symbol ${sym}`
+				).toBe(false)
+			}
+		}
+
+		const reactMod = (await import(
+			resolve(DIST_DIR, 'adapters/react.js')
+		)) as Record<string, unknown>
+		expect(reactMod).not.toHaveProperty('SLOT_EVENT_FORM')
+		expect(reactMod).not.toHaveProperty('SLOT_EVENT_MUTATION_SCOPE')
+		expect(reactMod).not.toHaveProperty('SLOT_TOOLBAR')
+	})
 })

@@ -1,14 +1,12 @@
 ---
 title: Installation
-description: Get started with ilamy Calendar by installing it via your preferred package manager.
+description: Install @ilamy/calendar and configure styles for your framework.
 slug: docs/getting-started/installation
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-## Installation
-
-Get started with ilamy Calendar by installing it via your preferred package manager:
+## 1. Install `@ilamy/calendar`
 
 <Tabs>
   <TabItem label="npm">
@@ -33,44 +31,43 @@ Get started with ilamy Calendar by installing it via your preferred package mana
   </TabItem>
 </Tabs>
 
-No external date library, drag-and-drop package, or UI component/CSS library is required — `@ilamy/calendar` uses only `temporal-polyfill` and internal `preact` (never leaked into public `.d.ts` or headless `@ilamy/calendar`), running on TC39 Temporal and `Intl.DateTimeFormat` with plain ISO 8601 strings and `Date` inputs.
+## 2. Import the Stylesheet (One Place Only)
 
-## Stylesheet (`@ilamy/calendar/styles.css`)
+Choose **one** option below depending on whether your app uses Tailwind CSS v4:
 
-Import the layered stylesheet once in your app entry (works standalone with **zero Tailwind installed**, and no `@source` directive is needed):
+<Tabs>
+  <TabItem label="Standard (No Tailwind)">
+    Import `@ilamy/calendar/styles.css` once in your app entry (for example `main.tsx` or `app.ts`):
 
-```ts
-import '@ilamy/calendar/styles.css';
-```
+    ```ts
+    import '@ilamy/calendar/styles.css';
+    ```
+  </TabItem>
+  <TabItem label="Tailwind CSS v4 / shadcn">
+    Import `@ilamy/calendar/styles.css` **before** `@import 'tailwindcss';` in your global CSS file, and remove any v3 `@source` line pointing at `node_modules/@ilamy/calendar`. Do **not** import `styles.css` again in JS.
 
-If your app uses Tailwind CSS v4, import `@ilamy/calendar/styles.css` **before** `@import 'tailwindcss';` so Tailwind utilities sit in a higher cascade layer and shadcn variables (`--background`, `--foreground`, `--border`, `--primary`, `--muted`, `--radius`, `.dark`) are inherited automatically:
+    ```css title="globals.css"
+    @import '@ilamy/calendar/styles.css';
+    @import 'tailwindcss';
+    ```
 
-```css title="globals.css"
-@import '@ilamy/calendar/styles.css';
-@import 'tailwindcss';
-```
+    Importing it first ensures CSS `@layer` priority lets Tailwind utilities override calendar styles, and shadcn variables (`--background`, `--foreground`, `--border`, `--primary`, `--muted`, `--radius`, `.dark`) are inherited automatically.
+  </TabItem>
+</Tabs>
 
-For completely custom or unstyled builds, import only the structural layout layer (`@ilamy/calendar/styles/base.css`) or pass `unstyled` with `slotProps`. `@ilamy/calendar/styles.css` works standalone with zero framework lock-in, and pairs directly with Tailwind, StyleX, or MUI tokens via CSS custom properties and `slotProps`. See [Styling & Themes](/docs/customization/styling).
+Want full control with Tailwind classes instead of built-in visual styles? Import `@ilamy/calendar/styles/base.css` (structural layout only) and pass `unstyled` with `slotProps` — see [Styling & Themes](/docs/customization/styling).
 
-## Peer dependencies
+## 3. Optional Peer Dependencies
 
-`temporal-polyfill` and internal `preact` are the only runtime dependencies (`preact` stays internal and never appears in public `.d.ts`). Zero external UI component, icon, styling, date, or drag-and-drop libraries are bundled.
+No date library, drag-and-drop package, or UI component library is required. Install only what matches your stack:
 
-All framework, feature, and styling peer dependencies are **optional** — install only what you use:
+| Package | Needed when using |
+|---|---|
+| `react` & `react-dom` (`^19.2.0`) | `@ilamy/calendar/react` |
+| `vue` (`^3.5.0`) | `@ilamy/calendar/vue` |
+| `svelte` (`^5.0.0`) | `@ilamy/calendar/svelte` |
+| `solid-js` (`^2.0.0`) | `@ilamy/calendar/solid` |
+| `@angular/core` (`^22.0.0`) | `@ilamy/calendar/angular` |
+| `rrule` | `@ilamy/calendar/plugins/recurrence` (recurring events) |
 
-### Frameworks
-- `react` and `react-dom` (`^19.2.0`) — for `@ilamy/calendar/react` (React 19)
-- `vue` (`^3.5.0`) — for `@ilamy/calendar/vue` (Vue 3.5+, zero React dependency)
-- `svelte` (`^5.0.0`) — for `@ilamy/calendar/svelte` (Svelte 5+, zero React dependency)
-- `solid-js` (`^2.0.0`) — for `@ilamy/calendar/solid` (Solid 2.0+, zero React dependency)
-- `@angular/core` (`^22.0.0`) — for `@ilamy/calendar/angular` (Angular 22+, zero React dependency)
-
-### Optional Features
-- `rrule` — optional peer dependency needed only when using `@ilamy/calendar/plugins/recurrence`.
-
-### Styling
-- `tailwindcss` — genuinely optional; `@ilamy/calendar/styles.css` renders standalone with zero Tailwind
-
-All five framework adapters share the same internal renderer, zero-dependency pointer drag/resize engine, and `--ilamy-*` CSS token layer with zero framework lock-in. The headless core (`@ilamy/calendar`) requires zero framework peer dependencies. See [Multi-Framework Support](/docs/frameworks/overview) for guides across all frameworks.
-
-To localize date labels, set the `locale` prop to any BCP 47 locale tag (such as `"fr"`, `"de"`, `"ja"`, `"ar"`). No locale imports are needed. See [Internationalization](/docs/features/internationalization).
+Headless usage (`@ilamy/calendar`) requires zero peer dependencies. See [Multi-Framework Support](/docs/frameworks/overview) and [Internationalization](/docs/features/internationalization) for framework setup and locale tags (`'en'`, `'fr'`, `'de'`, `'ja'`, `'ar'`, etc. — no locale imports needed).

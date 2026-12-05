@@ -1,5 +1,3 @@
-'use client'
-
 import { IlamyCalendar } from '@ilamy/calendar/react'
 import { createTheme, ThemeProvider, useTheme } from '@mui/material'
 import { useMemo, useState } from 'react'

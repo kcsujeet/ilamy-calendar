@@ -1,6 +1,6 @@
 # Next.js + ilamy Calendar Example
 
-This example demonstrates how to integrate ilamy Calendar with Next.js 15 using the App Router.
+This example demonstrates how to integrate ilamy Calendar with Next.js 16 using the App Router.
 
 ## Key Integration Points
 
@@ -18,18 +18,27 @@ export default function Calendar() {
 }
 ```
 
-### 2. Peer Dependencies
+### 2. Stylesheet (`src/app/globals.css`)
 
-Make sure to install all required peer dependencies:
+Import `@ilamy/calendar/styles.css` **before** `@import 'tailwindcss';` in `src/app/globals.css` so Tailwind utilities sit in a higher cascade layer (no `@source` directive needed):
+
+```css
+@import '@ilamy/calendar/styles.css';
+@import 'tailwindcss';
+```
+
+### 3. Peer Dependencies
+
+Make sure to install React and React DOM (`tailwindcss` is optional — only needed for the Tailwind routes):
 
 ```bash
-npm install react react-dom tailwindcss tailwindcss-animate
+npm install react react-dom
 # or
-yarn add react react-dom tailwindcss tailwindcss-animate
+yarn add react react-dom
 # or
-pnpm add react react-dom tailwindcss tailwindcss-animate
+pnpm add react react-dom
 # or
-bun add react react-dom tailwindcss tailwindcss-animate
+bun add react react-dom
 ```
 
 ## Getting Started
@@ -99,11 +108,11 @@ nextjs/
 
 - The calendar component must be a client component (use `'use client'`)
 - Works with both Pages Router and App Router
-- Supports Next.js 14 and 15
+- Supports Next.js 16+ (App Router and Pages Router)
 - Full TypeScript support included
 - Tailwind CSS v4 uses `@import "tailwindcss"` in CSS (no config file needed)
 
 ## Learn More
 
-- [ilamy Calendar Documentation](https://ilamy.dev/docs)
+- [ilamy Calendar Documentation](https://ilamy.dev/docs/introduction)
 - [Next.js Documentation](https://nextjs.org/docs)

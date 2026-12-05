@@ -1,4 +1,5 @@
 import type {
+	CalendarClassesOverride,
 	CalendarEvent,
 	CalendarSlotProps,
 	CalendarSlots,
@@ -7,6 +8,7 @@ import type {
 	DomCalendarOptions,
 	EventsChange,
 	IsoDateString,
+	RenderCurrentTimeIndicatorProps,
 	SlotDuration,
 	TimeFormat,
 	Translations,
@@ -14,11 +16,9 @@ import type {
 	WeekNumberCalculation,
 } from '@ilamy/calendar'
 import type {
-	CalendarClassesOverride,
 	EventFormProps,
 	IlamyPlugin,
 	ReactCalendarSlots,
-	RenderCurrentTimeIndicatorProps,
 } from '@ilamy/calendar/react'
 import type { ReactNode } from 'react'
 import { createElement } from 'react'

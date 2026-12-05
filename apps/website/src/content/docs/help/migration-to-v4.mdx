@@ -1,22 +1,56 @@
 ---
 title: Migrating to v4
-description: Upgrade guide from @ilamy/calendar v3.x to v4.0.0.
+description: Complete upgrade guide from @ilamy/calendar v3.x to v4.0.0 — imports, CSS, Temporal ISO dates, opt-in plugins, rrule peer dependency, and breaking defaults.
 slug: docs/help/migration-to-v4
 ---
 
-v4.0.0 adopts symmetric entry points (`@ilamy/calendar` for the headless Temporal core, `@ilamy/calendar/react` for the React 19 component), ships a layered stylesheet (`@ilamy/calendar/styles.css`) that works with zero Tailwind installed, removes `dayjs` in favor of TC39 Temporal, standardizes public dates to ISO 8601 strings with explicit offsets, aligns defaults with FullCalendar and RFC 5545, extracts Year view and iCal export into opt-in plugins, and adds first-party **Vue 3.5, Svelte 5, Solid 2.0, and Angular 22** adapters.
+v4.0.0 separates framework adapters (`@ilamy/calendar/react`, `/vue`, `/svelte`, `/solid`, `/angular`) from the headless core (`@ilamy/calendar`), ships a standalone stylesheet (`@ilamy/calendar/styles.css`) with zero Tailwind required, replaces `dayjs` with TC39 Temporal ISO 8601 strings, moves `rrule` to an optional peer dependency, and makes interaction (`interactionPlugin`), Year view (`yearPlugin`), and iCal export (`icalPlugin`) opt-in plugins.
 
-## 1. Update React & CSS imports
+## What Broke? Quick Symptom → Fix
 
-React UI exports (`IlamyCalendar`, `useIlamyCalendarContext`, `IlamyPlugin`, `SLOT_*`) now live at `@ilamy/calendar/react`. Core types (`CalendarEvent`, `Resource`, `BusinessHours`, `Translations`, etc.) and headless utilities stay at `@ilamy/calendar`.
+| If you hit this after upgrading | Why it happened in v4 | Go to |
+|---|---|---|
+| `Module '"@ilamy/calendar"' has no exported member 'IlamyCalendar'` | React exports moved to `@ilamy/calendar/react` | [Update imports](#1-update-imports-and-removed-exports) |
+| `IlamyResourceCalendar` import error | Removed deprecated v2 alias; pass `resources` to `<IlamyCalendar>` | [Removed exports](#1-update-imports-and-removed-exports) |
+| Calendar renders unstyled or layout is broken | Stylesheet is no longer imported implicitly; remove v3 `@source` and import `@ilamy/calendar/styles.css` once | [Stylesheet & `@source`](#2-import-the-stylesheet-and-remove-source) |
+| `.format is not a function` or `Cannot find module 'dayjs'` | `dayjs`, `Dayjs`, and `ManipulateType` are removed; outputs are ISO strings with offsets | [Replace `dayjs`](#3-replace-dayjs-with-iso-8601-strings-or-date) |
+| Drag-and-drop, resize, or `drag-to-create` stopped working | Core is read-only unless `interactionPlugin()` is passed; `@ilamy/calendar/plugins/drag-to-create` is removed | [Interaction plugin](#4-opt-into-interactionplugin-and-nowindicator) |
+| Current-time indicator line disappeared | `nowIndicator` defaults to `false` (was `true`) | [Interaction & `nowIndicator`](#4-opt-into-interactionplugin-and-nowindicator) |
+| Year view or Export button disappeared | Year view and iCal export moved to `yearPlugin()` and `icalPlugin()` | [Year & iCal plugins](#5-opt-into-yearplugin-and-icalplugin) |
+| `Cannot find module 'rrule'` or `generateRecurringEvents` type error | `rrule` is now an optional peer dependency; `generateRecurringEvents` takes `IsoDateString \| ZonedDate` instead of `Dayjs` | [Recurrence plugin](#6-recurrence-plugin-install-rrule-explicitly) |
+| Events can be dropped onto closed business hours | `businessHours` now shades cells only; enforcement requires `eventConstraint="businessHours"` / `selectConstraint="businessHours"` | [Business hours](#7-opt-into-business-hours-enforcement) |
+| Event bar times changed or month clicks return `allDay: true` | `displayEventTime`/`displayEventEnd` defaults changed and month cells report `allDay: true` | [Display & selection defaults](#8-display-and-selection-defaults) |
 
-Import `@ilamy/calendar/styles.css` once and remove any Tailwind `@source` directive pointing at `node_modules/@ilamy/calendar/dist`:
+---
+
+## 1. Update imports and removed exports
+
+Move React UI exports from `@ilamy/calendar` to `@ilamy/calendar/react`. All shared domain types, slot context types, `SLOT_*` constants, and headless helpers remain exported exclusively from `@ilamy/calendar` so React, Vue, Svelte, Solid, and Angular use one canonical type source.
+
+| Package entry | Exports in v4 |
+|---|---|
+| `@ilamy/calendar/react` | `IlamyCalendar`, `useIlamyCalendarContext`, `IlamyCalendarProps`, `IlamyCalendarApi`, `IlamyPlugin`, `PluginView`, `EventFormProps`, `ReactCalendarSlots`, `CalendarThemeAdapter` |
+| `@ilamy/calendar` | `createCalendarController`, Temporal helpers (`now`, `parseDate`, `add`, `formatDate`, ...), view-model builders, `defaultTranslations`, `createTranslator`, `SLOT_*`, shared domain & slot types (`CalendarEvent`, `Resource`, `BusinessHours`, `Translations`, `CellInfo`, `DateRange`, `EventsChange`, `HeaderSlotContext`, `EventSlotContext`, `EventFormSlotContext`, `CalendarSlotProps`, `CalendarClassesOverride`, `RenderCurrentTimeIndicatorProps`) |
+| `@ilamy/calendar/{vue,svelte,solid,angular}` | Native adapters exporting only framework-specific components, hooks/stores, and types |
 
 ```diff
-- import { IlamyCalendar, useIlamyCalendarContext } from '@ilamy/calendar'
+- import { IlamyCalendar, IlamyResourceCalendar, useIlamyCalendarContext } from '@ilamy/calendar'
 + import { IlamyCalendar, useIlamyCalendarContext } from '@ilamy/calendar/react'
-+ import '@ilamy/calendar/styles.css'
+  import type { CalendarEvent, Resource } from '@ilamy/calendar'
 ```
+
+Removed exports from v3:
+- **`IlamyResourceCalendar` / `IlamyResourceCalendarProps`:** Pass `resources={resources}` directly to `<IlamyCalendar />` from `@ilamy/calendar/react`.
+- **`dayjs`, `Dayjs`, `ManipulateType`:** No longer exported (see [Replace `dayjs`](#3-replace-dayjs-with-iso-8601-strings-or-date)).
+- **`@ilamy/calendar/plugins/drag-to-create`:** Replaced by `interactionPlugin({ dragToCreate: true })` from `@ilamy/calendar/plugins/interaction`.
+
+---
+
+## 2. Import the stylesheet and remove `@source`
+
+`@ilamy/calendar/styles.css` ships all calendar, dialog, popover, input, select, and checkbox styles out of the box with `@layer ilamy.base, ilamy.theme`. Pick **one** import location:
+
+- **Tailwind CSS v4 / shadcn apps:** Import `@ilamy/calendar/styles.css` **before** `@import 'tailwindcss';` in `globals.css` (or `index.css`), and **delete** the v3 `@source` directive. Do not import `styles.css` again in JS:
 
 ```diff
   /* globals.css */
@@ -25,23 +59,31 @@ Import `@ilamy/calendar/styles.css` once and remove any Tailwind `@source` direc
 - @source "../node_modules/@ilamy/calendar/dist";
 ```
 
-In React, existing portal render props (`renderEvent`, `headerComponent`, `renderEventForm`, `renderResource`, `renderHour`, `renderCurrentTimeIndicator`, `onMoreEventsClick`), `useIlamyCalendarContext`, `ref`, `slotProps`, shadcn/Base UI `--background`/`--primary`/`--border`/`.dark` auto-bridging, and all plugins continue to work — alongside the framework-agnostic region `slots` API (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`).
+- **Non-Tailwind apps:** Import `@ilamy/calendar/styles.css` once in your root entry file (for example `main.tsx`):
 
-## 2. Single internal renderer, zero UI-library dependencies & optional peers
+```ts
+import '@ilamy/calendar/styles.css'
+```
 
-v4.0 wraps **one internal Preact renderer and built-in zero-dependency pointer drag/resize engine** across React, Vue, Svelte, Solid, and Angular, and removes all third-party UI-library and drag-and-drop dependencies (`@radix-ui/*`, `@dnd-kit/*`, `@mui/material`, `lucide-react`, `class-variance-authority`, `clsx`, `tailwind-merge`, and `tailwindcss`) — runtime `dependencies` contains only `temporal-polyfill` and internal `preact` (never leaked into public `.d.ts` or headless `@ilamy/calendar`).
+If you only installed `tailwindcss-animate` for `@ilamy/calendar`, you can uninstall it too. Want unstyled Tailwind classes via `slotProps`? Import `@ilamy/calendar/styles/base.css` and pass `unstyled` — see [Styling & Themes](/docs/customization/styling).
 
-- **Native HTML defaults & region slots:** Built-in dialogs, popovers, inputs, selects, and checkboxes render semantic native HTML elements styled by `@ilamy/calendar/styles.css`. Instead of unreleased primitive-level `CalendarComponents`, plug in **shadcn (Base UI or Radix)**, **MUI**, **bits-ui**, **React Aria**, or your own components via region `slots` (or React portal render props like `renderEventForm` and `headerComponent`) while `--ilamy-*` CSS tokens keep colors and spacing synchronized.
-- **Framework-agnostic plugins:** `@ilamy/calendar/plugins/{recurrence,agenda,year,ical,interaction}` share one plugin contract and work identically across React, Vue, Svelte, Solid, and Angular via `plugins`. Install `rrule` only if you use `@ilamy/calendar/plugins/recurrence`.
-- **Direct CSS & token styling recipes:** `@ilamy/calendar` ships `@ilamy/calendar/styles.css`, `./styles/base.css`, and `./styles/theme.css` directly (zero StyleX or MUI subpath packages). See [Styling & Themes](/docs/customization/styling) for copy-pasteable Tailwind, StyleX, and Material UI `--ilamy-*` token recipes.
+---
 
-## 3. Remove `dayjs` and pass ISO strings or `Date`
+## 3. Replace `dayjs` with ISO 8601 strings or `Date`
 
-`dayjs` is no longer a peer dependency and `dayjs`, `Dayjs`, and `ManipulateType` are no longer exported.
+`dayjs` is removed completely and replaced internally by zero-global-state TC39 Temporal math:
 
-- **Inputs** (`events`, `initialDate`, `setCurrentDate`, `addEvent`, `updateEvent`) accept ISO strings (`string`) or `Date` instances.
-- **Outputs** (`CalendarEvent.start/end`, `CellInfo`, `EventDropInfo`, `EventsFetchInfo`, `IlamyCalendarApi.currentDate`, callbacks) always return canonical ISO 8601 strings with explicit offset (e.g. `'2026-03-02T09:00:00-05:00'`).
-- **Locales**: Remove all `import 'dayjs/locale/...'` imports. `Intl.DateTimeFormat` handles BCP 47 `locale` values natively.
+- **Inputs** (`events`, `initialDate`, `setCurrentDate`, `selectDate`, `addEvent`, `updateEvent`) accept ISO 8601 strings or `Date` instances (`PublicDateInput`). Note: `YYYY-MM-DD` date-only strings are not supported for storage/transmission; use full ISO 8601 strings with explicit offsets (e.g. `'2026-03-02T09:00:00-05:00'`).
+- **Outputs & callbacks** return canonical ISO 8601 strings (`IsoDateString`) with explicit offset instead of `Dayjs` objects:
+  - `CalendarEvent.start` / `end`
+  - `CellInfo.start` / `end` (`onCellClick`, `isCellDisabled`, `getCellClassName`, `onRangeSelect`)
+  - `EventDropInfo.start` / `end` (`eventAllow`)
+  - `EventsFetchInfo.start` / `end` (`events` fetcher)
+  - `onDateChange(date, range)` (`date` is `IsoDateString`; `range.start` / `range.end` are `IsoDateString`)
+  - `onMoreEventsClick(day, events)` (`day` is `IsoDateString`)
+  - `renderHour(date)` (`date` is `IsoDateString`) and `renderCurrentTimeIndicator({ currentTime, rangeStart, rangeEnd, ... })`
+  - `useIlamyCalendarContext()` / `ref.current`: `currentDate`, `selectedDate`, and `currentRange` (`{ start, end }`)
+- **Locales:** Delete all `import 'dayjs/locale/...'` imports. Any BCP 47 `locale` string (e.g. `'fr'`, `'de'`, `'ja'`, `'ar'`) formats dates natively via `Intl.DateTimeFormat`.
 
 ```tsx
 // Before (v3)
@@ -59,23 +101,45 @@ import { IlamyCalendar } from '@ilamy/calendar/react'
 />
 ```
 
-## 4. Opt into pointer interactions (`interactionPlugin`) and the current time line (`nowIndicator`)
+If you need timezone-safe date arithmetic in app code, import `now`, `parseDate`, `add`, `subtract`, `withTime`, `formatDate`, or `toOffsetIso` from `@ilamy/calendar` instead of `dayjs`.
 
-Both are opt-in in v4.0 so a read-only calendar does not ship pointer drag/resize code in its initial bundle:
+---
+
+## 4. Opt into `interactionPlugin()` and `nowIndicator`
+
+To keep read-only bundles small, drag-and-drop, event resizing, range selection, and the current-time line are all opt-in in v4.0:
 
 ```tsx
-import { interactionPlugin } from '@ilamy/calendar/plugins/interaction';
+import { IlamyCalendar } from '@ilamy/calendar/react'
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
 
-<IlamyCalendar
-  events={events}
-  plugins={[interactionPlugin({ resizableEvents: 'both', dragToCreate: true })]}
-  nowIndicator
-/>
+const plugins = [
+  interactionPlugin({
+    draggableEvents: true,
+    resizableEvents: 'both',
+    dragToCreate: true,
+  }),
+]
+
+export function App({ events }) {
+  return <IlamyCalendar events={events} plugins={plugins} nowIndicator />
+}
 ```
 
-The calendar-level `editable`, `eventStartEditable`, `eventDurationEditable`, `eventResizableFromStart`, `snapDuration`, `disableDragAndDrop`, and `@ilamy/calendar/plugins/drag-to-create` APIs are replaced by `@ilamy/calendar/plugins/interaction` (`interactionPlugin({ draggableEvents, resizableEvents, dragToCreate, snapDuration })`) and `<IlamyCalendar onRangeSelect={...} />`. Per-event `editable`, `startEditable`, and `durationEditable` opt-out flags remain on `CalendarEvent`.
+| Removed v3 prop / package | v4 replacement |
+|---|---|
+| `disableDragAndDrop`, calendar-level `editable` | Omit `interactionPlugin()` (or pass `interactionPlugin({ draggableEvents: false })`); per-event `event.editable` stays on `CalendarEvent` |
+| Calendar-level `eventStartEditable` | Per-event `event.startEditable` stays on `CalendarEvent`; global moves live in `interactionPlugin({ draggableEvents })` |
+| Calendar-level `eventDurationEditable`, `eventResizableFromStart` | `interactionPlugin({ resizableEvents: 'none' \| 'start' \| 'end' \| 'both' })` (and per-event `event.durationEditable`) |
+| `snapDuration` prop on `<IlamyCalendar>` | `interactionPlugin({ snapDuration: 15 \| 30 })` |
+| `@ilamy/calendar/plugins/drag-to-create` + plugin callbacks | `interactionPlugin({ dragToCreate: true })` + `<IlamyCalendar onRangeSelect={...} />` |
+| `nowIndicator` default `true` | Defaults to `false` — pass `nowIndicator` explicitly |
 
-## 5. Add `yearPlugin()` and `icalPlugin()` if you use Year view or iCal export
+---
+
+## 5. Opt into `yearPlugin()` and `icalPlugin()`
+
+Year view and iCalendar (`.ics`) export are separate opt-in plugins in v4.0:
 
 ```tsx
 import { IlamyCalendar } from '@ilamy/calendar/react'
@@ -83,35 +147,93 @@ import { yearPlugin } from '@ilamy/calendar/plugins/year'
 import { icalPlugin } from '@ilamy/calendar/plugins/ical'
 
 const plugins = [yearPlugin(), icalPlugin()]
-<IlamyCalendar events={events} plugins={plugins} />
+
+export function App({ events }) {
+  return <IlamyCalendar events={events} plugins={plugins} />
+}
 ```
 
-`hideExportButton` has been removed — omit `icalPlugin()` or pass `icalPlugin({ showToolbarButton: false })`.
+- `hideExportButton` has been removed — omit `icalPlugin()` if you do not want `.ics` export, or pass `icalPlugin({ showToolbarButton: false })` to hide the header button while still declaring the plugin.
+- Call `exportToICalendar` / `downloadICalendar` programmatically from `@ilamy/calendar/plugins/ical` (see [iCal Export Plugin](/docs/plugins/ical)).
 
-## 6. Business hours now shade only by default
+---
 
-`businessHours` visually shades non-business cells (`data-non-business="true"`) without blocking clicks, drags, or resizes. To enforce hard business-hours boundaries, pass `eventConstraint` and/or `selectConstraint`:
+## 6. Recurrence plugin: install `rrule` explicitly
+
+In v3, `rrule` was installed automatically as a direct dependency of `@ilamy/calendar`. In v4.0, `rrule` (`^2.8.1`) is an **optional peer dependency**, so apps using `@ilamy/calendar/plugins/recurrence` must install it themselves:
+
+```bash
+npm install rrule   # or: bun add rrule
+```
 
 ```tsx
-<IlamyCalendar
-  events={events}
-  plugins={[interactionPlugin()]}
-  businessHours={{ daysOfWeek: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'], startTime: 9, endTime: 17 }}
-  eventConstraint="businessHours"
-  selectConstraint="businessHours"
-/>
+import { IlamyCalendar } from '@ilamy/calendar/react'
+import { recurrencePlugin } from '@ilamy/calendar/plugins/recurrence'
+
+const plugins = [recurrencePlugin()]
+
+export function App({ events }) {
+  return <IlamyCalendar events={events} plugins={plugins} />
+}
 ```
 
-## 7. Event time defaults (`displayEventTime` / `displayEventEnd`)
+Other recurrence changes in v4.0:
+- **Works across all frameworks:** `recurrencePlugin()` works identically in React, Vue, Svelte, Solid, and Angular.
+- **No `Dayjs` in `generateRecurringEvents`:** If you call `generateRecurringEvents` directly, pass `startDate` and `endDate` as ISO 8601 strings (`IsoDateString`) or Temporal `ZonedDate` instances (plus optional `timezone?: string`), rather than `dayjs` objects. Event `start`, `end`, `recurrenceId`, and `exdates` entries use ISO 8601 strings with offsets.
+- **Customizable scope dialog:** Replace the built-in recurring edit/delete scope prompt in any framework using `slots.recurrenceScopeDialog` (`#recurrence-scope-dialog` in Vue). See [Recurrence Plugin](/docs/plugins/recurrence) and [Slot Context Reference](/docs/customization/components#slot-context-reference).
 
-- `displayEventTime` now defaults to `true` across all views.
-- `displayEventEnd` defaults to `false` in `month` view and `true` in time-grid (`week`/`day`) views.
-- Pass `displayEventTime={false}` to restore v3's title-only bars.
+---
 
-## 8. Month cell clicks & selections report `allDay: true`
+## 7. Opt into business hours enforcement
 
-Clicking a month cell (`onCellClick`) or dragging across month cells (`interactionPlugin({ dragToCreate: true })`) now reports `allDay: true` (matching FullCalendar's day grid). Dropping a timed event onto a month cell still preserves its time of day.
+Matching FullCalendar, `businessHours` only shades non-business cells (`data-non-business="true"`) by default without blocking clicks, drags, or resizes. Opt into hard constraints with `eventConstraint="businessHours"` and/or `selectConstraint="businessHours"`:
 
-## 9. Replace removed `IlamyResourceCalendar`
+```tsx
+const plugins = [interactionPlugin({ dragToCreate: true })]
 
-Use `<IlamyCalendar resources={resources} ... />` from `@ilamy/calendar/react` directly.
+export function App({ events }) {
+  return (
+    <IlamyCalendar
+      events={events}
+      plugins={plugins}
+      businessHours={{
+        daysOfWeek: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
+        startTime: 9,
+        endTime: 17,
+      }}
+      eventConstraint="businessHours"
+      selectConstraint="businessHours"
+    />
+  )
+}
+```
+
+---
+
+## 8. Display and selection defaults
+
+- **`displayEventTime`** defaults to `true` across all views (pass `displayEventTime={false}` for title-only bars).
+- **`displayEventEnd`** defaults to `false` in `month` view and `true` in time-grid (`week`/`day`) views.
+- **Month cells report `allDay: true`:** Clicking a month cell (`onCellClick`) or dragging across month cells (`interactionPlugin({ dragToCreate: true })`) reports `allDay: true`. Dropping a timed event onto a month cell still preserves its time of day.
+
+---
+
+## 9. Lighter dependencies and custom UI (`slots`)
+
+v4.0 removes all external UI, icon, CSS, and drag-and-drop packages (`@radix-ui/*`, `@dnd-kit/*`, `@mui/material`, `lucide-react`, `class-variance-authority`, `clsx`, `tailwind-merge`). Built-in dialogs and controls render accessible native HTML styled by `@ilamy/calendar/styles.css`.
+
+- **Existing React render props still work:** `renderEvent`, `headerComponent`, `renderResource`, `renderEventForm`, `renderHour`, `renderCurrentTimeIndicator`, and `onMoreEventsClick` continue to work in `@ilamy/calendar/react`.
+- **Cross-framework region `slots`:** To swap dialogs or toolbars with Radix UI, Base UI, Material UI, bits-ui, Reka UI, or custom markup across React, Vue, Svelte, Solid, and Angular, pass components to `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`). See [Components & Region Slots](/docs/customization/components).
+
+---
+
+## Upgrade Checklist
+
+- [ ] Move React imports (`IlamyCalendar`, `useIlamyCalendarContext`) from `@ilamy/calendar` to `@ilamy/calendar/react`
+- [ ] Replace `<IlamyResourceCalendar />` with `<IlamyCalendar resources={...} />`
+- [ ] Import `@ilamy/calendar/styles.css` once (before `@import 'tailwindcss';` in Tailwind v4) and remove v3 `@source` directives
+- [ ] Replace `dayjs(...)` calls and `.format(...)` handlers with ISO 8601 strings (with offsets) or `Date` / `@ilamy/calendar` Temporal helpers, and remove `dayjs/locale/*` imports
+- [ ] Move drag/resize/selection props into `interactionPlugin(...)` defined outside your component, and remove `@ilamy/calendar/plugins/drag-to-create`
+- [ ] Add `yearPlugin()`, `icalPlugin()`, and `nowIndicator` explicitly if used
+- [ ] Install `rrule` explicitly if using `@ilamy/calendar/plugins/recurrence`, and update any direct `generateRecurringEvents` callers off `Dayjs`
+- [ ] Add `eventConstraint="businessHours"` / `selectConstraint="businessHours"` if non-business drops or selections should be blocked

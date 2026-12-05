@@ -1,10 +1,10 @@
 ---
 title: Components & Region Slots
-description: Replace calendar regions (header, event, resource, eventForm, moreEventsDialog, recurrenceScopeDialog) with native markup, shadcn/Base UI, Material UI, bits-ui, or Vue scoped slots.
+description: Replace calendar regions (header, event, resource, eventForm, moreEventsDialog, recurrenceScopeDialog) with native markup, Radix UI, Base UI, Material UI, bits-ui, or Vue scoped slots.
 slug: docs/customization/components
 ---
 
-Out of the box, `@ilamy/calendar` renders accessible native HTML (`<dialog>`, `<button>`, `<input>`, `<select>`) across **React, Vue, Svelte, Solid, and Angular**. When you want your own design-system dialogs, toolbars, or event cards, use **region-level `slots`** (and **`slotProps`** for CSS classes/tokens — following the MUI v6+ convention).
+Out of the box, `@ilamy/calendar` renders accessible native HTML (`<dialog>`, `<button>`, `<input>`, `<select>`) across **React, Vue, Svelte, Solid, and Angular**. When you want your own design-system dialogs, toolbars, or event cards, pass components to **`slots`** (and use **`slotProps`** for CSS classes and tokens).
 
 ## Supported Region `slots`
 
@@ -17,19 +17,32 @@ Out of the box, `@ilamy/calendar` renders accessible native HTML (`<dialog>`, `<
 | `moreEventsDialog` | "+N more" overflow dialog | React, Vue (`#more-events-dialog`), Svelte, Solid, Angular |
 | `recurrenceScopeDialog` | "Edit recurring event" scope prompt | React, Vue (`#recurrence-scope-dialog`), Svelte, Solid, Angular |
 
-Each slot host stays mounted across navigation, drags, and event updates — inputs keep focus and third-party dialog/select portals keep their state and Escape dismissal order.
+Each slot stays mounted across navigation, drags, and event updates — form inputs keep focus, and third-party dialog or popover portals preserve open state and Escape dismissal order.
+
+## Slot Context Reference
+
+In React, slot components can call `useIlamyCalendarContext()`, or read the slot props directly. In **Vue, Svelte, Solid, and Angular**, every region slot receives these exact state fields and action callbacks directly — so you do not need a context hook inside custom UI:
+
+| Slot | Context Type | Passed Fields & Actions |
+| --- | --- | --- |
+| `header` | `HeaderSlotContext` | `currentDate`, `visibleRange`, `view`, `views`, `title`, `locale`, `timezone`, `nextPeriod`, `prevPeriod`, `today`, `selectDate`, `setView`, `openEventForm`, `t` |
+| `event` | `EventSlotContext` | `event`, `segment`, `view`, `timezone`, `timeFormat`, `isSelected`, `onClick` |
+| `resource` | `ResourceSlotContext` | `resource`, `view`, `orientation` |
+| `eventForm` | `EventFormSlotContext` | `open`, `event`, `initialStart`, `initialEnd`, `initialAllDay`, `initialResourceId?`, `resources`, `timezone`, `locale`, `timeFormat`, `onAdd`, `onUpdate`, `onDelete?`, `onClose`, `t` |
+| `moreEventsDialog` | `MoreEventsDialogSlotContext` | `open`, `date`, `title`, `events`, `onEventClick`, `onClose`, `t` |
+| `recurrenceScopeDialog` | `RecurrenceScopeDialogSlotContext` | `open`, `event`, `operation` (`'edit' \| 'delete'`), `onConfirm` (`(scope: RecurrenceScope) => void`), `onCancel`, `t` |
 
 ---
 
-## shadcn / Base UI or Radix `Dialog` (React)
+## Base UI or Radix `Dialog` (React)
 
-Keep your page styling (`@ilamy/calendar/styles.css` or `unstyled`) and swap in your own `Dialog`, `Select`, and `Popover` inside `slots.eventForm`. React Context (your theme store and `useIlamyCalendarContext()`) flows directly into every slot portal:
+Swap in your own `Dialog`, `Select`, or `Popover` inside `slots.eventForm` with any styling mode (`@ilamy/calendar/styles.css` or `unstyled`). React Context (theme state and `useIlamyCalendarContext()`) works inside every slot:
 
 ```tsx title="BaseUiEventFormCalendar.tsx"
 import { Dialog } from '@base-ui/react/dialog'
 import type { EventFormSlotContext } from '@ilamy/calendar'
 import { IlamyCalendar } from '@ilamy/calendar/react'
-import '@ilamy/calendar/styles.css'
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
 import { useEffect, useState } from 'react'
 
 function BaseUiEventForm({
@@ -88,26 +101,30 @@ function BaseUiEventForm({
   )
 }
 
+const plugins = [interactionPlugin()]
+
 export function App({ events, onEventAdd, onEventUpdate }) {
   return (
-    <IlamyCalendar
-      events={events}
-      editable
-      onEventAdd={onEventAdd}
-      onEventUpdate={onEventUpdate}
-      slots={{ eventForm: BaseUiEventForm }}
-    />
+    <div style={{ height: '600px' }}>
+      <IlamyCalendar
+        events={events}
+        plugins={plugins}
+        onEventAdd={onEventAdd}
+        onEventUpdate={onEventUpdate}
+        slots={{ eventForm: BaseUiEventForm }}
+      />
+    </div>
   )
 }
 ```
 
-The same pattern applies to `@radix-ui/react-dialog` (`@/components/ui/dialog`).
+The same pattern works with `@radix-ui/react-dialog` (`@/components/ui/dialog`).
 
 ---
 
 ## Material UI `Dialog` (React)
 
-Pair MUI components in `slots.eventForm` with any CSS option (for example Plain CSS with `muiThemeToSlotProps(theme)` from [Styling & Themes](/docs/customization/styling#material-ui-theme-recipe)):
+Pair MUI components in `slots` with `muiThemeToSlotProps(theme)` from [Styling & Themes](/docs/customization/styling#material-ui):
 
 ```tsx title="MuiEventForm.tsx"
 import Button from '@mui/material/Button'
@@ -179,24 +196,25 @@ export function MuiEventForm({
 
 ## bits-ui / shadcn-svelte `Dialog` (Svelte 5)
 
-Pass Svelte 5 components directly into `slots` (plus `getAllContexts()` when the slot reads parent Svelte contexts):
+Pass Svelte 5 components directly into `slots` (plus `getAllContexts()` if the slot reads parent Svelte context):
 
 ```svelte title="SvelteCalendar.svelte"
 <script lang="ts">
-  import '@ilamy/calendar/styles.css'
   import { ilamyCalendar } from '@ilamy/calendar/svelte'
+  import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
   import { getAllContexts } from 'svelte'
   import BitsEventForm from './BitsEventForm.svelte'
 
   const context = getAllContexts()
+  const plugins = [interactionPlugin()]
   let events = $state(initialEvents)
 </script>
 
 <div
-  class="h-[600px]"
+  style="height: 600px"
   {@attach ilamyCalendar({
     events,
-    editable: true,
+    plugins,
     context,
     slots: { eventForm: BitsEventForm },
     onEventAdd: (added) => (events = [...events, added]),
@@ -210,31 +228,104 @@ Pass Svelte 5 components directly into `slots` (plus `getAllContexts()` when the
 
 ## Vue 3.5 Scoped Slots
 
-Vue users can supply scoped region templates directly inside `<IlamyCalendar>` (works with native HTML, reka-ui, or shadcn-vue):
+Vue components accept scoped templates inside `<IlamyCalendar>` using kebab-case slot names (`#header`, `#event`, `#resource`, `#event-form`, `#more-events-dialog`, `#recurrence-scope-dialog`):
 
 ```vue title="VueCalendar.vue"
 <script setup lang="ts">
-import '@ilamy/calendar/styles.css'
 import { IlamyCalendar } from '@ilamy/calendar/vue'
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
 import { ref } from 'vue'
 
 const events = ref(initialEvents)
+const plugins = [interactionPlugin()]
 </script>
 
 <template>
-  <IlamyCalendar :events="events" editable>
-    <template #event="{ event }">
-      <span>{{ event.title }}</span>
-    </template>
-    <template #event-form="{ open, event, initialStart, initialEnd, onAdd, onClose }">
-      <MyVueDialog :open="open" @close="onClose" @save="(data) => { ... }" />
-    </template>
-  </IlamyCalendar>
+  <div style="height: 600px">
+    <IlamyCalendar :events="events" :plugins="plugins">
+      <template #event="{ event }">
+        <span>{{ event.title }}</span>
+      </template>
+      <template #event-form="{ open, event, onClose }">
+        <MyVueDialog :open="open" :event="event" @close="onClose" />
+      </template>
+    </IlamyCalendar>
+  </div>
 </template>
 ```
 
 ---
 
-## React v3 Convenience Props
+## Solid 2.0 Slots
 
-In `@ilamy/calendar/react`, `renderEvent`, `headerComponent`, `renderResource`, `renderEventForm`, and `onMoreEventsClick` continue to work as thin convenience props mapped onto `slots` alongside `useIlamyCalendarContext()` (for example reading `currentDate`, `prevPeriod`, `nextPeriod`, or `view` inside a custom header or event). For new cross-framework code or custom `moreEventsDialog` / `recurrenceScopeDialog` overrides, prefer `slots`.
+In `@ilamy/calendar/solid`, slot renderers receive a reactive `Accessor<SlotContextMap[K]>` so signal reads (`ctx().event.title`, `ctx().nextPeriod()`) update in place without remounting:
+
+```tsx title="SolidSlotsCalendar.tsx"
+import type { EventFormSlotContext, EventSlotContext } from '@ilamy/calendar'
+import { IlamyCalendar } from '@ilamy/calendar/solid'
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
+import { Show, type Accessor } from 'solid-js'
+
+function SolidEventChip(ctx: Accessor<EventSlotContext>) {
+  return (
+    <div class="truncate px-1.5 py-0.5 text-xs font-semibold">
+      {ctx().event.title}
+    </div>
+  ) as unknown as Node
+}
+
+function SolidEventFormModal(ctx: Accessor<EventFormSlotContext>) {
+  return (
+    <Show when={ctx().open}>
+      <dialog open class="rounded-lg border p-4 shadow-lg">
+        <h3>{ctx().event ? 'Edit Event' : 'Create Event'}</h3>
+        <button type="button" onClick={() => ctx().onClose()}>Close</button>
+      </dialog>
+    </Show>
+  ) as unknown as Node
+}
+
+const plugins = [interactionPlugin()]
+
+<IlamyCalendar
+  events={events()}
+  plugins={plugins}
+  slots={{ event: SolidEventChip, eventForm: SolidEventFormModal }}
+/>
+```
+
+See the [Solid 2.0 Guide](/docs/frameworks/solid) for `ref` and `createIlamyCalendar`.
+
+---
+
+## Angular 22 `SlotMount`
+
+In `@ilamy/calendar/angular`, pass a framework-agnostic `SlotMount<P>` object (`mount(host, initialProps)` returning `{ update(nextProps), destroy() }`) inside `[options].slots` or `[slots]`:
+
+```ts title="event-chip-slot.ts"
+import type { EventSlotContext, SlotMount } from '@ilamy/calendar'
+
+export const angularEventSlot: SlotMount<EventSlotContext> = {
+  mount: (host, initialProps) => {
+    const badge = document.createElement('div')
+    badge.className = 'truncate px-1.5 py-0.5 text-xs font-semibold'
+    const sync = (props: EventSlotContext) => {
+      badge.textContent = props.event.title
+    }
+    sync(initialProps)
+    host.appendChild(badge)
+    return {
+      update: (next) => sync(next),
+      destroy: () => badge.remove(),
+    }
+  },
+}
+```
+
+See the [Angular 22 Guide](/docs/frameworks/angular) for full `<ilamy-calendar>` dialog slots and `createAngularCalendar`.
+
+---
+
+## React Render Props
+
+In `@ilamy/calendar/react`, `renderEvent`, `headerComponent`, `renderResource`, `renderEventForm`, `renderHour`, `renderCurrentTimeIndicator`, and `onMoreEventsClick` continue to work alongside [`useIlamyCalendarContext()`](/docs/components/use-ilamy-calendar-context). For custom `moreEventsDialog` or `recurrenceScopeDialog` overrides — or cross-framework code — prefer `slots`.

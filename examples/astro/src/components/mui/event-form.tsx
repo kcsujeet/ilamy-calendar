@@ -1,5 +1,3 @@
-'use client'
-
 import type { CalendarEventInput, EventFormSlotContext } from '@ilamy/calendar'
 import {
 	Button,

@@ -4,6 +4,8 @@ import type {
 	CellInfo,
 	EventSegment,
 	EventsChange,
+	EventsFetchInfo,
+	HeaderSlotContext,
 	Resource,
 } from '@ilamy/calendar'
 import { agendaPlugin } from '@ilamy/calendar/plugins/agenda'
@@ -12,8 +14,6 @@ import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
 import { recurrencePlugin } from '@ilamy/calendar/plugins/recurrence'
 import { yearPlugin } from '@ilamy/calendar/plugins/year'
 import {
-	type EventsFetchInfo,
-	type HeaderSlotContext,
 	IlamyCalendar,
 	type IlamyCalendarApi,
 	type IlamyPlugin,

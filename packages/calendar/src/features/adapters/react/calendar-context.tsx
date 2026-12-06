@@ -130,9 +130,9 @@ export const buildIlamyCalendarApi = (
 		setCurrentDate: actions.setCurrentDate,
 		selectDate: actions.selectDate,
 		setView: actions.setView,
-		nextPeriod: actions.nextPeriod,
-		prevPeriod: actions.prevPeriod,
-		today: actions.today,
+		nextPeriod: () => actions.nextPeriod(),
+		prevPeriod: () => actions.prevPeriod(),
+		today: () => actions.today(),
 		addEvent: (evt) => {
 			const mounted = getMounted()
 			if (mounted) {

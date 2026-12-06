@@ -20,7 +20,10 @@ import {
 	type SlotMount,
 	type SlotName,
 } from '../../../index'
-import { mountCalendar } from '../../../lib/renderer/index'
+import {
+	buildReplacedOptionsPatch,
+	mountCalendar,
+} from '../../../lib/renderer/index'
 
 export interface SolidIlamyCalendarHandle extends HeadlessCalendarActions {
 	state: Accessor<HeadlessCalendarState>
@@ -123,41 +126,74 @@ const SOLID_SLOT_NAMES: readonly SlotName[] = [
 	'recurrenceScopeDialog',
 ]
 
+interface CachedSolidSlot<K extends SlotName = SlotName> {
+	raw: (props: Accessor<SlotContextMap[K]>) => Node
+	slotMount: SlotMount<SlotContextMap[K]>
+}
+
 const assignSolidSlot = <K extends SlotName>(
 	slots: SolidCalendarSlots | CalendarSlots,
 	out: CalendarSlots,
+	cache: Map<SlotName, CachedSolidSlot>,
 	key: K
 ): void => {
 	const entry = slots[key]
-	if (!entry) return
-	const mountEntry =
-		typeof entry === 'function'
-			? createSolidSlotMount(
-					entry as (props: Accessor<SlotContextMap[K]>) => Node
-				)
-			: entry
-	Object.assign(out, { [key]: mountEntry })
+	if (!entry) {
+		cache.delete(key)
+		return
+	}
+	if (typeof entry !== 'function') {
+		cache.delete(key)
+		Object.assign(out, { [key]: entry })
+		return
+	}
+	const fn = entry as (props: Accessor<SlotContextMap[K]>) => Node
+	const cached = cache.get(key)
+	if (cached && cached.raw === fn) {
+		Object.assign(out, { [key]: cached.slotMount })
+		return
+	}
+	const slotMount = createSolidSlotMount<SlotContextMap[K]>(fn)
+	cache.set(key, {
+		raw: fn as (props: Accessor<SlotContextMap[SlotName]>) => Node,
+		slotMount: slotMount as SlotMount<SlotContextMap[SlotName]>,
+	})
+	Object.assign(out, { [key]: slotMount })
 }
 
-const resolveSolidSlots = (
-	slots: SolidCalendarSlots | CalendarSlots | undefined
-): CalendarSlots | undefined => {
-	if (!slots) return undefined
-	const out: CalendarSlots = {}
-	for (const key of SOLID_SLOT_NAMES) {
-		assignSolidSlot(slots, out, key)
+const createSolidSlotResolver = () => {
+	const cache = new Map<SlotName, CachedSolidSlot>()
+	return {
+		resolve: (
+			slots: SolidCalendarSlots | CalendarSlots | undefined
+		): CalendarSlots | undefined => {
+			if (!slots) {
+				cache.clear()
+				return undefined
+			}
+			const out: CalendarSlots = {}
+			for (const key of SOLID_SLOT_NAMES) {
+				assignSolidSlot(slots, out, cache, key)
+			}
+			return Object.keys(out).length > 0 ? out : undefined
+		},
+		clear: () => cache.clear(),
 	}
-	return out
 }
 
 const resolveOptions = (
-	input: SolidCalendarOptionsInput
+	input: SolidCalendarOptionsInput,
+	resolver: ReturnType<typeof createSolidSlotResolver>
 ): DomCalendarOptions => {
 	const resolved = typeof input === 'function' ? input() : input
-	return {
+	const next: DomCalendarOptions = {
 		...resolved,
-		slots: resolveSolidSlots(resolved.slots),
+		slots: resolver.resolve(resolved.slots),
 	}
+	if (!next.slots) {
+		delete next.slots
+	}
+	return next
 }
 
 /**
@@ -170,7 +206,9 @@ export const mountSolidCalendar = (
 	options: SolidCalendarOptionsInput = {}
 ): MountedCalendar => {
 	container.dataset.ilamyFramework = 'solid'
-	const mounted = mountCalendar(container, resolveOptions(options))
+	const slotResolver = createSolidSlotResolver()
+	let lastApplied = resolveOptions(options, slotResolver)
+	const mounted = mountCalendar(container, lastApplied)
 
 	if (typeof options === 'function') {
 		let initialized = false
@@ -181,15 +219,19 @@ export const mountSolidCalendar = (
 					initialized = true
 					return
 				}
-				mounted.update({
-					...nextOptions,
-					slots: resolveSolidSlots(nextOptions.slots),
-				})
+				const resolvedNext = resolveOptions(nextOptions, slotResolver)
+				const patch = buildReplacedOptionsPatch(
+					Object.keys(lastApplied),
+					resolvedNext
+				)
+				lastApplied = resolvedNext
+				mounted.update(patch)
 			}
 		)
 	}
 
 	onCleanup(() => {
+		slotResolver.clear()
 		mounted.destroy()
 	})
 
@@ -256,11 +298,14 @@ export const IlamyCalendar = (
 		orientation: props.orientation,
 		weekViewGranularity: props.weekViewGranularity,
 		stickyViewHeader: props.stickyViewHeader,
+		viewHeaderClassName: props.viewHeaderClassName,
+		headerClassName: props.headerClassName,
 		disableCellClick: props.disableCellClick,
 		disableEventClick: props.disableEventClick,
 		unstyled: props.unstyled,
 		slotProps: props.slotProps,
 		className: props.className,
+		classesOverride: props.classesOverride,
 		eventAllow: props.eventAllow,
 		isCellDisabled: props.isCellDisabled,
 		getCellClassName: props.getCellClassName,
@@ -268,6 +313,8 @@ export const IlamyCalendar = (
 		renderHeader: props.renderHeader,
 		renderResource: props.renderResource,
 		renderEventForm: props.renderEventForm,
+		renderHour: props.renderHour,
+		renderCurrentTimeIndicator: props.renderCurrentTimeIndicator,
 		onEventClick: props.onEventClick,
 		onCellClick: props.onCellClick,
 		onEventAdd: props.onEventAdd,

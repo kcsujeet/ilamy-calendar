@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import { createEffect, createRoot, createSignal, flush } from 'solid-js'
+import { now, toOffsetIso } from '../../../utils/temporal'
 import {
 	createIlamyCalendar,
 	createSolidSlotMount,
@@ -127,5 +128,147 @@ describe('@ilamy/adapter-solid (Solid 2.0)', () => {
 			expect(node.textContent).toContain('Solid Component Node')
 			dispose()
 		})
+	})
+
+	it('forwards renderHour, renderCurrentTimeIndicator, and classesOverride in <IlamyCalendar />', () => {
+		const todayIso = toOffsetIso(now('UTC'))
+		const todayDatePart = todayIso.slice(0, 10)
+
+		createRoot((dispose) => {
+			const node = IlamyCalendar({
+				initialDate: todayIso,
+				initialView: 'week',
+				timezone: 'UTC',
+				nowIndicator: true,
+				renderHour: (container, iso) => {
+					const span = document.createElement('span')
+					span.dataset.testid = 'solid-custom-hour'
+					span.textContent = `SL:${iso.slice(11, 13)}`
+					container.appendChild(span)
+					return undefined
+				},
+				renderCurrentTimeIndicator: (container) => {
+					const span = document.createElement('span')
+					span.dataset.testid = 'solid-custom-now'
+					span.textContent = 'SL-NOW'
+					container.appendChild(span)
+					return undefined
+				},
+				classesOverride: { disabledCell: 'solid-disabled-cell' },
+				isCellDisabled: (cell) => cell.start.startsWith(todayDatePart),
+			})
+			document.body.appendChild(node)
+
+			expect(
+				node.querySelectorAll('[data-testid="solid-custom-hour"]').length
+			).toBeGreaterThan(0)
+			expect(
+				node.querySelector('[data-testid="solid-custom-now"]')?.textContent
+			).toBe('SL-NOW')
+			expect(
+				node.querySelectorAll('.solid-disabled-cell').length
+			).toBeGreaterThan(0)
+
+			dispose()
+		})
+	})
+
+	it('preserves function slot mount identity across updates and clears omitted keys', () => {
+		const container = document.createElement('div')
+		document.body.appendChild(container)
+		const todayIso = toOffsetIso(now('UTC'))
+		const todayDatePart = todayIso.slice(0, 10)
+		let mountCount = 0
+
+		let disposeRoot: (() => void) | undefined
+		createRoot((dispose) => {
+			disposeRoot = dispose
+			const [title, setTitle] = createSignal('First Title')
+			const [enableCustom, setEnableCustom] = createSignal(true)
+			const eventSlot = (
+				ctx: () => {
+					event: { title: string }
+				}
+			) => {
+				mountCount += 1
+				const span = document.createElement('span')
+				span.dataset.testid = 'solid-fn-slot-ev'
+				createEffect(
+					() => ctx().event.title,
+					(val) => {
+						span.textContent = `FN:${val}`
+					}
+				)
+				return span
+			}
+
+			mountSolidCalendar(container, () =>
+				enableCustom()
+					? {
+							initialDate: todayIso,
+							initialView: 'week',
+							timezone: 'UTC',
+							events: [
+								{
+									id: 'sol-1',
+									title: title(),
+									start: `${todayDatePart}T09:00:00Z`,
+									end: `${todayDatePart}T10:00:00Z`,
+								},
+							],
+							slots: {
+								event: eventSlot,
+							},
+							renderHour: (el, iso) => {
+								const span = document.createElement('span')
+								span.dataset.testid = 'solid-opt-hour'
+								span.textContent = `H:${iso.slice(11, 13)}`
+								el.appendChild(span)
+								return undefined
+							},
+						}
+					: {
+							initialDate: todayIso,
+							initialView: 'week',
+							timezone: 'UTC',
+							events: [
+								{
+									id: 'sol-1',
+									title: title(),
+									start: `${todayDatePart}T09:00:00Z`,
+									end: `${todayDatePart}T10:00:00Z`,
+								},
+							],
+						}
+			)
+			flush()
+
+			expect(mountCount).toBe(1)
+			expect(
+				container.querySelector('[data-testid="solid-fn-slot-ev"]')?.textContent
+			).toBe('FN:First Title')
+			expect(
+				container.querySelectorAll('[data-testid="solid-opt-hour"]').length
+			).toBeGreaterThan(0)
+
+			setTitle('Second Title')
+			flush()
+			expect(mountCount).toBe(1)
+			expect(
+				container.querySelector('[data-testid="solid-fn-slot-ev"]')?.textContent
+			).toBe('FN:Second Title')
+
+			setEnableCustom(false)
+			flush()
+			expect(
+				container.querySelectorAll('[data-testid="solid-fn-slot-ev"]').length
+			).toBe(0)
+			expect(
+				container.querySelectorAll('[data-testid="solid-opt-hour"]').length
+			).toBe(0)
+			expect(container.textContent).toContain('Second Title')
+		})
+
+		disposeRoot?.()
 	})
 })

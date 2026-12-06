@@ -118,7 +118,7 @@ export function getComponentLibraryIncompatibility(
 }
 
 export type ThemeColorMode = 'auto' | 'light' | 'dark'
-export type ThemeAccent = 'indigo' | 'emerald' | 'rose' | 'amber'
+export type ThemeAccent = 'default' | 'indigo' | 'emerald' | 'rose' | 'amber'
 export type CalendarMode = 'regular' | 'resource' | 'multi-zone'
 
 // The single react-hook-form shape backing the playground settings panel.
@@ -218,7 +218,7 @@ export const defaultSettings: PlaygroundSettings = {
 	cssMode: 'plain',
 	componentLibrary: 'native',
 	themeMode: 'auto',
-	themeAccent: 'indigo',
+	themeAccent: 'default',
 	useCustomSlotProps: false,
 	enableRecurrencePlugin: true,
 	enableAgendaPlugin: true,

@@ -184,4 +184,10 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 			/\[data-ilamy-part=['"]agenda-day['"]\]:not\(:last-child\)\)\s*\{[^}]*border-block-end:/
 		)
 	})
+
+	it('uses fixed default blue (#3b82f6 / #ffffff) for uncolored event bars instead of --ilamy-primary', () => {
+		expect(themeCss).toMatch(
+			/\[data-ilamy-slot=['"]event-bar['"]\]:not\(\[data-custom-color=['"]true['"]\]\)\)\s*\{[^}]*background-color:\s*#3b82f6;[^}]*color:\s*#ffffff/
+		)
+	})
 })

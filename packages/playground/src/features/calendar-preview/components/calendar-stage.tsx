@@ -94,6 +94,7 @@ function CalendarSurface({
 				events: stage.resourceEvents,
 				resources: stage.activeResources,
 				initialView: stage.resourceInitialView,
+				onEventClick: stage.resourceEventClick,
 			}
 		} else if (override.timezone) {
 			domOverride = { timezone: override.timezone }

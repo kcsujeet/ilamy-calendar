@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test'
+import { now, toOffsetIso } from '../../../utils/temporal'
 import { agendaPlugin } from '../../plugins/agenda'
 import { icalPlugin } from '../../plugins/ical'
 import {
@@ -96,5 +97,102 @@ describe('@ilamy/adapter-angular (Angular 22)', () => {
 
 		el.remove()
 		expect(el.querySelector('[data-testid="ilamy-calendar"]')).toBeNull()
+	})
+
+	it('renders slots and render props via options and reverts when omitted from replacement options', () => {
+		registerIlamyCalendarElement()
+		const todayIso = toOffsetIso(now('UTC'))
+		const todayDatePart = todayIso.slice(0, 10)
+		const el = document.createElement('ilamy-calendar') as IlamyCalendarElement
+
+		el.options = {
+			initialDate: todayIso,
+			initialView: 'week',
+			timezone: 'UTC',
+			nowIndicator: true,
+			events: [
+				{
+					id: 'ng-r-1',
+					title: 'Angular Custom Event',
+					start: `${todayDatePart}T09:00:00Z`,
+					end: `${todayDatePart}T10:00:00Z`,
+				},
+			],
+			slots: {
+				event: {
+					mount: (host, ctx) => {
+						const span = document.createElement('span')
+						span.dataset.testid = 'angular-slot-ev'
+						span.textContent = `NG:${ctx.event.title}`
+						host.appendChild(span)
+						return {
+							update: (next) => {
+								span.textContent = `NG:${next.event.title}`
+							},
+							destroy: () => span.remove(),
+						}
+					},
+				},
+			},
+			renderHour: (container, iso) => {
+				const span = document.createElement('span')
+				span.dataset.testid = 'angular-custom-hour'
+				span.textContent = `NH:${iso.slice(11, 13)}`
+				container.appendChild(span)
+				return undefined
+			},
+			renderCurrentTimeIndicator: (container) => {
+				const span = document.createElement('span')
+				span.dataset.testid = 'angular-custom-now'
+				span.textContent = 'NG-NOW'
+				container.appendChild(span)
+				return undefined
+			},
+			classesOverride: { disabledCell: 'angular-disabled-cell' },
+			isCellDisabled: (cell) => cell.start.startsWith(todayDatePart),
+		}
+		document.body.appendChild(el)
+
+		expect(
+			el.querySelector('[data-testid="angular-slot-ev"]')?.textContent
+		).toBe('NG:Angular Custom Event')
+		expect(
+			el.querySelectorAll('[data-testid="angular-custom-hour"]').length
+		).toBeGreaterThan(0)
+		expect(
+			el.querySelector('[data-testid="angular-custom-now"]')?.textContent
+		).toBe('NG-NOW')
+		expect(
+			el.querySelectorAll('.angular-disabled-cell').length
+		).toBeGreaterThan(0)
+
+		el.options = {
+			initialDate: todayIso,
+			initialView: 'week',
+			timezone: 'UTC',
+			nowIndicator: true,
+			events: [
+				{
+					id: 'ng-r-1',
+					title: 'Angular Custom Event',
+					start: `${todayDatePart}T09:00:00Z`,
+					end: `${todayDatePart}T10:00:00Z`,
+				},
+			],
+		}
+
+		expect(el.querySelectorAll('[data-testid="angular-slot-ev"]').length).toBe(
+			0
+		)
+		expect(
+			el.querySelectorAll('[data-testid="angular-custom-hour"]').length
+		).toBe(0)
+		expect(
+			el.querySelectorAll('[data-testid="angular-custom-now"]').length
+		).toBe(0)
+		expect(el.querySelectorAll('.angular-disabled-cell').length).toBe(0)
+		expect(el.textContent).toContain('Angular Custom Event')
+
+		el.remove()
 	})
 })

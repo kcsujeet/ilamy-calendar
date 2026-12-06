@@ -56,6 +56,7 @@ export function ThemePanel() {
 	const cssMode = useWatch({ control, name: 'cssMode' })
 	const componentLibrary = useWatch({ control, name: 'componentLibrary' })
 	const themeAccent = useWatch({ control, name: 'themeAccent' })
+	const useCustomSlotProps = useWatch({ control, name: 'useCustomSlotProps' })
 	const calendarType = useWatch({ control, name: 'calendarType' })
 	const isResource = calendarType === 'resource'
 	const usesMuiVars = framework === 'react' && componentLibrary === 'mui'
@@ -63,9 +64,7 @@ export function ThemePanel() {
 		framework === 'react' &&
 		cssMode === 'tailwind' &&
 		(componentLibrary === 'radix' || componentLibrary === 'base-ui')
-	const supportsPalette = cssMode === 'stylex' || usesMuiVars
-	const showColorMode =
-		cssMode === 'stylex' || cssMode === 'unstyled' || usesMuiVars
+	const showThemeControls = cssMode !== 'unstyled' || useCustomSlotProps
 
 	return (
 		<>
@@ -88,7 +87,7 @@ export function ThemePanel() {
 				</p>
 			)}
 
-			{showColorMode && (
+			{showThemeControls && (
 				<FormButtonGroup
 					label="Color Mode"
 					name="themeMode"
@@ -96,10 +95,10 @@ export function ThemePanel() {
 				/>
 			)}
 
-			{supportsPalette && (
+			{showThemeControls && (
 				<div className="space-y-1.5">
 					<span className="block text-sm font-medium">Accent Token</span>
-					<div className="grid grid-cols-4 gap-1.5">
+					<div className="grid grid-cols-3 gap-1.5">
 						{ACCENT_KEYS.map((key) => {
 							const item = THEME_ACCENTS[key]
 							const isSelected = themeAccent === key

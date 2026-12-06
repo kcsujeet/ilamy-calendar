@@ -510,19 +510,23 @@ export function MuiThemeWrapper({
 	children,
 }: MuiThemeWrapperProps) {
 	const palette = THEME_ACCENTS[accent]
+	let primaryMain = mode === 'dark' ? palette.primaryDark : palette.primary
+	if (accent === 'default') {
+		primaryMain = mode === 'dark' ? '#90caf9' : '#1976d2'
+	}
 	const muiTheme = useMemo(
 		() =>
 			createTheme({
 				palette: {
 					mode,
 					primary: {
-						main: mode === 'dark' ? palette.primaryDark : palette.primary,
+						main: primaryMain,
 					},
 				},
 				shape: { borderRadius: 10 },
 				typography: { fontFamily: 'inherit' },
 			}),
-		[mode, palette.primary, palette.primaryDark]
+		[mode, primaryMain]
 	)
 	const adapter = useMemo<CalendarThemeAdapter | undefined>(
 		() =>

@@ -4,6 +4,7 @@ import type {
 	CalendarSlotProps,
 	CalendarSlots,
 	CalendarView,
+	CellInfo,
 	DateRange,
 	DomCalendarOptions,
 	EventsChange,
@@ -35,6 +36,7 @@ import {
 	renderCurrentTimeIndicator,
 	renderHour,
 } from './custom-renderers'
+import { createWeekendCellDisabled } from './dom-custom-renderers'
 
 type BusinessHours = {
 	daysOfWeek: WeekDays[]
@@ -57,6 +59,7 @@ export interface SharedCalendarProps {
 	eventConstraint: 'businessHours' | undefined
 	selectConstraint: 'businessHours' | undefined
 	classesOverride: CalendarClassesOverride | undefined
+	isCellDisabled: ((cell: CellInfo) => boolean) | undefined
 	dayMaxEvents: number
 	eventHeight: number
 	eventSpacing: number
@@ -88,7 +91,7 @@ export interface SharedCalendarProps {
 	slotProps: CalendarSlotProps | undefined
 	slots: ReactCalendarSlots | undefined
 	headerComponent: ReactNode
-	onCellClick: ((info: import('@ilamy/calendar').CellInfo) => void) | undefined
+	onCellClick: ((info: CellInfo) => void) | undefined
 	onMoreEventsClick:
 		((day: IsoDateString, events: CalendarEvent[]) => void) | undefined
 	onDateChange: (date: IsoDateString, range: DateRange) => void
@@ -153,8 +156,10 @@ export function resolveSharedCalendarProps(
 		headerComponent = createElement(CustomCalendarHeader)
 	}
 	let classesOverride: CalendarClassesOverride | undefined
+	let isCellDisabled: ((cell: CellInfo) => boolean) | undefined
 	if (values.useCustomClasses) {
 		classesOverride = CUSTOM_CALENDAR_CLASSES_OVERRIDE
+		isCellDisabled = createWeekendCellDisabled(values.timezone)
 	}
 	let onMoreEventsClick: SharedCalendarProps['onMoreEventsClick']
 	if (values.useCustomOnMoreEventsClick) {
@@ -211,6 +216,7 @@ export function resolveSharedCalendarProps(
 		onViewChange,
 		headerComponent,
 		classesOverride,
+		isCellDisabled,
 		onCellClick: values.useCustomOnDateClick ? handleDateClick : undefined,
 		onMoreEventsClick,
 		onEventAdd: lifecycleOn ? lifecycle.onEventAdd : undefined,
@@ -231,6 +237,8 @@ export function buildDomCalendarOptions(params: {
 	themeAdapter:
 		{ unstyled?: boolean; slotProps?: CalendarSlotProps } | undefined
 	domSlots?: CalendarSlots
+	domRenderHour?: DomCalendarOptions['renderHour']
+	domRenderCurrentTimeIndicator?: DomCalendarOptions['renderCurrentTimeIndicator']
 	onDateChange: (date: IsoDateString, range: DateRange) => void
 	onViewChange: (view: CalendarView) => void
 	lifecycle: Pick<
@@ -245,6 +253,8 @@ export function buildDomCalendarOptions(params: {
 		customEvents,
 		themeAdapter,
 		domSlots,
+		domRenderHour,
+		domRenderCurrentTimeIndicator,
 		onDateChange,
 		onViewChange,
 		lifecycle,
@@ -290,6 +300,11 @@ export function buildDomCalendarOptions(params: {
 		unstyled: Boolean(themeAdapter?.unstyled),
 		slotProps: themeAdapter?.slotProps,
 		slots: domSlots,
+		classesOverride: shared.classesOverride,
+		isCellDisabled: shared.isCellDisabled,
+		renderHour: domRenderHour,
+		renderCurrentTimeIndicator: domRenderCurrentTimeIndicator,
+		onMoreEventsClick: shared.onMoreEventsClick,
 		onDateChange,
 		onViewChange,
 		onEventAdd: lifecycleOn ? lifecycle.onEventAdd : undefined,

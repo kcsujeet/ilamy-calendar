@@ -426,8 +426,8 @@
 	}
 
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-slot='event-bar']:not([data-custom-color='true'])) {
-		background-color: var(--ilamy-primary);
-		color: var(--ilamy-primary-foreground);
+		background-color: #3b82f6;
+		color: #ffffff;
 	}
 
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='event-bar']:focus-visible) {

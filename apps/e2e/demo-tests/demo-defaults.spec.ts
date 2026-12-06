@@ -566,10 +566,15 @@ test.describe('the demo with its default settings, on a Sunday', () => {
 			.evaluate((el) => getComputedStyle(el).borderRightWidth)
 		expect(timeAxisBorder).toBe('1px')
 		await page.getByTestId('css-tailwind').click()
-		const stalePrimary = await page
+		const tailwindDarkPrimary = await page
 			.getByTestId('ilamy-calendar')
 			.evaluate((el) => el.style.getPropertyValue('--primary'))
-		expect(stalePrimary).toBe('')
+		expect(tailwindDarkPrimary).toBe('#fafafa')
+		await page.getByRole('button', { name: 'Auto', exact: true }).click()
+		const clearedPrimary = await page
+			.getByTestId('ilamy-calendar')
+			.evaluate((el) => el.style.getPropertyValue('--primary'))
+		expect(clearedPrimary).toBe('')
 	})
 
 	test('header date picker, full event form, recurring scope modal, and borderless header match across React and non-React frameworks', async ({

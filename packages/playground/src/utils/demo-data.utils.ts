@@ -164,3 +164,24 @@ export const handleResourceEventClick = (event: CalendarEvent) => {
 	}
 	alert(`Resource Event clicked: ${event.title} (Resources: ${resources})`)
 }
+
+export function countResourceEvents(
+	resourceEvents: CalendarEvent[],
+	resourceId: Resource['id']
+): { totalCount: number; recurringCount: number } {
+	const matching = resourceEvents.filter(
+		(event) =>
+			event.resourceId === resourceId || event.resourceIds?.includes(resourceId)
+	)
+	const recurringIds = new Set<string>()
+	const nonRecurringIds = new Set<string>()
+	for (const event of matching) {
+		const bucket = event.rrule ? recurringIds : nonRecurringIds
+		bucket.add(String(event.id))
+	}
+	const recurringCount = recurringIds.size
+	return {
+		recurringCount,
+		totalCount: recurringCount + nonRecurringIds.size,
+	}
+}

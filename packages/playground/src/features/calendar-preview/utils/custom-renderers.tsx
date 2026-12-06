@@ -1,13 +1,18 @@
-import type {
-	CalendarEvent,
-	IsoDateString,
-	RenderCurrentTimeIndicatorProps,
-	Resource,
+import {
+	add,
+	type CalendarEvent,
+	type IsoDateString,
+	now,
+	parseDate,
+	type RenderCurrentTimeIndicatorProps,
+	type Resource,
+	toOffsetIso,
 } from '@ilamy/calendar'
 import {
 	type EventFormProps,
 	useIlamyCalendarContext,
 } from '@ilamy/calendar/react'
+import { countResourceEvents } from '../../../utils/demo-data.utils'
 import { Button } from '../../../components/ui/button'
 import { cn } from '../../../lib/utils'
 import { useEffect, useState } from 'react'
@@ -75,19 +80,10 @@ function CustomEvent({
 // factory closing over the current resource events.
 export function createRenderResource(resourceEvents: CalendarEvent[]) {
 	return function renderResource(resource: Resource) {
-		const eventsForResource = resourceEvents.filter(
-			(event) =>
-				event.resourceId === resource.id ||
-				event.resourceIds?.includes(resource.id)
+		const { recurringCount, totalCount } = countResourceEvents(
+			resourceEvents,
+			resource.id
 		)
-		const recurringIds = new Set<string>()
-		const nonRecurringIds = new Set<string>()
-		for (const event of eventsForResource) {
-			const bucket = event.rrule ? recurringIds : nonRecurringIds
-			bucket.add(String(event.id))
-		}
-		const recurringCount = recurringIds.size
-		const totalCount = recurringCount + nonRecurringIds.size
 
 		return (
 			<div className="flex items-center justify-between p-2 h-full">
@@ -199,7 +195,7 @@ export function CustomCalendarHeader() {
 		year: 'numeric',
 	}).format(new Date(currentDate))
 	return (
-		<div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3">
+		<div className="w-full flex flex-wrap items-center justify-between gap-2 border-b border-border p-3">
 			<div className="flex items-center gap-1.5">
 				<Button onClick={prevPeriod} size="sm" variant="outline">
 					‹
@@ -242,6 +238,7 @@ export function CustomEventForm({
 	onDelete,
 	onClose,
 }: EventFormProps) {
+	const { selectedDate, timezone } = useIlamyCalendarContext()
 	const [title, setTitle] = useState(selectedEvent?.title || '')
 
 	useEffect(() => {
@@ -266,12 +263,15 @@ export function CustomEventForm({
 
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault()
-		const nowIso = new Date().toISOString()
+		const tz = timezone ?? 'UTC'
+		const startZoned = (selectedDate && parseDate(selectedDate, tz)) || now(tz)
+		const defaultStart = toOffsetIso(startZoned)
+		const defaultEnd = toOffsetIso(add(startZoned, 1, 'hour'))
 		const base: CalendarEvent = {
 			id: selectedEvent?.id || `event-${Date.now()}`,
 			title: title || 'New Event',
-			start: selectedEvent?.start || nowIso,
-			end: selectedEvent?.end || nowIso,
+			start: selectedEvent?.start || defaultStart,
+			end: selectedEvent?.end || defaultEnd,
 			...selectedEvent,
 		}
 		if (selectedEvent?.id && onUpdate) {

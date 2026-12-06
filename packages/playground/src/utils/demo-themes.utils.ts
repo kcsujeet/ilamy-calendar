@@ -1,6 +1,14 @@
-import type { CalendarSlotProps } from '@ilamy/calendar'
+import type {
+	CalendarSlotName,
+	CalendarSlotProps,
+	SlotStyleProps,
+} from '@ilamy/calendar'
 import type { CalendarThemeAdapter } from '@ilamy/calendar/react'
-import type { CssMode, ThemeAccent } from '../types/settings-form.types'
+import type {
+	CssMode,
+	ThemeAccent,
+	ThemeColorMode,
+} from '../types/settings-form.types'
 
 interface StylexTokenSet {
 	background: string
@@ -97,6 +105,14 @@ export interface AccentPalette {
 }
 
 export const THEME_ACCENTS: Record<ThemeAccent, AccentPalette> = {
+	default: {
+		label: 'Default',
+		primary: '#2563eb',
+		primaryDark: '#3b82f6',
+		todayLight: '#eff6ff',
+		todayDark: '#1e3a5f',
+		swatch: '#2563eb',
+	},
 	indigo: {
 		label: 'Indigo',
 		primary: '#4f46e5',
@@ -131,8 +147,24 @@ export const THEME_ACCENTS: Record<ThemeAccent, AccentPalette> = {
 	},
 }
 
-const CUSTOM_SLOT_PROPS_LIGHT: CalendarSlotProps = {
+const CUSTOM_SLOT_ROOT_CLASS = [
+	"[&_[data-ilamy-part='time-axis']]:bg-background [&_[data-ilamy-part='time-axis']]:border-r [&_[data-ilamy-part='time-axis']]:border-border",
+	"[&_[data-ilamy-part='time-axis-hour']]:text-muted-foreground [&_[data-ilamy-part='time-axis-hour']]:text-xs [&_[data-ilamy-part='time-axis-hour']:not(:last-child)]:border-b [&_[data-ilamy-part='time-axis-hour']:not(:last-child)]:border-border/60",
+].join(' ')
+
+const CUSTOM_SLOT_ALL_DAY_ROW_CLASS = [
+	"[&>[data-ilamy-part='all-day-label']]:bg-background [&>[data-ilamy-part='all-day-label']]:text-muted-foreground [&>[data-ilamy-part='all-day-label']]:border-r [&>[data-ilamy-part='all-day-label']]:border-border [&>[data-ilamy-part='all-day-label']]:text-xs",
+	"[&>[data-ilamy-part='all-day-cell']:not(:last-child):not([data-last-col='true'])]:border-r [&>[data-ilamy-part='all-day-cell']:not(:last-child):not([data-last-col='true'])]:border-border",
+].join(' ')
+
+const CUSTOM_SLOT_EVENT_BAR_CLASS =
+	"[&:not([data-custom-color='true'])]:bg-blue-500 [&:not([data-custom-color='true'])]:text-white"
+
+const CUSTOM_SLOT_PROPS_LIGHT: Partial<
+	Record<CalendarSlotName, SlotStyleProps>
+> = {
 	root: {
+		className: CUSTOM_SLOT_ROOT_CLASS,
 		style: {
 			'--background': '#fafaf9',
 			'--foreground': '#1c1917',
@@ -152,6 +184,7 @@ const CUSTOM_SLOT_PROPS_LIGHT: CalendarSlotProps = {
 			color: '#1c1917',
 			border: '2px solid #292524',
 			borderRadius: '14px',
+			overflow: 'hidden',
 			fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
 		},
 	},
@@ -159,6 +192,7 @@ const CUSTOM_SLOT_PROPS_LIGHT: CalendarSlotProps = {
 		style: {
 			backgroundColor: '#f5f5f4',
 			borderBottom: '2px solid #292524',
+			marginBottom: 0,
 			padding: '10px 14px',
 		},
 	},
@@ -240,7 +274,15 @@ const CUSTOM_SLOT_PROPS_LIGHT: CalendarSlotProps = {
 			padding: '6px',
 		},
 	},
+	allDayRow: {
+		className: CUSTOM_SLOT_ALL_DAY_ROW_CLASS,
+		style: {
+			backgroundColor: '#fafaf9',
+			borderBottom: '1px solid #292524',
+		},
+	},
 	eventBar: {
+		className: CUSTOM_SLOT_EVENT_BAR_CLASS,
 		style: {
 			borderRadius: '6px',
 			border: '1px solid #292524',
@@ -250,8 +292,11 @@ const CUSTOM_SLOT_PROPS_LIGHT: CalendarSlotProps = {
 	},
 }
 
-const CUSTOM_SLOT_PROPS_DARK: CalendarSlotProps = {
+const CUSTOM_SLOT_PROPS_DARK: Partial<
+	Record<CalendarSlotName, SlotStyleProps>
+> = {
 	root: {
+		className: CUSTOM_SLOT_ROOT_CLASS,
 		style: {
 			'--background': '#1c1917',
 			'--foreground': '#fafaf9',
@@ -272,6 +317,7 @@ const CUSTOM_SLOT_PROPS_DARK: CalendarSlotProps = {
 			color: '#fafaf9',
 			border: '2px solid #57534e',
 			borderRadius: '14px',
+			overflow: 'hidden',
 			fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
 		},
 	},
@@ -279,6 +325,7 @@ const CUSTOM_SLOT_PROPS_DARK: CalendarSlotProps = {
 		style: {
 			backgroundColor: '#292524',
 			borderBottom: '2px solid #57534e',
+			marginBottom: 0,
 			padding: '10px 14px',
 		},
 	},
@@ -360,7 +407,15 @@ const CUSTOM_SLOT_PROPS_DARK: CalendarSlotProps = {
 			padding: '6px',
 		},
 	},
+	allDayRow: {
+		className: CUSTOM_SLOT_ALL_DAY_ROW_CLASS,
+		style: {
+			backgroundColor: '#1c1917',
+			borderBottom: '1px solid #57534e',
+		},
+	},
 	eventBar: {
+		className: CUSTOM_SLOT_EVENT_BAR_CLASS,
 		style: {
 			borderRadius: '6px',
 			border: '1px solid #a8a29e',
@@ -370,7 +425,7 @@ const CUSTOM_SLOT_PROPS_DARK: CalendarSlotProps = {
 	},
 }
 
-const TAILWIND_SLOT_PROPS: CalendarSlotProps = {
+const TAILWIND_SLOT_PROPS: Partial<Record<CalendarSlotName, SlotStyleProps>> = {
 	root: {
 		style: {
 			'--ilamy-selection-background':
@@ -505,7 +560,7 @@ const TAILWIND_SLOT_PROPS: CalendarSlotProps = {
 	},
 	eventBar: {
 		className:
-			"rounded-md text-xs font-medium shadow-sm focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-1 [&:not([data-custom-color='true'])]:bg-primary [&:not([data-custom-color='true'])]:text-primary-foreground [&[data-truncated-start='true']]:rounded-s-none [&[data-truncated-end='true']]:rounded-e-none [&>[data-ilamy-part='event-bar-content']]:p-1 [&[data-compact='true']>[data-ilamy-part='event-bar-content']]:py-0 [&>[data-ilamy-part='event-bar-content'][data-has-start-stripe='true']]:ps-2 [&>[data-ilamy-part='event-bar-content'][data-has-end-stripe='true']]:pe-2 [&>[data-ilamy-part='event-bar-content']]:border-[1.5px] [&>[data-ilamy-part='event-bar-content']]:border-card [&>[data-ilamy-part='event-bar-content']]:[border-radius:inherit] [&>[data-ilamy-part='continuation-stripe']]:bg-foreground/25",
+			"rounded-md text-xs font-medium shadow-sm focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-1 [&:not([data-custom-color='true'])]:bg-blue-500 [&:not([data-custom-color='true'])]:text-white [&[data-truncated-start='true']]:rounded-s-none [&[data-truncated-end='true']]:rounded-e-none [&>[data-ilamy-part='event-bar-content']]:p-1 [&[data-compact='true']>[data-ilamy-part='event-bar-content']]:py-0 [&>[data-ilamy-part='event-bar-content'][data-has-start-stripe='true']]:ps-2 [&>[data-ilamy-part='event-bar-content'][data-has-end-stripe='true']]:pe-2 [&>[data-ilamy-part='event-bar-content']]:border-[1.5px] [&>[data-ilamy-part='event-bar-content']]:border-card [&>[data-ilamy-part='event-bar-content']]:[border-radius:inherit] [&>[data-ilamy-part='continuation-stripe']]:bg-foreground/25",
 	},
 	nowIndicator: {
 		className:
@@ -522,22 +577,126 @@ export interface ResolvedDemoTheme {
 	label: string
 }
 
+const SHADCN_MODE_VARS: Record<'light' | 'dark', Record<string, string>> = {
+	light: {
+		'--ilamy-background': '#ffffff',
+		'--ilamy-foreground': '#09090b',
+		'--ilamy-card': '#ffffff',
+		'--ilamy-muted': '#f4f4f5',
+		'--ilamy-muted-foreground': '#71717a',
+		'--ilamy-border': '#e4e4e7',
+		'--ilamy-primary': '#18181b',
+		'--ilamy-primary-foreground': '#fafafa',
+		'--ilamy-destructive': '#ef4444',
+		'--background': '#ffffff',
+		'--foreground': '#09090b',
+		'--card': '#ffffff',
+		'--card-foreground': '#09090b',
+		'--popover': '#ffffff',
+		'--popover-foreground': '#09090b',
+		'--primary': '#18181b',
+		'--primary-foreground': '#fafafa',
+		'--secondary': '#f4f4f5',
+		'--secondary-foreground': '#09090b',
+		'--muted': '#f4f4f5',
+		'--muted-foreground': '#71717a',
+		'--accent': '#f4f4f5',
+		'--accent-foreground': '#09090b',
+		'--destructive': '#ef4444',
+		'--border': '#e4e4e7',
+		'--input': '#e4e4e7',
+		'--ring': '#18181b',
+		colorScheme: 'light',
+	},
+	dark: {
+		'--ilamy-background': '#09090b',
+		'--ilamy-foreground': '#fafafa',
+		'--ilamy-card': '#18181b',
+		'--ilamy-muted': '#27272a',
+		'--ilamy-muted-foreground': '#a1a1aa',
+		'--ilamy-border': 'rgba(255, 255, 255, 0.12)',
+		'--ilamy-primary': '#fafafa',
+		'--ilamy-primary-foreground': '#18181b',
+		'--ilamy-destructive': '#f87171',
+		'--background': '#09090b',
+		'--foreground': '#fafafa',
+		'--card': '#18181b',
+		'--card-foreground': '#fafafa',
+		'--popover': '#18181b',
+		'--popover-foreground': '#fafafa',
+		'--primary': '#fafafa',
+		'--primary-foreground': '#18181b',
+		'--secondary': '#27272a',
+		'--secondary-foreground': '#fafafa',
+		'--muted': '#27272a',
+		'--muted-foreground': '#a1a1aa',
+		'--accent': '#27272a',
+		'--accent-foreground': '#fafafa',
+		'--destructive': '#f87171',
+		'--border': 'rgba(255, 255, 255, 0.12)',
+		'--input': 'rgba(255, 255, 255, 0.16)',
+		'--ring': '#d4d4d8',
+		colorScheme: 'dark',
+	},
+}
+
+const buildModeAccentVars = (
+	themeMode: ThemeColorMode,
+	resolvedMode: 'light' | 'dark',
+	accent: ThemeAccent
+): Record<string, string> | undefined => {
+	const hasExplicitMode = themeMode !== 'auto'
+	const hasAccent = accent !== 'default'
+	if (!hasExplicitMode && !hasAccent) return undefined
+
+	const vars: Record<string, string> = hasExplicitMode
+		? { ...SHADCN_MODE_VARS[resolvedMode] }
+		: {}
+
+	if (hasAccent) {
+		const palette = THEME_ACCENTS[accent]
+		const primary =
+			resolvedMode === 'dark' ? palette.primaryDark : palette.primary
+		const primaryFg = resolvedMode === 'dark' ? '#0f172a' : '#ffffff'
+		vars['--ilamy-primary'] = primary
+		vars['--ilamy-primary-foreground'] = primaryFg
+		vars['--primary'] = primary
+		vars['--primary-foreground'] = primaryFg
+		vars['--ring'] = primary
+	}
+
+	return vars
+}
+
 export function resolveDemoCss(options: {
 	cssMode: CssMode
+	themeMode?: ThemeColorMode
 	mode: 'light' | 'dark'
 	accent: ThemeAccent
 	useCustomSlotProps: boolean
 }): ResolvedDemoTheme {
-	const { cssMode, mode, accent, useCustomSlotProps } = options
+	const {
+		cssMode,
+		themeMode = 'auto',
+		mode,
+		accent,
+		useCustomSlotProps,
+	} = options
 	const palette = THEME_ACCENTS[accent]
 
 	if (cssMode === 'stylex') {
 		const baseTokens =
 			mode === 'dark' ? STYLEX_DARK_TOKENS : STYLEX_LIGHT_TOKENS
+		const primary =
+			accent === 'default'
+				? baseTokens.primary
+				: mode === 'dark'
+					? palette.primaryDark
+					: palette.primary
 		const slotProps = buildStylexTokenVars(
 			{
 				...baseTokens,
-				primary: mode === 'dark' ? palette.primaryDark : palette.primary,
+				primary,
 				todayBackground:
 					mode === 'dark' ? palette.todayDark : palette.todayLight,
 			},
@@ -553,21 +712,61 @@ export function resolveDemoCss(options: {
 	}
 
 	if (cssMode === 'tailwind') {
+		const extraVars = buildModeAccentVars(themeMode, mode, accent)
+		const slotProps: CalendarSlotProps = extraVars
+			? {
+					...TAILWIND_SLOT_PROPS,
+					root: {
+						...TAILWIND_SLOT_PROPS.root,
+						style: {
+							...TAILWIND_SLOT_PROPS.root?.style,
+							...extraVars,
+						},
+					},
+				}
+			: TAILWIND_SLOT_PROPS
 		return {
 			adapter: {
 				unstyled: true,
-				slotProps: TAILWIND_SLOT_PROPS,
+				slotProps,
 			},
 			label: 'Tailwind',
 		}
 	}
 
 	if (cssMode === 'unstyled') {
-		let modeSlotProps = CUSTOM_SLOT_PROPS_LIGHT
-		if (mode === 'dark') {
-			modeSlotProps = CUSTOM_SLOT_PROPS_DARK
+		const baseSlotProps =
+			mode === 'dark' ? CUSTOM_SLOT_PROPS_DARK : CUSTOM_SLOT_PROPS_LIGHT
+		let slotProps: CalendarSlotProps | undefined
+		if (useCustomSlotProps) {
+			if (accent === 'default') {
+				slotProps = baseSlotProps
+			} else {
+				const primary = mode === 'dark' ? palette.primaryDark : palette.primary
+				const primaryFg = mode === 'dark' ? '#0f172a' : '#ffffff'
+				slotProps = {
+					...baseSlotProps,
+					root: {
+						...baseSlotProps.root,
+						style: {
+							...baseSlotProps.root?.style,
+							'--ilamy-primary': primary,
+							'--ilamy-primary-foreground': primaryFg,
+							'--primary': primary,
+							'--primary-foreground': primaryFg,
+						},
+					},
+					viewButtonActive: {
+						...baseSlotProps.viewButtonActive,
+						style: {
+							...baseSlotProps.viewButtonActive?.style,
+							backgroundColor: primary,
+							color: primaryFg,
+						},
+					},
+				}
+			}
 		}
-		const slotProps = useCustomSlotProps ? modeSlotProps : undefined
 		return {
 			adapter: {
 				unstyled: true,
@@ -577,8 +776,11 @@ export function resolveDemoCss(options: {
 		}
 	}
 
+	const plainVars = buildModeAccentVars(themeMode, mode, accent)
 	return {
-		adapter: undefined,
+		adapter: plainVars
+			? { unstyled: false, slotProps: { root: { style: plainVars } } }
+			: undefined,
 		label: 'Plain CSS',
 	}
 }

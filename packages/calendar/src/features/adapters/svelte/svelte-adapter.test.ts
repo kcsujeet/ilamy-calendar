@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test'
 import { unlinkSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { compile } from 'svelte/compiler'
+import { now, toOffsetIso } from '../../../utils/temporal'
 import {
 	createIlamyCalendar,
 	createSvelteSlotMount,
@@ -142,5 +143,93 @@ console.log(render(SsrComp).body);
 		} finally {
 			unlinkSync(tempComponent)
 		}
+	})
+
+	it('renders custom slots and legacy render props and reverts cleanly on update', () => {
+		const el = document.createElement('div')
+		document.body.appendChild(el)
+
+		const todayIso = toOffsetIso(now('UTC'))
+		const todayDatePart = todayIso.slice(0, 10)
+
+		const action = ilamyCalendarAction(el, {
+			initialDate: todayIso,
+			initialView: 'week',
+			timezone: 'UTC',
+			nowIndicator: true,
+			events: [
+				{
+					id: 'sv-1',
+					title: 'Svelte Custom Event',
+					start: `${todayDatePart}T09:00:00Z`,
+					end: `${todayDatePart}T10:00:00Z`,
+				},
+			],
+			slots: {
+				event: {
+					mount: (host, ctx) => {
+						const span = document.createElement('span')
+						span.dataset.testid = 'svelte-slot-ev'
+						span.textContent = `SV:${ctx.event.title}`
+						host.appendChild(span)
+						return {
+							update: (next) => {
+								span.textContent = `SV:${next.event.title}`
+							},
+							destroy: () => span.remove(),
+						}
+					},
+				},
+			},
+			renderHour: (container, iso) => {
+				const span = document.createElement('span')
+				span.dataset.testid = 'svelte-custom-hour'
+				span.textContent = `SH:${iso.slice(11, 13)}`
+				container.appendChild(span)
+				return undefined
+			},
+			renderCurrentTimeIndicator: (container) => {
+				const span = document.createElement('span')
+				span.dataset.testid = 'svelte-custom-now'
+				span.textContent = 'SV-NOW'
+				container.appendChild(span)
+				return undefined
+			},
+			classesOverride: { disabledCell: 'svelte-disabled-cell' },
+			isCellDisabled: (cell) => cell.start.startsWith(todayDatePart),
+		})
+
+		expect(
+			el.querySelector('[data-testid="svelte-slot-ev"]')?.textContent
+		).toBe('SV:Svelte Custom Event')
+		expect(
+			el.querySelectorAll('[data-testid="svelte-custom-hour"]').length
+		).toBeGreaterThan(0)
+		expect(
+			el.querySelector('[data-testid="svelte-custom-now"]')?.textContent
+		).toBe('SV-NOW')
+		expect(el.querySelectorAll('.svelte-disabled-cell').length).toBeGreaterThan(
+			0
+		)
+
+		action?.update?.({
+			slots: undefined,
+			renderHour: undefined,
+			renderCurrentTimeIndicator: undefined,
+			classesOverride: undefined,
+			isCellDisabled: undefined,
+		})
+
+		expect(el.querySelectorAll('[data-testid="svelte-slot-ev"]').length).toBe(0)
+		expect(
+			el.querySelectorAll('[data-testid="svelte-custom-hour"]').length
+		).toBe(0)
+		expect(
+			el.querySelectorAll('[data-testid="svelte-custom-now"]').length
+		).toBe(0)
+		expect(el.querySelectorAll('.svelte-disabled-cell').length).toBe(0)
+		expect(el.textContent).toContain('Svelte Custom Event')
+
+		action?.destroy?.()
 	})
 })

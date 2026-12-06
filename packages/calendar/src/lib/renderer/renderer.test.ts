@@ -1965,4 +1965,39 @@ describe('lib/renderer Preact mountCalendar', () => {
 
 		cal.destroy()
 	})
+
+	it('renders renderHour in horizontal resource hourly view and reverts when cleared', async () => {
+		const container = createContainer()
+		const cal = mountCalendar(container, {
+			initialDate: '2026-11-19T09:00:00Z',
+			initialView: 'week',
+			orientation: 'horizontal',
+			weekViewGranularity: 'hourly',
+			timezone: 'UTC',
+			resources: [{ id: 'r1', title: 'Room 1' }],
+			renderHour: (el, iso) => {
+				const span = document.createElement('span')
+				span.dataset.testid = 'res-custom-hour'
+				span.textContent = `RH:${iso.slice(11, 13)}`
+				el.appendChild(span)
+				return undefined
+			},
+		})
+		await flushPreact()
+
+		expect(
+			container.querySelectorAll('[data-testid="res-custom-hour"]').length
+		).toBeGreaterThan(0)
+		expect(
+			container.querySelector('[data-testid="res-custom-hour"]')?.textContent
+		).toMatch(/^RH:\d{2}$/)
+
+		cal.update({ renderHour: undefined })
+		await flushPreact()
+
+		expect(
+			container.querySelectorAll('[data-testid="res-custom-hour"]').length
+		).toBe(0)
+		cal.destroy()
+	})
 })

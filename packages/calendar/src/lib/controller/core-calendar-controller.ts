@@ -204,10 +204,25 @@ export const createCalendarController = (
 		}
 	}
 
+	const VALID_STEP_UNITS = new Set<string>(['day', 'week', 'month', 'year'])
+
+	const isNavigationStep = (value: unknown): value is NavigationStep => {
+		if (typeof value !== 'object' || value === null) return false
+		const candidate = value as Partial<NavigationStep>
+		return (
+			typeof candidate.amount === 'number' &&
+			Number.isFinite(candidate.amount) &&
+			typeof candidate.unit === 'string' &&
+			VALID_STEP_UNITS.has(candidate.unit)
+		)
+	}
+
 	const stepBy = (direction: 1 | -1, step?: NavigationStep) => {
 		const current =
 			parseDate(state.currentDate, state.timezone) ?? now(state.timezone)
-		const resolved = step ?? getDefaultStepForView(state.view, pluginViews)
+		const resolved = isNavigationStep(step)
+			? step
+			: getDefaultStepForView(state.view, pluginViews)
 		let target = add(current, resolved.amount * direction, resolved.unit)
 		if (state.view === 'day') {
 			target = skipHiddenDays(target, state.hiddenDays, direction)

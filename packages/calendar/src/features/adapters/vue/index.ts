@@ -7,6 +7,7 @@ import {
 	onBeforeUnmount,
 	onMounted,
 	onScopeDispose,
+	onUpdated,
 	type PropType,
 	render,
 	type ShallowRef,
@@ -29,7 +30,11 @@ import {
 	type SlotMount,
 	type SlotName,
 } from '../../../index'
-import { mountCalendar } from '../../../lib/renderer/index'
+import {
+	buildReplacedOptionsPatch,
+	mountCalendar,
+	shallowEqualOptions,
+} from '../../../lib/renderer/index'
 
 export interface VueIlamyCalendarHandle extends HeadlessCalendarActions {
 	state: ShallowRef<HeadlessCalendarState>
@@ -131,6 +136,73 @@ export interface VueIlamyCalendarExposed {
 	getController: () => HeadlessCalendarController | undefined
 }
 
+const FORWARDED_DOM_OPTION_KEYS = [
+	'controller',
+	'plugins',
+	'events',
+	'lazyFetching',
+	'loading',
+	'onEventsError',
+	'resources',
+	'refetchResourcesOnNavigate',
+	'resourcesSet',
+	'onResourcesError',
+	'initialView',
+	'initialDate',
+	'views',
+	'firstDayOfWeek',
+	'hiddenDays',
+	'weekends',
+	'timezone',
+	'locale',
+	'translations',
+	'translator',
+	'timeFormat',
+	'slotHeaderFormat',
+	'eventTimeFormat',
+	'dayHeaderFormat',
+	'titleFormat',
+	'dayMaxEvents',
+	'eventHeight',
+	'eventSpacing',
+	'slotDuration',
+	'slotMinTime',
+	'slotMaxTime',
+	'scrollTime',
+	'scrollToNow',
+	'allDaySlot',
+	'businessHours',
+	'hideNonBusinessHours',
+	'eventConstraint',
+	'selectConstraint',
+	'nowIndicator',
+	'displayEventTime',
+	'displayEventEnd',
+	'weekNumbers',
+	'weekNumberCalculation',
+	'orientation',
+	'weekViewGranularity',
+	'stickyViewHeader',
+	'viewHeaderClassName',
+	'headerClassName',
+	'disableCellClick',
+	'disableEventClick',
+	'unstyled',
+	'slotProps',
+	'slots',
+	'classesOverride',
+	'eventAllow',
+	'isCellDisabled',
+	'getCellClassName',
+	'renderEvent',
+	'renderHeader',
+	'renderResource',
+	'renderEventForm',
+	'renderHour',
+	'renderCurrentTimeIndicator',
+	'onMoreEventsClick',
+] as const satisfies ReadonlyArray<keyof DomCalendarOptions>
+
 /**
  * Ready-to-use Vue 3.5+ `<IlamyCalendar />` component with full feature parity,
  * reactive props, emits, `unstyled`/`slotProps`/StyleX support, and in-place
@@ -145,16 +217,40 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 				type: Object as PropType<DomCalendarOptions>,
 				default: undefined,
 			},
+			controller: {
+				type: Object as PropType<DomCalendarOptions['controller']>,
+				default: undefined,
+			},
 			plugins: {
 				type: Array as PropType<DomCalendarOptions['plugins']>,
 				default: undefined,
 			},
 			events: {
-				type: Array as PropType<DomCalendarOptions['events']>,
+				type: [Array, Function] as PropType<DomCalendarOptions['events']>,
+				default: undefined,
+			},
+			loading: {
+				type: Function as PropType<DomCalendarOptions['loading']>,
+				default: undefined,
+			},
+			onEventsError: {
+				type: Function as PropType<DomCalendarOptions['onEventsError']>,
 				default: undefined,
 			},
 			resources: {
-				type: Array as PropType<DomCalendarOptions['resources']>,
+				type: [Array, Function] as PropType<DomCalendarOptions['resources']>,
+				default: undefined,
+			},
+			refetchResourcesOnNavigate: {
+				type: Boolean as PropType<boolean | undefined>,
+				default: undefined,
+			},
+			resourcesSet: {
+				type: Function as PropType<DomCalendarOptions['resourcesSet']>,
+				default: undefined,
+			},
+			onResourcesError: {
+				type: Function as PropType<DomCalendarOptions['onResourcesError']>,
 				default: undefined,
 			},
 			initialView: {
@@ -233,6 +329,8 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 				type: Boolean as PropType<boolean | undefined>,
 				default: undefined,
 			},
+			viewHeaderClassName: { type: String, default: undefined },
+			headerClassName: { type: String, default: undefined },
 			disableCellClick: {
 				type: Boolean as PropType<boolean | undefined>,
 				default: undefined,
@@ -289,12 +387,62 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 				type: Boolean as PropType<boolean | undefined>,
 				default: undefined,
 			},
+			weekNumberCalculation: {
+				type: String as PropType<DomCalendarOptions['weekNumberCalculation']>,
+				default: undefined,
+			},
 			unstyled: {
 				type: Boolean as PropType<boolean | undefined>,
 				default: undefined,
 			},
 			slotProps: {
 				type: Object as PropType<DomCalendarOptions['slotProps']>,
+				default: undefined,
+			},
+			classesOverride: {
+				type: Object as PropType<DomCalendarOptions['classesOverride']>,
+				default: undefined,
+			},
+			eventAllow: {
+				type: Function as PropType<DomCalendarOptions['eventAllow']>,
+				default: undefined,
+			},
+			isCellDisabled: {
+				type: Function as PropType<DomCalendarOptions['isCellDisabled']>,
+				default: undefined,
+			},
+			getCellClassName: {
+				type: Function as PropType<DomCalendarOptions['getCellClassName']>,
+				default: undefined,
+			},
+			renderEvent: {
+				type: Function as PropType<DomCalendarOptions['renderEvent']>,
+				default: undefined,
+			},
+			renderHeader: {
+				type: Function as PropType<DomCalendarOptions['renderHeader']>,
+				default: undefined,
+			},
+			renderResource: {
+				type: Function as PropType<DomCalendarOptions['renderResource']>,
+				default: undefined,
+			},
+			renderEventForm: {
+				type: Function as PropType<DomCalendarOptions['renderEventForm']>,
+				default: undefined,
+			},
+			renderHour: {
+				type: Function as PropType<DomCalendarOptions['renderHour']>,
+				default: undefined,
+			},
+			renderCurrentTimeIndicator: {
+				type: Function as PropType<
+					DomCalendarOptions['renderCurrentTimeIndicator']
+				>,
+				default: undefined,
+			},
+			onMoreEventsClick: {
+				type: Function as PropType<DomCalendarOptions['onMoreEventsClick']>,
 				default: undefined,
 			},
 			calendarClass: { type: String, default: undefined },
@@ -313,14 +461,75 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 		setup(props, { emit, slots, expose }) {
 			const hostRef = shallowRef<HTMLElement | null>(null)
 			let mounted: MountedCalendar | undefined
+			let lastAppliedOptions: DomCalendarOptions | undefined
+			let latestBase: DomCalendarOptions = {}
 			const slotCache: Partial<Record<SlotName, SlotMount<never>>> = {}
 			const latestSlotFns: Partial<
 				Record<SlotName, ((ctx: unknown) => VNode[]) | undefined>
 			> = {}
 
+			const bridgedCallbacks: Pick<
+				DomCalendarOptions,
+				| 'onEventAdd'
+				| 'onEventUpdate'
+				| 'onEventDelete'
+				| 'onEventsChange'
+				| 'onEventClick'
+				| 'onCellClick'
+				| 'onRangeSelect'
+				| 'onViewChange'
+				| 'onDateChange'
+			> = {
+				onEventAdd: (ev: DomCalendarEvent) => {
+					latestBase.onEventAdd?.(ev)
+					emit('event-add', ev)
+				},
+				onEventUpdate: (ev: DomCalendarEvent) => {
+					latestBase.onEventUpdate?.(ev)
+					emit('event-update', ev)
+				},
+				onEventDelete: (ev: DomCalendarEvent) => {
+					latestBase.onEventDelete?.(ev)
+					emit('event-delete', ev)
+				},
+				onEventsChange: (change) => {
+					latestBase.onEventsChange?.(change)
+					emit('events-change', change)
+				},
+				onEventClick: (ev: DomCalendarEvent) => {
+					latestBase.onEventClick?.(ev)
+					emit('event-click', ev)
+				},
+				onCellClick: (cell) => {
+					latestBase.onCellClick?.(cell)
+					emit('cell-click', cell)
+				},
+				onRangeSelect: (range, openEventForm) => {
+					emit('range-select', range)
+					if (latestBase.onRangeSelect) {
+						latestBase.onRangeSelect(range, openEventForm)
+						return
+					}
+					openEventForm({
+						start: range.start,
+						end: range.end,
+						allDay: range.allDay,
+						resourceId: range.resource?.id,
+					})
+				},
+				onViewChange: (view) => {
+					latestBase.onViewChange?.(view)
+					emit('view-change', view)
+				},
+				onDateChange: (date, range) => {
+					latestBase.onDateChange?.(date, range)
+					emit('date-change', date, range)
+				},
+			}
+
 			const resolveMergedSlots = (
 				baseSlots: CalendarSlots | undefined
-			): CalendarSlots => {
+			): CalendarSlots | undefined => {
 				const merged: CalendarSlots = { ...baseSlots }
 				for (const { region, vueName } of VUE_SLOT_BINDINGS) {
 					const vueFn = slots[vueName] as
@@ -338,133 +547,75 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 					}
 					Object.assign(merged, { [region]: slotCache[region] })
 				}
-				return merged
+				return Object.keys(merged).length > 0 ? merged : undefined
 			}
 
 			const buildOptions = (): DomCalendarOptions => {
 				const base: DomCalendarOptions = { ...(props.options ?? {}) }
-				const assignIfDefined = <K extends keyof DomCalendarOptions>(
-					key: K,
-					value: DomCalendarOptions[K]
-				) => {
-					if (value !== undefined) {
-						base[key] = value
+				const propsRecord = props as unknown as Record<string, unknown>
+				const baseRecord = base as Record<string, unknown>
+				for (const key of FORWARDED_DOM_OPTION_KEYS) {
+					if (propsRecord[key] !== undefined) {
+						baseRecord[key] = propsRecord[key]
 					}
 				}
-
-				assignIfDefined('events', props.events)
-				assignIfDefined('resources', props.resources)
-				assignIfDefined('initialView', props.initialView)
-				assignIfDefined('initialDate', props.initialDate)
-				assignIfDefined('views', props.views)
-				assignIfDefined('firstDayOfWeek', props.firstDayOfWeek)
-				assignIfDefined('hiddenDays', props.hiddenDays)
-				assignIfDefined('weekends', props.weekends)
-				assignIfDefined('timezone', props.timezone)
-				assignIfDefined('locale', props.locale)
-				assignIfDefined('timeFormat', props.timeFormat)
-				assignIfDefined('dayMaxEvents', props.dayMaxEvents)
-				assignIfDefined('eventHeight', props.eventHeight)
-				assignIfDefined('eventSpacing', props.eventSpacing)
-				assignIfDefined('slotDuration', props.slotDuration)
-				assignIfDefined('slotMinTime', props.slotMinTime)
-				assignIfDefined('slotMaxTime', props.slotMaxTime)
-				assignIfDefined('businessHours', props.businessHours)
-				assignIfDefined('hideNonBusinessHours', props.hideNonBusinessHours)
-				assignIfDefined('eventConstraint', props.eventConstraint)
-				assignIfDefined('selectConstraint', props.selectConstraint)
-				assignIfDefined('allDaySlot', props.allDaySlot)
-				assignIfDefined('scrollTime', props.scrollTime)
-				assignIfDefined('scrollToNow', props.scrollToNow)
-				assignIfDefined('orientation', props.orientation)
-				assignIfDefined('weekViewGranularity', props.weekViewGranularity)
-				assignIfDefined('stickyViewHeader', props.stickyViewHeader)
-				assignIfDefined('disableCellClick', props.disableCellClick)
-				assignIfDefined('disableEventClick', props.disableEventClick)
-				assignIfDefined('lazyFetching', props.lazyFetching)
-				assignIfDefined('slotHeaderFormat', props.slotHeaderFormat)
-				assignIfDefined('eventTimeFormat', props.eventTimeFormat)
-				assignIfDefined('dayHeaderFormat', props.dayHeaderFormat)
-				assignIfDefined('titleFormat', props.titleFormat)
-				assignIfDefined('translations', props.translations)
-				assignIfDefined('translator', props.translator)
-				assignIfDefined('slots', props.slots)
-				assignIfDefined('nowIndicator', props.nowIndicator)
-				assignIfDefined('displayEventTime', props.displayEventTime)
-				assignIfDefined('displayEventEnd', props.displayEventEnd)
-				assignIfDefined('plugins', props.plugins)
-				assignIfDefined('weekNumbers', props.weekNumbers)
-				assignIfDefined('unstyled', props.unstyled)
-				assignIfDefined('slotProps', props.slotProps)
-				assignIfDefined('className', props.calendarClass)
-
-				return {
-					...base,
-					slots: resolveMergedSlots(base.slots),
-					onEventAdd: (ev: DomCalendarEvent) => {
-						base.onEventAdd?.(ev)
-						emit('event-add', ev)
-					},
-					onEventUpdate: (ev: DomCalendarEvent) => {
-						base.onEventUpdate?.(ev)
-						emit('event-update', ev)
-					},
-					onEventDelete: (ev: DomCalendarEvent) => {
-						base.onEventDelete?.(ev)
-						emit('event-delete', ev)
-					},
-					onEventsChange: (change) => {
-						base.onEventsChange?.(change)
-						emit('events-change', change)
-					},
-					onEventClick: (ev: DomCalendarEvent) => {
-						base.onEventClick?.(ev)
-						emit('event-click', ev)
-					},
-					onCellClick: (cell) => {
-						base.onCellClick?.(cell)
-						emit('cell-click', cell)
-					},
-					onRangeSelect: (range, openEventForm) => {
-						emit('range-select', range)
-						if (base.onRangeSelect) {
-							base.onRangeSelect(range, openEventForm)
-							return
-						}
-						openEventForm({
-							start: range.start,
-							end: range.end,
-							allDay: range.allDay,
-							resourceId: range.resource?.id,
-						})
-					},
-					onViewChange: (view) => {
-						base.onViewChange?.(view)
-						emit('view-change', view)
-					},
-					onDateChange: (date, range) => {
-						base.onDateChange?.(date, range)
-						emit('date-change', date, range)
-					},
+				if (props.calendarClass !== undefined) {
+					base.className = props.calendarClass
 				}
+				latestBase = base
+
+				const mergedSlots = resolveMergedSlots(base.slots)
+				const resolved: DomCalendarOptions = {
+					...base,
+					...bridgedCallbacks,
+				}
+				if (mergedSlots) {
+					resolved.slots = mergedSlots
+				} else {
+					delete resolved.slots
+				}
+				return resolved
+			}
+
+			const syncMounted = () => {
+				if (!mounted) return
+				const next = buildOptions()
+				if (
+					lastAppliedOptions &&
+					shallowEqualOptions(lastAppliedOptions, next)
+				) {
+					return
+				}
+				const patch = lastAppliedOptions
+					? buildReplacedOptionsPatch(Object.keys(lastAppliedOptions), next)
+					: next
+				lastAppliedOptions = next
+				mounted.update(patch)
 			}
 
 			onMounted(() => {
 				if (!hostRef.value) return
-				mounted = mountCalendar(hostRef.value, buildOptions())
+				const initial = buildOptions()
+				lastAppliedOptions = initial
+				mounted = mountCalendar(hostRef.value, initial)
 			})
 
 			watch(
 				() => props,
 				() => {
-					mounted?.update(buildOptions())
+					syncMounted()
 				},
 				{ deep: true }
 			)
 
+			onUpdated(() => {
+				syncMounted()
+			})
+
 			onBeforeUnmount(() => {
 				mounted?.destroy()
 				mounted = undefined
+				lastAppliedOptions = undefined
 			})
 
 			expose<VueIlamyCalendarExposed>({

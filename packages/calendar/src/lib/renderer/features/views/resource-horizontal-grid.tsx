@@ -393,7 +393,15 @@ const ResourceHourlyHeader = ({
 									gridColumn: String(startCol + hIdx),
 								}}
 							>
-								{formatters.formatSlotHeader(hourDate)}
+								{options.renderHour ? (
+									<LegacyRenderHost
+										context={toOffsetIso(hourDate)}
+										renderFn={options.renderHour}
+										slotKey={rendererKeys.key.groupHour(dayKey(day), hour.hour)}
+									/>
+								) : (
+									formatters.formatSlotHeader(hourDate)
+								)}
 							</div>
 						)
 					}),

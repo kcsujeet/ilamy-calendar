@@ -156,4 +156,22 @@ describe('headless calendar controller', () => {
 		ctrl.nextPeriod()
 		expect(ctrl.getState().currentDate).toBe('2026-03-18T09:00:00+00:00')
 	})
+
+	it('ignores non-NavigationStep arguments (such as DOM click events passed via onClick={nextPeriod})', () => {
+		const ctrl = createCalendarController({
+			timezone: 'UTC',
+			initialDate: '2026-10-04T10:00:00Z',
+			initialView: 'month',
+		})
+
+		const fakeClickEvent = {
+			type: 'click',
+			target: {},
+		} as unknown as Parameters<typeof ctrl.nextPeriod>[0]
+		ctrl.nextPeriod(fakeClickEvent)
+		expect(ctrl.getState().currentDate).toBe('2026-11-04T10:00:00+00:00')
+
+		ctrl.prevPeriod(fakeClickEvent)
+		expect(ctrl.getState().currentDate).toBe('2026-10-04T10:00:00+00:00')
+	})
 })

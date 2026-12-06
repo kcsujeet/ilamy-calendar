@@ -9,7 +9,10 @@ import {
 	type MountedCalendar,
 	pickControllerActions,
 } from '../../../index'
-import { mountCalendar } from '../../../lib/renderer/index'
+import {
+	buildReplacedOptionsPatch,
+	mountCalendar,
+} from '../../../lib/renderer/index'
 
 export interface AngularIlamyCalendarHandle extends HeadlessCalendarActions {
 	readonly state: Signal<HeadlessCalendarState>
@@ -72,6 +75,7 @@ const HtmlElementBase: typeof HTMLElement =
  */
 export class IlamyCalendarElement extends HtmlElementBase {
 	private calendarOptions: DomCalendarOptions = {}
+	private lastBridgedOptions?: DomCalendarOptions
 	private mounted?: MountedCalendar
 
 	// fallow-ignore-next-line unused-class-member
@@ -182,7 +186,9 @@ export class IlamyCalendarElement extends HtmlElementBase {
 		this.style.height = '100%'
 		this.dataset.ilamyFramework = 'angular'
 		if (!this.mounted) {
-			this.mounted = mountCalendar(this, this.buildBridgedOptions())
+			const initial = this.buildBridgedOptions()
+			this.lastBridgedOptions = initial
+			this.mounted = mountCalendar(this, initial)
 		}
 	}
 
@@ -190,6 +196,7 @@ export class IlamyCalendarElement extends HtmlElementBase {
 	disconnectedCallback(): void {
 		this.mounted?.destroy()
 		this.mounted = undefined
+		this.lastBridgedOptions = undefined
 	}
 
 	// fallow-ignore-next-line unused-class-member
@@ -234,7 +241,12 @@ export class IlamyCalendarElement extends HtmlElementBase {
 
 	private syncMounted(): void {
 		if (!this.mounted) return
-		this.mounted.update(this.buildBridgedOptions())
+		const next = this.buildBridgedOptions()
+		const patch = this.lastBridgedOptions
+			? buildReplacedOptionsPatch(Object.keys(this.lastBridgedOptions), next)
+			: next
+		this.lastBridgedOptions = next
+		this.mounted.update(patch)
 	}
 
 	private buildBridgedOptions(): DomCalendarOptions {

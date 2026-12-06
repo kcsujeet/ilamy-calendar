@@ -1,5 +1,6 @@
 import type {
 	CalendarEvent,
+	CalendarSlots,
 	CalendarView,
 	DateRange,
 	DomCalendarOptions,
@@ -34,6 +35,14 @@ import {
 	resolveSharedCalendarProps,
 } from '../utils/calendar-display.utils'
 import { createRenderResource } from '../utils/custom-renderers'
+import {
+	createDomEventFormSlot,
+	createDomEventSlot,
+	createDomHeaderSlot,
+	createDomRenderCurrentTimeIndicator,
+	createDomRenderHour,
+	createDomResourceSlot,
+} from '../utils/dom-custom-renderers'
 import {
 	BaseUiEventFormSlot,
 	BaseUiHeaderSlot,
@@ -132,12 +141,14 @@ export function CalendarDisplay({
 		() =>
 			resolveDemoCss({
 				cssMode: values.cssMode,
+				themeMode: values.themeMode,
 				mode: resolvedMode,
 				accent: values.themeAccent,
 				useCustomSlotProps: values.useCustomSlotProps,
 			}),
 		[
 			values.cssMode,
+			values.themeMode,
 			resolvedMode,
 			values.themeAccent,
 			values.useCustomSlotProps,
@@ -263,6 +274,65 @@ export function CalendarDisplay({
 		? createRenderResource(resourceEvents)
 		: undefined
 
+	const isNonReact = values.framework !== 'react'
+	const allDayLabel = translations.allDay ?? 'All day'
+	const domEventSlot = useMemo(
+		() =>
+			isNonReact && values.useCustomEventRenderer
+				? createDomEventSlot(values.eventHeight, allDayLabel)
+				: undefined,
+		[isNonReact, values.useCustomEventRenderer, values.eventHeight, allDayLabel]
+	)
+	const domHeaderSlot = useMemo(
+		() =>
+			isNonReact && values.useCustomCalendarHeader
+				? createDomHeaderSlot()
+				: undefined,
+		[isNonReact, values.useCustomCalendarHeader]
+	)
+	const domResourceSlot = useMemo(
+		() =>
+			isNonReact && values.useCustomResourceRenderer
+				? createDomResourceSlot(resourceEvents)
+				: undefined,
+		[isNonReact, values.useCustomResourceRenderer, resourceEvents]
+	)
+	const domEventFormSlot = useMemo(
+		() =>
+			isNonReact && values.useCustomEventForm
+				? createDomEventFormSlot()
+				: undefined,
+		[isNonReact, values.useCustomEventForm]
+	)
+	const domSlots = useMemo<CalendarSlots | undefined>(() => {
+		const slotsObj: CalendarSlots = {}
+		if (domEventSlot) slotsObj.event = domEventSlot
+		if (domHeaderSlot) slotsObj.header = domHeaderSlot
+		if (domResourceSlot) slotsObj.resource = domResourceSlot
+		if (domEventFormSlot) slotsObj.eventForm = domEventFormSlot
+		return Object.keys(slotsObj).length > 0 ? slotsObj : undefined
+	}, [domEventSlot, domHeaderSlot, domResourceSlot, domEventFormSlot])
+
+	const domRenderHour = useMemo(
+		() =>
+			isNonReact && values.useCustomHourRenderer
+				? createDomRenderHour(values.timezone)
+				: undefined,
+		[isNonReact, values.useCustomHourRenderer, values.timezone]
+	)
+	const domRenderCurrentTimeIndicator = useMemo(
+		() =>
+			isNonReact && values.useCustomCurrentTimeIndicator
+				? createDomRenderCurrentTimeIndicator(values.timezone, values.locale)
+				: undefined,
+		[
+			isNonReact,
+			values.useCustomCurrentTimeIndicator,
+			values.timezone,
+			values.locale,
+		]
+	)
+
 	const calendarKey = `${values.locale}-${values.useCustomCurrentTimeIndicator}-${values.initialDateRevision}`
 
 	const buildDomOptions = (override?: Partial<DomCalendarOptions>) =>
@@ -271,7 +341,9 @@ export function CalendarDisplay({
 			shared,
 			customEvents,
 			themeAdapter: resolvedCss.adapter,
-			domSlots: undefined,
+			domSlots,
+			domRenderHour,
+			domRenderCurrentTimeIndicator,
 			onDateChange: handleDateChange,
 			onViewChange: handleViewChange,
 			lifecycle,

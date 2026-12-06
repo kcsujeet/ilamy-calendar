@@ -1,0 +1,115 @@
+---
+title: Interaction Plugin
+description: Opt-in drag-and-drop, event resizing, and drag-to-create range selection.
+slug: docs/plugins/interaction
+---
+
+The interaction plugin adds pointer and touch **event drag-and-drop**, **event edge resizing**, and **drag-to-create range selection** across month, week, day, and resource views in both orientations.
+
+`@ilamy/calendar` renders a read-only interactive click surface out of the box (`onEventClick`, `onCellClick`). Adding `interactionPlugin()` opts into pointer dragging, resizing, and drag-to-create without bloating the core bundle for read-only calendars.
+
+## Installation
+
+Import `interactionPlugin` from `@ilamy/calendar/plugins/interaction` and define your `plugins` array outside your component so the same plugin instances are reused across re-renders:
+
+```tsx
+import { IlamyCalendar } from '@ilamy/calendar/react';
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction';
+
+const plugins = [
+  interactionPlugin({
+    draggableEvents: true,
+    resizableEvents: 'both',
+    dragToCreate: true,
+    snapDuration: 15,
+  }),
+];
+
+export default function MyCalendar() {
+  return (
+    <IlamyCalendar
+      events={events}
+      initialView="week"
+      plugins={plugins}
+    />
+  );
+}
+```
+
+:::tip[Why define `plugins` outside your component?]
+Callbacks and constraints (`onRangeSelect`, `eventAllow`, `onEventsChange`, etc.) live on `<IlamyCalendar />` instead of inside plugin options specifically so `plugins` stays pure and can be declared once at module scope with a stable reference.
+:::
+
+## Options
+
+```ts
+type EventResizeMode = 'none' | 'start' | 'end' | 'both';
+
+interface InteractionPluginOptions {
+  /** Allow dragging events to a new time, day, or resource. @default true */
+  draggableEvents?: boolean;
+  /** Which edges can resize an event: `'end'` (default), `'start'`, `'both'`, or `'none'`. @default 'end' */
+  resizableEvents?: EventResizeMode;
+  /** Allow dragging across empty cells to select a range and create an event. @default false */
+  dragToCreate?: boolean;
+  /** Finer snap interval in minutes for drags, resizes, and range selections. */
+  snapDuration?: SnapDuration; // 15 | 30
+}
+```
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `draggableEvents` | `boolean` | `true` | Allows dragging events to a new slot, day, or resource. |
+| `resizableEvents` | `'none' \| 'start' \| 'end' \| 'both'` | `'end'` | Controls which edges render resize handles (`'end'`, `'start'`, `'both'`, or `'none'`). |
+| `dragToCreate` | `boolean` | `false` | Enables dragging across empty cells to select a time range. |
+| `snapDuration` | `15 \| 30` | — | Overrides `slotDuration` for finer pointer snapping during drags, resizes, and range selections. |
+
+## Callbacks & Constraints on `<IlamyCalendar />`
+
+Constraint and callback props live directly on `<IlamyCalendar />`:
+
+- `onRangeSelect={(selection, openEventForm) => void}`: runs when a `dragToCreate` gesture completes. Omit to open the built-in event form prefilled with `selection` (`start`, `end`, `allDay`, `resource`).
+- `eventAllow={(dropInfo) => boolean}`: validates candidate moves and resizes (`false` vetoes the drop).
+- `businessHours`, `eventConstraint`, `selectConstraint`, `isCellDisabled`: constrain valid drop and selection targets.
+
+```tsx
+const plugins = [interactionPlugin({ dragToCreate: true })];
+
+export function InteractiveCalendar() {
+  return (
+    <IlamyCalendar
+      events={events}
+      plugins={plugins}
+      onRangeSelect={(selection, openEventForm) => {
+        console.log('selected', selection.start, selection.end);
+        openEventForm({
+          start: selection.start,
+          end: selection.end,
+          allDay: selection.allDay,
+          resource: selection.resource,
+        });
+      }}
+      eventAllow={(dropInfo) => new Date(dropInfo.start).getDay() !== 0}
+    />
+  );
+}
+```
+
+## Per-Event Overrides
+
+Individual `CalendarEvent` objects can still restrict interaction regardless of plugin defaults:
+
+- `event.editable = false`: disables both dragging and resizing for that event.
+- `event.startEditable = false`: disables dragging that event.
+- `event.durationEditable = false`: hides resize handles and disables resizing that event.
+
+## Gesture Behavior
+
+- **Mouse / pen**: drags start after a small pointer threshold so clicks still reach `onEventClick` and `onCellClick`.
+- **Touch**: drags start after a short press-and-hold so normal swipes scroll the page.
+- **Auto-scroll**: holding near an edge of a scroll container scrolls it along the active axis.
+- **Cancel**: pressing `Escape` or blurring the window cancels an active drag, resize, or selection cleanly.
+
+## Low-Level Pointer Engine Exports
+
+For custom renderers or advanced integrations, `@ilamy/calendar/plugins/interaction` also exports the headless pointer utilities (`attachCalendarInteractions`, `createPointerGesture`, `cellElementAt`, `computeSelectionRange`, `calculateMovePlacement`, `calculateResizePlacement`, `canDragEvent`, `resolveEventResizeEdges`, `snapCellToPoint`, and related types).

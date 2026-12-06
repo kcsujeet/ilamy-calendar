@@ -1,0 +1,203 @@
+---
+title: Vue 3.5+
+description: Use @ilamy/calendar/vue with reactive props, kebab-case emits, scoped slots, template refs, and useIlamyCalendar.
+slug: docs/frameworks/vue
+---
+
+`@ilamy/calendar/vue` provides a native Vue 3.5+ `<IlamyCalendar />` component, the `useIlamyCalendar` composable, and persistent scoped region slots with zero React runtime dependencies.
+
+## Setup
+
+Import `@ilamy/calendar/styles.css` once (in `src/main.ts`, or before `@import 'tailwindcss';` in `src/styles.css` if using Tailwind v4 — see [Installation](/docs/getting-started/installation)), then mount `<IlamyCalendar />` inside a container with an explicit height:
+
+```vue title="CalendarView.vue"
+<script setup lang="ts">
+import type { CalendarEvent } from '@ilamy/calendar'
+import { IlamyCalendar } from '@ilamy/calendar/vue'
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
+import { ref } from 'vue'
+
+const events = ref<CalendarEvent[]>([
+  {
+    id: '1',
+    title: 'Team Standup',
+    start: '2026-11-19T09:30:00-05:00',
+    end: '2026-11-19T10:00:00-05:00',
+    backgroundColor: '#dbeafe',
+    color: '#1d4ed8',
+  },
+])
+
+const plugins = [interactionPlugin({ dragToCreate: true })]
+</script>
+
+<template>
+  <div style="height: 600px">
+    <IlamyCalendar
+      :events="events"
+      :plugins="plugins"
+      timezone="America/New_York"
+      now-indicator
+      @event-add="(ev) => console.log('Added:', ev)"
+      @event-update="(ev) => console.log('Updated:', ev)"
+      @event-delete="(ev) => console.log('Deleted:', ev)"
+      @events-change="(change) => console.log('Change batch:', change)"
+    />
+  </div>
+</template>
+```
+
+## Props & Events (Emits)
+
+`<IlamyCalendar />` accepts core calendar options as individual props (`:controller`, `:events`, `:loading`, `:on-events-error`, `:resources`, `:refetch-resources-on-navigate`, `:resources-set`, `:on-resources-error`, `:initial-view`, `:initial-date`, `:views`, `:first-day-of-week`, `:hidden-days`, `:weekends`, `:timezone`, `:locale`, `:time-format`, `:day-max-events`, `:event-height`, `:event-spacing`, `:slot-duration`, `:slot-min-time`, `:slot-max-time`, `:business-hours`, `:hide-non-business-hours`, `:event-constraint`, `:select-constraint`, `:all-day-slot`, `:scroll-time`, `:scroll-to-now`, `:orientation`, `:week-view-granularity`, `:sticky-view-header`, `:view-header-class-name`, `:header-class-name`, `:disable-cell-click`, `:disable-event-click`, `:lazy-fetching`, `:slot-header-format`, `:event-time-format`, `:day-header-format`, `:title-format`, `:translations`, `:translator`, `:slots`, `:now-indicator`, `:display-event-time`, `:display-event-end`, `:plugins`, `:week-numbers`, `:week-number-calculation`, `:unstyled`, `:slot-props`, `:classes-override`, `:event-allow`, `:is-cell-disabled`, `:get-cell-class-name`, `:render-event`, `:render-header`, `:render-resource`, `:render-event-form`, `:render-hour`, `:render-current-time-indicator`, `:on-more-events-click`), plus:
+
+- `calendar-class` (`string`): custom CSS class applied to the calendar root (maps to `className` on core options).
+- `:options` (`DomCalendarOptions`): full options object for passing any `DomCalendarOptions` keys as one reactive bundle. Named props override keys in `options`.
+
+| Emit | Payload | Description |
+| --- | --- | --- |
+| `@event-add` | `CalendarEvent` | Event created |
+| `@event-update` | `CalendarEvent` | Event edited, moved, or resized |
+| `@event-delete` | `CalendarEvent` | Event deleted |
+| `@events-change` | `EventsChange` | Atomic batch summary (`added`, `updated`, `deleted`, `revert`) |
+| `@event-click` | `CalendarEvent` | Event clicked |
+| `@cell-click` | `CellInfo` | Day/time cell clicked (`start`, `end`, `allDay`, `resource`) |
+| `@range-select` | `CellInfo` | Drag-to-create selection completed |
+| `@view-change` | `CalendarView` | Active view changed |
+| `@date-change` | `(date: IsoDateString, range: DateRange)` | Current date or visible range changed |
+
+## Alternatives to React's `useIlamyCalendarContext`
+
+In React, components read calendar state via `useIlamyCalendarContext()`. In Vue 3.5+, you have three cleaner, framework-native options:
+
+### 1. Inside Custom UI: Use Scoped Slots Directly
+
+Vue scoped slots receive typed state and action callbacks directly — no context lookup is needed inside a slot. Slots stay mounted in place across re-renders (`createVueSlotMount`), so inputs keep focus and dialogs keep their open state.
+
+| Scoped slot | Context type | Replaces |
+| --- | --- | --- |
+| `#header` | `HeaderSlotContext` | Full navigation toolbar & view switcher |
+| `#event` | `EventSlotContext` | Event bar interior content |
+| `#resource` | `ResourceSlotContext` | Resource lane/column header |
+| `#event-form` | `EventFormSlotContext` | Create / edit / delete event modal |
+| `#more-events-dialog` | `MoreEventsDialogSlotContext` | "+N more" overflow dialog |
+| `#recurrence-scope-dialog` | `RecurrenceScopeDialogSlotContext` | "Edit recurring event" prompt |
+
+```vue title="VueScopedSlots.vue"
+<script setup lang="ts">
+import { IlamyCalendar } from '@ilamy/calendar/vue'
+</script>
+
+<template>
+  <IlamyCalendar :events="events" :plugins="plugins">
+    <template #header="{ title, view, views, prevPeriod, nextPeriod, today, setView, openEventForm }">
+      <div class="flex items-center justify-between border-b p-2">
+        <div class="flex gap-1">
+          <button @click="prevPeriod()">Prev</button>
+          <button @click="today()">Today</button>
+          <button @click="nextPeriod()">Next</button>
+        </div>
+        <strong>{{ title }}</strong>
+        <div class="flex gap-1">
+          <button
+            v-for="v in views"
+            :key="v"
+            :aria-pressed="v === view"
+            @click="setView(v)"
+          >
+            {{ v }}
+          </button>
+          <button @click="openEventForm()">+ New</button>
+        </div>
+      </div>
+    </template>
+
+    <template #event="{ event, isSelected }">
+      <span :class="{ 'font-bold': isSelected }">{{ event.title }}</span>
+    </template>
+
+    <template #event-form="slotCtx">
+      <MyRekaDialog :slot-ctx="slotCtx" />
+    </template>
+  </IlamyCalendar>
+</template>
+```
+
+:::note
+If you are using `reka-ui` or `shadcn-vue` inside `#event-form`, pass the `slotCtx` object to your form component (see [examples/vue](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/vue/src/components/tailwind-reka-ui)).
+:::
+
+### 2. Imperative Control from Outside: Template `ref` (`VueIlamyCalendarExposed`)
+
+Bind a `ref` to `<IlamyCalendar>` to call navigation, scrolling, or refetch methods from an external toolbar:
+
+```vue title="VueTemplateRef.vue"
+<script setup lang="ts">
+import { IlamyCalendar, type VueIlamyCalendarExposed } from '@ilamy/calendar/vue'
+import { useTemplateRef } from 'vue'
+
+const calendar = useTemplateRef<VueIlamyCalendarExposed>('calendar')
+</script>
+
+<template>
+  <div class="mb-2 flex gap-2">
+    <button @click="calendar?.prevPeriod()">Prev</button>
+    <button @click="calendar?.today()">Today</button>
+    <button @click="calendar?.nextPeriod()">Next</button>
+    <button @click="calendar?.setView('week')">Week</button>
+    <button @click="calendar?.scrollToTime('09:00')">Jump to 9 AM</button>
+    <button @click="calendar?.refetchEvents()">Refresh</button>
+  </div>
+
+  <div style="height: 600px">
+    <IlamyCalendar ref="calendar" :events="events" />
+  </div>
+</template>
+```
+
+Exposed methods on `VueIlamyCalendarExposed`:
+- `nextPeriod()`, `prevPeriod()`, `today()`, `setView(view)`, `selectDate(date)`
+- `scrollToTime(time)` (e.g. `'09:00'` or `'13:30'`)
+- `refetchEvents()`, `refetchResources()`
+- `getController()` — returns the underlying `HeadlessCalendarController | undefined`
+
+### 3. Reactive External State: `useIlamyCalendar` Composable
+
+When siblings outside `<IlamyCalendar>` need reactive `currentDate`, `view`, `visibleRange`, `events`, or `resources`, create a store with `useIlamyCalendar` and share its `controller` through `:options="{ controller: cal.controller }"`. Subscription cleanup runs automatically via `onScopeDispose`.
+
+```vue title="VueSharedStore.vue"
+<script setup lang="ts">
+import { IlamyCalendar, useIlamyCalendar } from '@ilamy/calendar/vue'
+
+// Pass initialView/initialDate/timezone/onDateChange/onViewChange to useIlamyCalendar
+const cal = useIlamyCalendar({
+  initialView: 'month',
+  timezone: 'America/New_York',
+  onDateChange: (date, range) => {
+    console.log('Visible range changed:', date, range)
+  },
+})
+</script>
+
+<template>
+  <div class="mb-2 flex items-center gap-2">
+    <span>View: {{ cal.view.value }}</span>
+    <span>Range: {{ cal.visibleRange.value.start }} → {{ cal.visibleRange.value.end }}</span>
+    <button @click="cal.prevPeriod()">Prev</button>
+    <button @click="cal.today()">Today</button>
+    <button @click="cal.nextPeriod()">Next</button>
+  </div>
+
+  <div style="height: 600px">
+    <IlamyCalendar :options="{ controller: cal.controller }" :events="events" />
+  </div>
+</template>
+```
+
+:::tip[Shared controller behavior]
+Configure `initialView`, `initialDate`, `timezone`, `onDateChange`, and `onViewChange` on `useIlamyCalendar(...)` rather than only on `<IlamyCalendar>`, because passing `:options="{ controller }"` reuses that controller instance. For event changes on a mounted `<IlamyCalendar>`, update your `:events` array or handle `@events-change` — do not bypass it with `cal.addEvent()`, since the mounted UI maintains plugin-expanded rows and writes them into `controller`.
+:::
+
+## Live Example
+
+Explore [examples/vue](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/vue) for runnable Vite + Vue 3.5 setups covering Plain CSS, Unstyled + `slotProps`, and Tailwind CSS v4 + `reka-ui` `#event-form` scoped slots.

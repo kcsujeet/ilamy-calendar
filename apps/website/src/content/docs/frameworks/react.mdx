@@ -1,0 +1,183 @@
+---
+title: React 19
+description: Use @ilamy/calendar/react in React 19, Next.js App Router, and Astro with useIlamyCalendarContext, ref, and region slots.
+slug: docs/frameworks/react
+---
+
+`@ilamy/calendar/react` wraps the core calendar engine with React 19 portals (`ReactDOM.createPortal`), `useSyncExternalStore`, `useIlamyCalendarContext()`, and direct `ref` support (no `forwardRef` needed).
+
+## Setup
+
+Import `@ilamy/calendar/styles.css` once (in `src/main.tsx`, or before `@import 'tailwindcss';` in `globals.css` — see [Installation](/docs/getting-started/installation)), define `plugins` outside your component, and render `<IlamyCalendar />` inside a container with an explicit height:
+
+```tsx title="MyCalendar.tsx"
+import type { CalendarEvent } from '@ilamy/calendar'
+import { IlamyCalendar } from '@ilamy/calendar/react'
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
+
+const plugins = [interactionPlugin({ dragToCreate: true })]
+
+const events: CalendarEvent[] = [
+  {
+    id: '1',
+    title: 'Team Standup',
+    start: '2026-11-19T09:30:00-05:00',
+    end: '2026-11-19T10:00:00-05:00',
+    backgroundColor: '#dbeafe',
+    color: '#1d4ed8',
+  },
+]
+
+export function MyCalendar() {
+  return (
+    <div style={{ height: '600px' }}>
+      <IlamyCalendar
+        events={events}
+        plugins={plugins}
+        timezone="America/New_York"
+        nowIndicator
+        onEventAdd={(ev) => console.log('Added:', ev)}
+        onEventUpdate={(ev) => console.log('Updated:', ev)}
+        onEventDelete={(ev) => console.log('Deleted:', ev)}
+        onEventsChange={(change) => console.log('Change batch:', change)}
+      />
+    </div>
+  )
+}
+```
+
+## Next.js & Astro
+
+### Next.js 16 (App Router)
+
+Because the interactive calendar mounts in the browser, add `'use client'` at the top of your calendar component file, and import `@ilamy/calendar/styles.css` before `@import 'tailwindcss';` in `src/app/globals.css`:
+
+```tsx title="src/components/Calendar.tsx"
+'use client'
+
+import { IlamyCalendar } from '@ilamy/calendar/react'
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
+
+const plugins = [interactionPlugin()]
+
+export function Calendar({ events }) {
+  return (
+    <div style={{ height: '600px' }}>
+      <IlamyCalendar events={events} plugins={plugins} />
+    </div>
+  )
+}
+```
+
+### Astro 7 (`@astrojs/react`)
+
+Render your React calendar component with `client:only="react"` (do not use `client:load` or `client:idle`). Plain Astro + React components do **not** need a `'use client'` directive:
+
+```astro title="src/pages/index.astro"
+---
+import { Calendar } from '../components/Calendar'
+---
+
+<Calendar client:only="react" />
+```
+
+## State & Programmatic Control
+
+React gives you two ways to read calendar state and trigger actions (`nextPeriod`, `prevPeriod`, `today`, `setView`, `selectDate`, `scrollToTime`, `addEvent`, `updateEvent`, `deleteEvent`, `refetchEvents`):
+
+### Inside Custom UI (`useIlamyCalendarContext()` or `slots` props)
+
+Components mounted inside region `slots` or React render props can call [`useIlamyCalendarContext()`](/docs/components/use-ilamy-calendar-context) — or read the typed slot context directly from props (see [Slot Context Reference](/docs/customization/components#slot-context-reference)):
+
+```tsx
+import { useIlamyCalendarContext } from '@ilamy/calendar/react'
+
+function CustomToolbar() {
+  const { currentDate, prevPeriod, today, nextPeriod } = useIlamyCalendarContext()
+  return (
+    <div>
+      <span>{currentDate}</span>
+      <button onClick={prevPeriod}>Prev</button>
+      <button onClick={today}>Today</button>
+      <button onClick={nextPeriod}>Next</button>
+    </div>
+  )
+}
+```
+
+### Outside `<IlamyCalendar />` (`ref`)
+
+In React 19, pass `ref` directly (`useRef<IlamyCalendarApi>(null)`). `ref.current` exposes the same `IlamyCalendarApi` object as `useIlamyCalendarContext()`. See [Controlling the calendar from outside](/docs/components/calendar#controlling-the-calendar-from-outside):
+
+```tsx title="ExternalControls.tsx"
+import { IlamyCalendar, type IlamyCalendarApi } from '@ilamy/calendar/react'
+import { useRef } from 'react'
+
+export function Planner({ events }) {
+  const calendarRef = useRef<IlamyCalendarApi>(null)
+
+  return (
+    <>
+      <div className="mb-2 flex gap-2">
+        <button onClick={() => calendarRef.current?.prevPeriod()}>Prev</button>
+        <button onClick={() => calendarRef.current?.today()}>Today</button>
+        <button onClick={() => calendarRef.current?.nextPeriod()}>Next</button>
+        <button onClick={() => calendarRef.current?.setView('week')}>Week</button>
+        <button onClick={() => calendarRef.current?.scrollToTime('09:00')}>9 AM</button>
+      </div>
+      <div style={{ height: '600px' }}>
+        <IlamyCalendar ref={calendarRef} events={events} />
+      </div>
+    </>
+  )
+}
+```
+
+## Custom UI (`slots` vs Render Props)
+
+Region `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`) render via `ReactDOM.createPortal` into persistent DOM hosts, preserving focus, open modals, React Context (such as Theme or Toast providers), and `useIlamyCalendarContext()`:
+
+```tsx title="CustomSlots.tsx"
+import type { EventSlotContext, HeaderSlotContext } from '@ilamy/calendar'
+import { IlamyCalendar } from '@ilamy/calendar/react'
+
+function CustomHeader({ title, prevPeriod, today, nextPeriod, openEventForm }: HeaderSlotContext) {
+  return (
+    <div className="flex items-center justify-between border-b p-2">
+      <div className="flex gap-1">
+        <button onClick={prevPeriod}>Prev</button>
+        <button onClick={today}>Today</button>
+        <button onClick={nextPeriod}>Next</button>
+      </div>
+      <strong>{title}</strong>
+      <button onClick={() => openEventForm()}>+ New</button>
+    </div>
+  )
+}
+
+function CustomEvent({ event }: EventSlotContext) {
+  return <span className="truncate font-semibold">{event.title}</span>
+}
+
+export function CalendarWithSlots({ events }) {
+  return (
+    <div style={{ height: '600px' }}>
+      <IlamyCalendar
+        events={events}
+        slots={{
+          header: CustomHeader,
+          event: CustomEvent,
+        }}
+      />
+    </div>
+  )
+}
+```
+
+Legacy React render props (`renderEvent`, `headerComponent`, `renderResource`, `renderEventForm`, `renderHour`, `renderCurrentTimeIndicator`, and `onMoreEventsClick`) also continue to work. See [Components & Region Slots](/docs/customization/components) for Base UI, Radix Dialog, and Material UI examples, and [Calendar API](/docs/components/calendar) for the full prop reference.
+
+## Live Examples
+
+- [examples/vite](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/vite) — Plain CSS, Unstyled, Tailwind + Radix/Base UI, StyleX, and Material UI
+- [examples/nextjs](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/nextjs) — Next.js 16 App Router routes
+- [examples/astro](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/astro) — Astro 7 pages using `client:only="react"`

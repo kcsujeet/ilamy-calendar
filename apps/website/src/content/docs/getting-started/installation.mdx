@@ -1,48 +1,73 @@
 ---
 title: Installation
-description: Get started with ilamy Calendar by installing it via your preferred package manager.
+description: Install @ilamy/calendar and configure styles for your framework.
 slug: docs/getting-started/installation
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-## Installation
-
-Get started with ilamy Calendar by installing it via your preferred package manager:
+## 1. Install `@ilamy/calendar`
 
 <Tabs>
   <TabItem label="npm">
     ```bash
-    npm install @ilamy/calendar dayjs
+    npm install @ilamy/calendar
     ```
   </TabItem>
   <TabItem label="pnpm">
     ```bash
-    pnpm add @ilamy/calendar dayjs
+    pnpm add @ilamy/calendar
     ```
   </TabItem>
   <TabItem label="yarn">
     ```bash
-    yarn add @ilamy/calendar dayjs
+    yarn add @ilamy/calendar
     ```
   </TabItem>
   <TabItem label="bun">
     ```bash
-    bun add @ilamy/calendar dayjs
+    bun add @ilamy/calendar
     ```
   </TabItem>
 </Tabs>
 
-`dayjs` is included above because it is a peer dependency (see below).
+## 2. Import the Stylesheet (One Place Only)
 
-## Peer dependencies
+Choose **one** option below depending on whether your app uses Tailwind CSS v4:
 
-ilamy Calendar declares a few packages as **peer dependencies** so your app and the calendar share a single copy. This matters most for `dayjs`: the calendar's API uses `dayjs` objects (e.g. `CalendarEvent.start`), and date labels are localized through your app's `dayjs` instance. A shared copy means the `dayjs` locale you import in your app also applies to the calendar (no extra wiring).
+<Tabs>
+  <TabItem label="Standard (No Tailwind)">
+    Import `@ilamy/calendar/styles.css` once in your app entry (for example `main.tsx` or `app.ts`):
 
-- `dayjs` (`^1.11.23`)
-- `react` and `react-dom` (`^19.2.0`)
-- `tailwindcss` (`^4.2.2`) and `tailwindcss-animate` (`^1.0.7`)
+    ```ts
+    import '@ilamy/calendar/styles.css';
+    ```
+  </TabItem>
+  <TabItem label="Tailwind CSS v4 / shadcn">
+    Import `@ilamy/calendar/styles.css` **before** `@import 'tailwindcss';` in your global CSS file, and remove any v3 `@source` line pointing at `node_modules/@ilamy/calendar`. Do **not** import `styles.css` again in JS.
 
-The install command above already adds `dayjs`. Your React and Tailwind setup typically provides the rest (`react`, `react-dom`, `tailwindcss`, `tailwindcss-animate`); install any that are missing.
+    ```css title="globals.css"
+    @import '@ilamy/calendar/styles.css';
+    @import 'tailwindcss';
+    ```
 
-To localize date labels, set the `locale` prop and import the matching `dayjs` locale once in your app. See [Internationalization](/docs/features/internationalization).
+    Importing it first ensures CSS `@layer` priority lets Tailwind utilities override calendar styles, and shadcn variables (`--background`, `--foreground`, `--border`, `--primary`, `--muted`, `--radius`, `.dark`) are inherited automatically.
+  </TabItem>
+</Tabs>
+
+Want full control with Tailwind classes instead of built-in visual styles? Import `@ilamy/calendar/styles/base.css` (structural layout only) and pass `unstyled` with `slotProps` — see [Styling & Themes](/docs/customization/styling).
+
+## 3. Optional Peer Dependencies
+
+No date library, drag-and-drop package, or UI component library is required. Install only what matches your stack:
+
+| Package | Needed when using |
+|---|---|
+| `react` & `react-dom` (`^19.2.0`) | `@ilamy/calendar/react` |
+| `vue` (`^3.5.0`) | `@ilamy/calendar/vue` |
+| `svelte` (`^5.0.0`) | `@ilamy/calendar/svelte` |
+| `solid-js` (`^2.0.0`) | `@ilamy/calendar/solid` |
+| `@angular/core` (`^22.0.0`) | `@ilamy/calendar/angular` |
+| `rrule` | `@ilamy/calendar/plugins/recurrence` (recurring events) |
+
+Headless usage (`@ilamy/calendar`) requires zero peer dependencies. See [Multi-Framework Support](/docs/frameworks/overview) and [Internationalization](/docs/features/internationalization) for framework setup and locale tags (`'en'`, `'fr'`, `'de'`, `'ja'`, `'ar'`, etc. — no locale imports needed).

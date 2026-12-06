@@ -60,7 +60,7 @@ const entries = [
 	'index.js',
 	'plugins/recurrence.js',
 	'plugins/agenda.js',
-	'plugins/drag-to-create.js',
+	'plugins/interaction.js',
 ]
 
 const report = {

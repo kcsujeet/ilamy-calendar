@@ -8,23 +8,23 @@ The rules are stated once, in `AGENTS.md` and `.agents/rules/*.md`. Each section
 
 Anything a calendar already has a convention for (event boundaries, recurrence and overrides, all-day handling, drag across a resource axis, scrolling) follows RFC 5545 first, then FullCalendar, then Google Calendar. A deviation is a finding even when it is self-consistent and tested. New behavior of this kind must cite the RFC section, the FullCalendar docs or source, or Google's documented behavior; where no standard covers it, the diff says so and justifies the choice.
 
-Source: `AGENTS.md` (Hard Rules, "match the established standard"). Canonical: the exclusive `end` rule in `packages/utils/src/helpers.ts` (`overlapsRange`, citing RFC 5545's non-inclusive DTEND, #248).
+Source: `AGENTS.md` (Hard Rules, "match the established standard"). Canonical: the exclusive `end` rule in `packages/calendar/src/utils/helpers.ts` (`overlapsRange`, citing RFC 5545's non-inclusive DTEND, #248).
 
-## §K2. Dates go through the configured dayjs
+## §K2. Dates go through the Temporal engine
 
-`dayjs` is imported from `@ilamy/utils/dayjs`, never from the `dayjs` package, and rrule's `datetime` is never used. Values are stored and passed as ISO strings, not `YYYY-MM-DD`. A string without an offset is anchored in the calendar's zone, and `Intl.DateTimeFormat` without the calendar's `timeZone` formats in the machine's zone, which is wrong here.
+Date parsing, arithmetic, comparison, and formatting go through `packages/calendar/src/utils/temporal.ts` (`temporal-polyfill/fns/*` named imports) — never external date libraries or rrule's `datetime`. Public values are stored and passed as ISO 8601 strings with explicit offset (or `Date`), not `YYYY-MM-DD`. A string without an offset is anchored in `event.timezone ?? calendar.timezone`, and `Intl.DateTimeFormat` without an explicit `timeZone` formats in the machine's zone, which is wrong here.
 
-Source: `AGENTS.md` (Hard Rules, Code Rules > Dates), `docs/timezones.md`. Canonical: `packages/utils/src/dayjs.ts`.
+Source: `AGENTS.md` (Hard Rules, dates), `docs/timezones.md`. Canonical: `packages/calendar/src/utils/temporal.ts`.
 
-## §K3. Shared code lives in the shared packages
+## §K3. Shared code lives in top-level shared folders
 
-A component used by more than one feature or package lives in `@ilamy/ui`, a shared helper in `@ilamy/utils`, a shared type in `@ilamy/types`. A plugin package reaches the host only through the public `@ilamy/calendar` API, never `@/features/...`. Widening `@ilamy/calendar`'s exports so another package can reuse an internal is a finding: the internal moves to the shared package instead. Before accepting a new helper, the diff was checked against the shared packages (`overlapsRange`, `safeDate`, `dayKey`, `cn`, the `@ilamy/ui` primitives).
+A shared helper, type, or controller primitive lives in `packages/calendar/src/{config,types,utils,lib}/`, never duplicated across plugins or adapters. A plugin in `features/plugins/*` consumes only top-level `{types,utils,lib}/` or public `@ilamy/calendar`, never `features/adapters/*`. Widening `@ilamy/calendar`'s public exports solely to share an internal is a finding: relocate the helper cleanly instead.
 
-Source: `.agents/rules/architecture.md`. Canonical: `packages/utils/src/helpers.ts`, `packages/plugins/drag-to-create/src/utils/read-cell.ts` (a plugin reading cells through the DOM contract, not core internals).
+Source: `.agents/rules/architecture.md`. Canonical: `packages/calendar/src/utils/helpers.ts`, `packages/calendar/src/features/plugins/drag-to-create/` (reading cells through DOM contracts rather than adapter internals).
 
 ## §K4. House code style
 
-`.at(0)`/`.at(-1)` over index access; no non-null `!`; `Boolean(x)` over `!!x`; no `any`; named exports only; a `cn(...)` condition with more than one clause is lifted into a named const. Helpers carry a verb prefix (`is`/`has` for predicates, `get` for values). When suggesting a fix for a ternary, do not propose a conditionally-built options object spread into a call (`{...(cond ? { a } : undefined)}`); the maintainer has rejected that shape.
+`.at(0)`/`.at(-1)` over index access; no non-null `!`; `Boolean(x)` over `!!x`; no `any`; named exports only; multi-clause class conditions lifted into named constants. Helpers carry a verb prefix (`is`/`has` for predicates, `get` for values). When suggesting a fix for a ternary, do not propose a conditionally-built options object spread into a call (`{...(cond ? { a } : undefined)}`); the maintainer has rejected that shape.
 
 Source: `.agents/rules/code-style.md`, `.agents/rules/coding-patterns.md`.
 
@@ -76,9 +76,9 @@ Draft comments with `/kc-gates:kc-post-review`, which validates each comment's f
 ## Gate checklist
 
 - [ ] §K1 Calendar behavior with an existing convention follows RFC 5545, then FullCalendar, then Google Calendar, and the diff cites the source (or states that none covers it and justifies the choice). (N/A: no calendar-semantics behavior in diff)
-- [ ] §K2 dayjs is imported only from `@ilamy/utils/dayjs`; no rrule `datetime`; ISO strings for storage and transmission; no `Intl.DateTimeFormat` without the calendar's `timeZone`. (N/A: no date handling in diff)
-- [ ] §K3 No shared component, helper or type kept in a feature or plugin; no plugin import of `@/features/...`; no `@ilamy/calendar` export widened to share an internal; new helpers checked against the shared packages first. (N/A: no new module, export or cross-package import in diff)
-- [ ] §K4 `.at()` over index access, no `!`, `Boolean(x)` over `!!x`, no `any`, named exports only, multi-clause `cn()` conditions named, verb-prefixed helpers; no fix suggested as a conditionally-built options spread. (N/A: no source code in diff)
+- [ ] §K2 Dates go through `packages/calendar/src/utils/temporal.ts` (`temporal-polyfill/fns/*`); no external date libraries or rrule `datetime`; ISO 8601 strings with offset for storage and transmission; no `Intl.DateTimeFormat` without explicit `timeZone`. (N/A: no date handling in diff)
+- [ ] §K3 No shared component, helper or type kept in a vertical feature; no plugin import of `features/adapters/*`; no `@ilamy/calendar` export widened solely to share an internal. (N/A: no new module, export or cross-feature import in diff)
+- [ ] §K4 `.at()` over index access, no `!`, `Boolean(x)` over `!!x`, no `any`, named exports only, multi-clause class conditions named, verb-prefixed helpers; no fix suggested as a conditionally-built options spread. (N/A: no source code in diff)
 - [ ] §K5 A behavior change has a unit test in the existing co-located test file and an e2e spec in `apps/e2e/tests/`; assertions are exact; gates are tested both ways; the PR states the revert proof. (N/A: no behavior change in diff)
 - [ ] §K6 The changed meaning was swept for siblings, duplicated predicates, compensating adjustments, tests on the old contract, and stale JSDoc, docs and website props. (N/A: no behavior change in diff)
 - [ ] §K7 A diff touching `src/` updates today's `docs/logs/` entry and keeps at most 10 log files; no previously-logged fix is re-introduced. (N/A: no `src/` change in diff)

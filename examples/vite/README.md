@@ -1,6 +1,6 @@
 # Vite + ilamy Calendar Example
 
-This example demonstrates how to integrate `@ilamy/calendar` in a plain **Vite + React** project using **Tailwind CSS v4** via `@tailwindcss/vite`.
+This example demonstrates how to integrate `@ilamy/calendar` in a **Vite + React** project across Plain CSS, Unstyled, Tailwind CSS v4 (`@tailwindcss/vite`, optional), StyleX, and MUI.
 
 ## Key Integration Points
 
@@ -17,52 +17,21 @@ export default defineConfig({
 })
 ```
 
-### 2. CSS — `@source` Directive
+### 2. CSS — Import `@ilamy/calendar/styles.css`
 
-Add `@source` pointing at the ilamy dist folder so Tailwind v4 scans and generates all the utility classes used by the calendar:
+Import `@ilamy/calendar/styles.css` before `@import 'tailwindcss'` so the layer order is preserved:
 
 ```css
 /* src/index.css */
+@import '@ilamy/calendar/styles.css';
 @import 'tailwindcss';
-@source "../node_modules/@ilamy/calendar/dist";
 ```
-
-> [!IMPORTANT]
-> The `@source` path is **relative to your CSS file**, not the project root.
-> The correct depth depends on where your CSS lives:
->
-> ```css
-> /* CSS at src/index.css — one level deep */
-> @source "../node_modules/@ilamy/calendar/dist";
->
-> /* CSS at src/styles/global.css — two levels deep */
-> @source "../../node_modules/@ilamy/calendar/dist";
-> ```
->
-> A wrong depth silently points at a non-existent directory and Tailwind generates no classes.
 
 ### 3. Import CSS in your entry point
 
 ```tsx
 // src/main.tsx
 import './index.css'
-```
-
-### 4. Dayjs Plugins
-
-Configure dayjs with the required plugins in your component:
-
-```tsx
-import dayjs from 'dayjs'
-import utc from 'dayjs/plugin/utc'
-import timezone from 'dayjs/plugin/timezone'
-import isSameOrAfter from 'dayjs/plugin/isSameOrAfter'
-import isSameOrBefore from 'dayjs/plugin/isSameOrBefore'
-
-dayjs.extend(utc)
-dayjs.extend(timezone)
-dayjs.extend(isSameOrAfter)
-dayjs.extend(isSameOrBefore)
 ```
 
 ## Getting Started
@@ -89,10 +58,15 @@ bun run dev
 vite/
 ├── src/
 │   ├── components/
-│   │   └── Calendar.tsx     # Calendar component with dayjs setup
-│   ├── App.tsx              # Root app component
+│   │   ├── plain-css/
+│   │   ├── unstyled/
+│   │   ├── tailwind-radix/
+│   │   ├── tailwind-base-ui/
+│   │   ├── stylex-radix/
+│   │   └── mui/
+│   ├── App.tsx              # Tab switcher across all 6 combinations
 │   ├── main.tsx             # Entry point
-│   └── index.css            # Global styles with Tailwind v4 + @source
+│   └── index.css            # Global styles with @ilamy/calendar/styles.css + Tailwind v4
 ├── index.html
 ├── vite.config.ts
 ├── tsconfig.json
@@ -101,6 +75,6 @@ vite/
 
 ## Learn More
 
-- [ilamy Calendar Documentation](https://ilamy.dev/docs)
+- [ilamy Calendar Documentation](https://ilamy.dev/docs/introduction)
 - [Vite Documentation](https://vite.dev)
 - [Tailwind CSS v4 with Vite](https://tailwindcss.com/docs/installation/using-vite)

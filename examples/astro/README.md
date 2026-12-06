@@ -1,6 +1,6 @@
 # Astro + ilamy Calendar Example
 
-This example demonstrates how to integrate ilamy Calendar with Astro using React integration.
+This example demonstrates how to integrate ilamy Calendar with Astro 7 using `@astrojs/react`.
 
 ## Key Integration Points
 
@@ -10,10 +10,10 @@ The calendar **must** use the `client:only="react"` directive. Other directives 
 
 ```astro
 ---
-import Calendar from '../components/Calendar'
+import { PlainCssCalendar } from '../components/plain-css/plain-css-calendar'
 ---
 
-<Calendar client:only="react" />
+<PlainCssCalendar client:only="react" />
 ```
 
 ### 2. Astro Configuration with Vite
@@ -34,33 +34,25 @@ export default defineConfig({
 })
 ```
 
-### 3. Dayjs Configuration
+### 3. Stylesheet (`src/styles/global.css`)
 
-Configure dayjs with required plugins in your React component:
+Import `@ilamy/calendar/styles.css` **before** `@import 'tailwindcss';` in `src/styles/global.css` so Tailwind utilities sit in a higher cascade layer (no `@source` directive needed):
 
-```tsx
-import dayjs from 'dayjs'
-import utc from 'dayjs/plugin/utc'
-import timezone from 'dayjs/plugin/timezone'
-import isSameOrAfter from 'dayjs/plugin/isSameOrAfter'
-import isSameOrBefore from 'dayjs/plugin/isSameOrBefore'
-
-dayjs.extend(utc)
-dayjs.extend(timezone)
-dayjs.extend(isSameOrAfter)
-dayjs.extend(isSameOrBefore)
+```css
+@import '@ilamy/calendar/styles.css';
+@import 'tailwindcss';
 ```
 
 ### 4. Dependencies
 
-Make sure to install all required dependencies:
+Install the core and React packages (`tailwindcss` and `@tailwindcss/vite` are optional — only needed for the Tailwind routes):
 
 ```bash
-npm install @astrojs/react @ilamy/calendar astro dayjs react react-dom tailwindcss
-npm install -D @tailwindcss/vite @types/react @types/react-dom typescript
+npm install @astrojs/react @ilamy/calendar astro react react-dom
+npm install -D @types/react @types/react-dom typescript
 # or
-bun install @astrojs/react @ilamy/calendar astro dayjs react react-dom tailwindcss
-bun install -D @tailwindcss/vite @types/react @types/react-dom typescript
+bun add @astrojs/react @ilamy/calendar astro react react-dom
+bun add -D @types/react @types/react-dom typescript
 ```
 
 ## Getting Started
@@ -83,7 +75,6 @@ This will install:
 - React and React DOM
 - ilamy Calendar package
 - Tailwind CSS v4 and Vite plugin
-- All required dayjs plugins
 
 > **Note for Bun users:** This example uses [isolated installs](https://bun.com/docs/pm/isolated-installs) via `bunfig.toml` to avoid lockfile conflicts with parent directories.
 
@@ -109,11 +100,19 @@ bun run dev  # Uses bunx to run Astro with Bun
 astro/
 ├── src/
 │   ├── components/
-│   │   └── Calendar.tsx     # React calendar component
+│   │   ├── plain-css/
+│   │   ├── unstyled/
+│   │   ├── tailwind-radix/
+│   │   ├── tailwind-base-ui/
+│   │   └── mui/
 │   ├── layouts/
-│   │   └── Layout.astro     # Base layout
+│   │   └── Layout.astro     # Base layout with route nav
 │   ├── pages/
-│   │   └── index.astro      # Home page with client:only directive
+│   │   ├── index.astro
+│   │   ├── unstyled.astro
+│   │   ├── tailwind-radix.astro
+│   │   ├── tailwind-base-ui.astro
+│   │   └── mui.astro
 │   └── styles/
 │       └── global.css       # Global styles with Tailwind v4
 ├── package.json
@@ -125,12 +124,12 @@ astro/
 
 - **Must use `client:only="react"`** - Other client directives will not work
 - The calendar component is a regular React component (no special Astro syntax needed)
-- Supports Astro 5+ (uses Vite-based Tailwind CSS setup)
+- Supports Astro 7 (uses Vite-based Tailwind CSS setup)
 - Full TypeScript support included
 - Tailwind CSS v4 uses `@tailwindcss/vite` plugin and `@import "tailwindcss"` in CSS (no config file needed)
 
 ## Learn More
 
-- [ilamy Calendar Documentation](https://ilamy.dev/docs)
+- [ilamy Calendar Documentation](https://ilamy.dev/docs/introduction)
 - [Astro Documentation](https://docs.astro.build)
 - [Astro React Integration](https://docs.astro.build/en/guides/integrations-guide/react/)

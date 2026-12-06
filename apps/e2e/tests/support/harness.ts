@@ -114,7 +114,7 @@ export const settleAnimations = async (page: Page): Promise<void> => {
 /**
  * Waits until the render the last pointer move caused has committed.
  *
- * dnd-kit derives the cell under the pointer (`over`) while rendering, so a
+ * The pointer engine derives the cell under the pointer on render, so a
  * release in the same frame as the last move can land on the cell the drag
  * showed one move earlier; on a slow runner that happens often enough to make
  * a spec flaky. The race predates these specs and is tracked as a product

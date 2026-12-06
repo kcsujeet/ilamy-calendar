@@ -1,0 +1,25 @@
+{
+  "name": "vue-ilamy-calendar-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bunx vite",
+    "build": "bunx vue-tsc --noEmit && bunx vite build",
+    "preview": "bunx vite preview"
+  },
+  "dependencies": {
+    "@ilamy/calendar": "file:../../packages/calendar",
+    "reka-ui": "2.12.0",
+    "rrule": "2.8.1",
+    "tailwindcss": "4.3.5",
+    "vue": "3.5.46"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@vitejs/plugin-vue": "6.1.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.0",
+    "vue-tsc": "3.3.14"
+  }
+}

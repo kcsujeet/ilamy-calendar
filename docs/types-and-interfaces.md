@@ -5,20 +5,20 @@ Type catalog for @ilamy/calendar. All field tables reflect actual source definit
 ## Type Relationship Chain
 
 ```
-IlamyCalendarPropEvent          User provides (flexible date types: string | Date | dayjs)
+CalendarEventInput              User provides (flexible date types: IsoDateString | Date)
         |
-    normalization               IlamyCalendar converts start/end to dayjs objects
+    normalization               Engine validates & normalizes dates via TC39 Temporal
         |
-CalendarEvent                   Internal canonical type (dayjs dates)
+CalendarEvent                   Internal canonical type (IsoDateString with explicit offset)
         |
-    positioning                 features/calendar/utils/layout (geometry / vertical / horizontal)
+    positioning                 packages/calendar/src/lib/layout (geometry / vertical / horizontal)
         |
 PositionedEvent                 { event: CalendarEvent } + placement fields (left/width + top/height/zIndex or row)
 ```
 
 ## CalendarEvent
 
-`packages/types/src/index.ts` (`@ilamy/types`)
+`packages/calendar/src/types/calendar.types.ts`
 
 The core event type used throughout the library.
 
@@ -26,8 +26,8 @@ The core event type used throughout the library.
 |-------|------|----------|-------------|
 | `id` | `string \| number` | yes | Unique identifier |
 | `title` | `string` | yes | Display title |
-| `start` | `dayjs.Dayjs` | yes | Start date/time |
-| `end` | `dayjs.Dayjs` | yes | End date/time, **exclusive** (see below) |
+| `start` | `IsoDateString` | yes | Start date/time (ISO 8601 string with explicit offset) |
+| `end` | `IsoDateString` | yes | End date/time, **exclusive** (ISO 8601 string with explicit offset; see below) |
 | `color` | `string` | no | Text/border color (CSS value, hex, rgb, or class name) |
 | `backgroundColor` | `string` | no | Background color |
 | `description` | `string` | no | Event description |
@@ -40,9 +40,9 @@ The core event type used throughout the library.
 | `resourceId` | `string \| number` | no | Single resource assignment |
 | `resourceIds` | `(string \| number)[]` | no | Multiple resource assignment |
 | `data` | `Record<string, unknown>` | no | Custom application metadata |
-| `editable` | `boolean` | no | Whether this event can be moved; beats the calendar's `editable` |
-| `startEditable` | `boolean` | no | Whether this event can be moved; defaults to `editable` |
-| `durationEditable` | `boolean` | no | Whether this event can be resized by its edges; defaults to `editable` |
+| `editable` | `boolean` | no | Whether this event can be moved and resized; overrides `interactionPlugin` defaults |
+| `startEditable` | `boolean` | no | Whether this event can be moved; overrides `editable` and `interactionPlugin` defaults |
+| `durationEditable` | `boolean` | no | Whether this event can be resized by its edges; overrides `editable` and `interactionPlugin` defaults |
 
 ### `end` is exclusive
 
@@ -54,28 +54,28 @@ An event runs up to, but not including, `end`, matching RFC 5545 §3.6.1 ("the D
 | `2025-01-13T00:00` to `2025-01-14T09:00` | Jan 13 and Jan 14 |
 | All-day Jan 13, stored conventionally | `start` Jan 13, `end` Jan 14 |
 
-This holds at every granularity: an event ending on the hour does not occupy that hour's row, and one ending at midnight does not occupy that day's column (`features/calendar/utils/layout/horizontal.ts`). The same rule makes `overlapsRange` (`@ilamy/utils/helpers`, shared by the core and both plugins) treat an event ending at a range's first instant as outside it.
+This holds at every granularity: an event ending on the hour does not occupy that hour's row, and one ending at midnight does not occupy that day's column (`lib/layout/core-layout-horizontal.utils.ts`). The same rule makes `overlapsRange` (`packages/calendar/src/utils/temporal.ts`, re-exported from `@ilamy/calendar`) treat an event ending at a range's first instant as outside it.
 
 Two conversions exist so users are never asked for a midnight end, which is the same split Google draws between its API and its UI:
 
 - `buildEndDateTime` stores an all-day end as the midnight after the last covered day.
 - `event-form` displays that last covered day. An all-day end that is not on a midnight boundary predates this convention and is shown untouched.
 
-## IlamyCalendarPropEvent
+## CalendarEventInput
 
-`src/features/calendar/types/index.ts`
+`packages/calendar/src/types/calendar.types.ts`
 
-Public-facing event type that accepts flexible date inputs. Extends `CalendarEvent` but replaces `start`/`end`:
+Public-facing event input type that accepts ISO strings or `Date` inputs:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `start` | `dayjs.Dayjs \| Date \| string` | Accepts any date format |
-| `end` | `dayjs.Dayjs \| Date \| string` | Accepts any date format |
+| `start` | `PublicDateInput` (`IsoDateString \| Date`) | Accepts ISO 8601 strings or native `Date` objects |
+| `end` | `PublicDateInput` (`IsoDateString \| Date`) | Accepts ISO 8601 strings or native `Date` objects |
 | *(other fields)* | *(same as CalendarEvent)* | Inherited |
 
 ## Resource
 
-`packages/types/src/index.ts` (re-exported from `src/features/calendar/types/index.ts`)
+`packages/calendar/src/types/calendar.types.ts` (re-exported from `@ilamy/calendar`)
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -88,7 +88,7 @@ Public-facing event type that accepts flexible date inputs. Extends `CalendarEve
 
 ## PluginView (view contract)
 
-`packages/types/src/index.ts`
+`packages/calendar/src/types/plugin.types.ts` (`CalendarPluginView`; re-exported as `PluginView` in `packages/calendar/src/features/adapters/react/types.ts`)
 
 Describes a view — contributed by a plugin or built into the core (the four built-ins are
 `PluginView` specs in `src/features/calendar/components/views/`, resolved through one path).
@@ -119,7 +119,7 @@ Top-level props for `<IlamyCalendar>`. Key props summarized below — see source
 | `onResourcesError` | `(error: unknown) => void` | `console.error` | With a `resources` function: a fetch failed; the shown resources stay |
 | `firstDayOfWeek` | `WeekDays` | `'sunday'` | First day of week. It alone decides where a week starts: a `locale` whose own week starts on another day (fr, de: Monday; ar: Saturday) does not move it, as FullCalendar's explicit `firstDay` overrides the locale's default. Only `weekNumberCalculation: 'local'` still follows the locale |
 | `initialView` | `CalendarView` | `'month'` | Starting view |
-| `initialDate` | `dayjs \| Date \| string` | today | Starting date |
+| `initialDate` | `PublicDateInput` | today | Starting date |
 | `renderEvent` | `(event, segment) => ReactNode` | — | Custom event renderer; `segment` is an `EventSegment` |
 | `onEventClick` | `(event) => void` | — | Event click callback |
 | `onCellClick` | `(info: CellClickInfo) => void` | — | Cell click callback |
@@ -128,9 +128,9 @@ Top-level props for `<IlamyCalendar>`. Key props summarized below — see source
 | `onEventUpdate` | `(event) => void` | — | Event update callback |
 | `onEventDelete` | `(event) => void` | — | Event delete callback |
 | `onEventsChange` | `(change: EventsChange) => void` | — | Once per user action, with the `added` / `updated` / `deleted` rows it touched (#309) |
-| `onDateChange` | `(date: Dayjs, range: { start: Dayjs; end: Dayjs }) => void` | — | Date navigation callback |
-| `locale` | `string` | — | dayjs locale |
-| `timezone` | `string` | — | dayjs timezone |
+| `onDateChange` | `(date: IsoDateString, range: { start: IsoDateString; end: IsoDateString }) => void` | — | Date navigation callback |
+| `locale` | `string` | — | BCP 47 locale tag (`Intl.DateTimeFormat`) |
+| `timezone` | `string` | — | IANA timezone identifier |
 | `translations` | `Translations` | — | Translation object |
 | `translator` | `TranslatorFunction` | — | Translator function |
 | `timeFormat` | `TimeFormat` | `'12-hour'` | Time display format |
@@ -146,23 +146,19 @@ Top-level props for `<IlamyCalendar>`. Key props summarized below — see source
 | `slotMinTime` | `string` | `'00:00'` | First visible time in hour grids, `'HH:mm'` or `'HH:mm:ss'` |
 | `slotMaxTime` | `string` | `'24:00'` | End of the visible time in hour grids, exclusive, up to `'24:00'`. Invalid values (or an end not after the start) show the whole day and log one `console.warn` |
 | `slotDuration` | `SlotDuration` | `60` | Time-grid granularity (minutes): `15`, `30` or `60`. `60` gives one row per hour with no sub-hour lines; `30` two; `15` four with dashed separators. Applies to day, week, and resource vertical views; the horizontal resource timeline keeps hour columns. |
-| `snapDuration` | `SnapDuration` | the cell's size | `15` or `30`: minutes a dragged or resized event, and a drag-to-create selection, snaps to. Takes effect only where finer than the cell and dividing it (`slotDuration={60} snapDuration={15}`: the position of the pointer inside the cell picks the quarter hour); otherwise the cell's size is used, silently. Works in the vertical time grid and in the horizontal resource timeline (hour columns). Decided per cell: `slotDuration={30} snapDuration={30}` is no snap in the vertical grid but snaps to 30 in the hourly horizontal timeline. |
+| `snapDuration` (`interactionPlugin`) | `SnapDuration` | the cell's size | Passed in `interactionPlugin({ snapDuration })`: `5`, `10`, `15`, `20`, `30`, or `60` minutes a dragged event, resized edge, or drag-to-create selection snaps to where finer than the cell and dividing it. Works in vertical time grids and the horizontal resource timeline. |
 | `hiddenDays` | `WeekDays[]` | `[]` | Days of the week to hide, in the month, week and day views, with or without `resources`, in every orientation and granularity. Not applied to the year view or the agenda plugin. Hiding all seven is ignored with a dev warning. |
 | `weekends` | `boolean` | `true` | `false` hides Saturday and Sunday, as adding both to `hiddenDays` does (the two combine). |
 | `allDaySlot` | `boolean` | `true` | Draw the all-day row in day, week and resource time grids. `false` removes it and all-day events are not shown in those views. |
 | `nowIndicator` | `boolean` | `true` | Draw the current-time line in time grids. |
 | `weekNumbers` | `boolean` | unset | Unset: week number in the week and resource week header corner, none in month view. The number is that of the week drawn, counted from its first drawn day, not of the current date. `true`: also a number in each month row, from the row's first day. `false`: nowhere. |
-| `weekNumberCalculation` | `WeekNumberCalculation` | `'local'` | `'local'` (the locale's own count, the one dayjs `week()` gives), or `'ISO'` (ISO 8601; changes only the number, not the first day of the week). |
+| `weekNumberCalculation` | `WeekNumberCalculation` | `'local'` | `'local'` (locale week start count), or `'ISO'` (ISO 8601; changes only the number, not the first day of the week). |
 | `disableCellClick` | `boolean` | — | Disable cell clicks |
 | `disableEventClick` | `boolean` | — | Disable event clicks |
-| `disableDragAndDrop` | `boolean` | — | **Deprecated**, use `editable={false}`. Only sets the `editable` default, so an explicit `eventStartEditable` still enables moving. Kept until 4.0 |
-| `editable` | `boolean` | `true` | Events can be moved |
-| `eventStartEditable` | `boolean` | `editable` | Events can be moved |
-| `eventDurationEditable` | `boolean` | `editable` | Events can be resized by dragging an edge |
-| `eventResizableFromStart` | `boolean` | `false` | Also show a resize handle on the start edge. The end handle shows whenever resizing is allowed. Resize needs a mouse or pen: on touch-only devices events can be moved but not resized until event selection lands |
-| `eventAllow` | `(dropInfo: EventDropInfo, draggedEvent: CalendarEvent) => boolean` | — | Veto a candidate placement while dragging or resizing. `EventDropInfo` is `{ start, end, allDay, resourceId? }`; `draggedEvent` is the event before the drag. Asked once per placement change, not per pointer move. Not applied to the event form or drag-to-create |
+| `eventAllow` | `(dropInfo: EventDropInfo, draggedEvent: CalendarEvent) => boolean` | — | Veto a candidate placement while dragging or resizing (`interactionPlugin`). `EventDropInfo` is `{ start, end, allDay, resourceId? }`; `draggedEvent` is the event before the drag. Asked once per placement change, not per pointer move. Not applied to the event form or drag-to-create |
+| `onRangeSelect` | `(selection: CellInfo, openEventForm: (input: OpenEventFormInput) => void) => void` | — | Called when a `dragToCreate` range selection completes. When omitted, opens the built-in event form prefilled with `selection`. |
 | `dayMaxEvents` | `number` | `4` | Max events per day in month view |
-| `onMoreEventsClick` | `(day: Dayjs, events: CalendarEvent[]) => void` | — | Called when the "+N more" overflow indicator is clicked, with the cell's day and full event list. Overrides the built-in all-events dialog when provided |
+| `onMoreEventsClick` | `(day: IsoDateString, events: CalendarEvent[]) => void` | — | Called when the "+N more" overflow indicator is clicked, with the cell's day and full event list. Overrides the built-in all-events dialog when provided |
 | `eventSpacing` | `number` | `1` | Gap between stacked events (px) |
 | `stickyViewHeader` | `boolean` | `true` | Sticky day/week headers |
 | `headerComponent` | `ReactNode` | — | Custom header replacement |
@@ -174,11 +170,11 @@ Top-level props for `<IlamyCalendar>`. Key props summarized below — see source
 
 ```ts
 interface EventsFetchInfo {
-  start: Dayjs      // inclusive, in the calendar's zone
-  end: Dayjs        // exclusive: the next midnight after the last visible day
-  startStr: string  // ISO
-  endStr: string    // ISO
-  timezone?: string // the `timezone` prop
+  start: IsoDateString // inclusive, in the calendar's zone
+  end: IsoDateString   // exclusive: the next midnight after the last visible day
+  startStr: string     // ISO
+  endStr: string       // ISO
+  timezone?: string    // the `timezone` prop
 }
 type EventsFetcher = (
   info: EventsFetchInfo,
@@ -258,7 +254,7 @@ type CalendarView = 'month' | 'week' | 'day' | 'year'
 type TimeFormat = '12-hour' | '24-hour'
 ```
 
-`packages/types/src/index.ts` (`@ilamy/types`)
+`packages/calendar/src/types/calendar.types.ts` (re-exported from `@ilamy/calendar`)
 
 ```typescript
 type WeekDays = 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday'
@@ -266,7 +262,7 @@ type WeekDays = 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'fr
 
 ## BusinessHours
 
-`packages/types/src/index.ts` (`@ilamy/types`)
+`packages/calendar/src/types/calendar.types.ts` (re-exported from `@ilamy/calendar`)
 
 ```typescript
 interface BusinessHours {
@@ -296,8 +292,8 @@ non-business.
 
 ```typescript
 interface CellClickInfo {
-  start: dayjs.Dayjs
-  end: dayjs.Dayjs
+  start: IsoDateString
+  end: IsoDateString
   resourceId?: string | number
   allDay?: boolean
 }
@@ -305,7 +301,7 @@ interface CellClickInfo {
 
 ## EventsChange
 
-`@ilamy/types` (re-exported from `@ilamy/calendar`). Passed to `onEventsChange` once per user action (#309).
+`packages/calendar/src/types/calendar.types.ts` (re-exported from `@ilamy/calendar`). Passed to `onEventsChange` once per user action (#309).
 
 ```typescript
 interface EventsChange {
@@ -396,11 +392,10 @@ See "Keeping the title in view" in the website's calendar docs.
 
 | Type | File |
 |------|------|
-| `CalendarEvent`, `WeekDays`, `BusinessHours` | `packages/types/src/index.ts` (`@ilamy/types`) |
-| `EventSegment`, `SlotDuration`, `SnapDuration` | `packages/calendar/src/features/calendar/types/index.ts` |
-| `IlamyCalendarProps`, `IlamyCalendarPropEvent`, `CellClickInfo`, `CalendarClassesOverride` | `src/features/calendar/types/index.ts` |
-| `Resource` | `packages/types/src/index.ts` (`@ilamy/types`) |
-| `RRuleOptions`, `RecurrenceEditScope`, `RecurrenceEditOptions` | `src/features/recurrence/types/index.ts` |
-| `CalendarView`, `TimeFormat` | `src/types/index.ts` |
-| `CalendarContextType` | `src/features/calendar/stores/calendar-context/calendar-context.ts` |
-| `Translations`, `TranslatorFunction` | `src/config/translations/types.ts` |
+| `CalendarEvent`, `CalendarEventInput`, `WeekDays`, `BusinessHours`, `Resource` | `packages/calendar/src/types/calendar.types.ts` |
+| `EventSegment`, `SlotDuration`, `SnapDuration`, `CellClickInfo` | `packages/calendar/src/types/calendar.types.ts` |
+| `IlamyCalendarProps`, `CalendarSlotProps` | `packages/calendar/src/types/calendar.types.ts` |
+| `RRuleOptions`, `RecurrenceEditScope`, `RecurrenceEditOptions` | `packages/calendar/src/features/plugins/recurrence/types/` |
+| `CalendarView`, `TimeFormat` | `packages/calendar/src/types/calendar.types.ts` |
+| `CalendarController` | `packages/calendar/src/lib/controller/` |
+| `Translations`, `TranslatorFunction` | `packages/calendar/src/utils/i18n/` |

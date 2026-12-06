@@ -3,8 +3,8 @@ import { dateButtons, formDialog } from './support/event-form'
 import { gotoScenario } from './support/harness'
 
 /*
- * `firstDayOfWeek` decides where a week starts, whatever the dayjs locale
- * says: fr and de start Monday, ar starts Saturday, and the default
+ * `firstDayOfWeek` decides where a week starts, whatever the locale's own
+ * default says: fr and de start Monday, ar starts Saturday, and the default
  * `firstDayOfWeek` is Sunday. FullCalendar's `firstDay` overrides the locale's
  * default the same way (https://fullcalendar.io/docs/firstDay).
  * The week of Sunday 9 to Saturday 15 March 2025 is the one the dates below

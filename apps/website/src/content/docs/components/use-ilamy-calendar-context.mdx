@@ -1,28 +1,201 @@
 ---
 title: useIlamyCalendarContext
-description: Access calendar and resource calendar state and methods with the useIlamyCalendarContext hook.
+description: Access calendar and resource calendar state and methods with the useIlamyCalendarContext hook, or use native equivalents in Vue, Svelte, Solid, and Angular.
 slug: docs/components/use-ilamy-calendar-context
 ---
 
-A React hook for accessing calendar context and controlling calendar state programmatically. It returns the `IlamyCalendarApi` object. Outside the calendar, pass a `ref` to `IlamyCalendar` to get the same object; see [Controlling the calendar from outside](/docs/components/calendar#controlling-the-calendar-from-outside).
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+`useIlamyCalendarContext` is a **React hook** for accessing calendar state and controlling the calendar from inside custom React components (`slots` or render props). Outside React components — or in **Vue, Svelte, Solid, and Angular** — pass a `ref`, read slot props directly, or bind a reactive controller store instead.
 
 The API is unified: the same shape is returned whether or not the calendar has resources. On a calendar without resources, `resources` is simply an empty array and `getEventsForResource` filters by the events' own `resourceId` / `resourceIds`. There is no separate resource-calendar return type.
 
-## Basic Usage
+## Using Vue, Svelte, Solid, or Angular?
+
+`useIlamyCalendarContext` only works inside React (`@ilamy/calendar/react`). In other frameworks, choose the pattern that matches where your code runs:
+
+1. **Inside custom UI (`slots`)** — you do **not** need a context hook at all. Every region slot (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`) receives typed state and action callbacks directly as slot props (`HeaderSlotContext`, `EventFormSlotContext`, etc.). See [Slot Context Reference](/docs/customization/components#slot-context-reference).
+2. **Controlling a mounted calendar from outside** — use a component template `ref` (`VueIlamyCalendarExposed`, Solid `ref` receiving `MountedCalendar`, Angular `IlamyCalendarElement` `#cal`) or an imperative mount handle (`mountIlamyCalendar`, `mountSolidCalendar`, `mountAngularCalendar`).
+3. **Reactive state & shared controller store** — create a framework-native store (`useIlamyCalendar` in Vue, `createIlamyCalendar` in Svelte/Solid, `createAngularCalendar` in Angular, or `createCalendarController` in Headless Core) and pass its `controller` to the mounted calendar.
+
+| Need | React | Vue 3.5+ | Svelte 5 | Solid 2.0 | Angular 22 | Headless JS/TS |
+| --- | --- | --- | --- | --- | --- | --- |
+| Custom header / form UI | `slots` or `useIlamyCalendarContext()` | Scoped slots (`#header`, `#event-form`) receive ctx directly | Slot components receive `$props()` directly | Slot functions `(ctx) => Node` receive `Accessor<Ctx>` directly | `SlotMount` objects receive `props` directly | Render your own UI |
+| External navigation & mutations | `ref` (`IlamyCalendarApi`) | Template `ref` (`VueIlamyCalendarExposed`) | `mountIlamyCalendar()` (`MountedSvelteCalendar`) | `ref={(cal) => ...}` / `mountSolidCalendar()` (`MountedCalendar`) | `#cal` (`IlamyCalendarElement`) / `mountAngularCalendar()` | `createCalendarController()` |
+| Reactive state in your own components | `useIlamyCalendarContext()` | `useIlamyCalendar()` (`ShallowRef` + `ComputedRef`) | `createIlamyCalendar()` (`$derived` / `$effect`) | `createIlamyCalendar()` (`Accessor` signals) | `createAngularCalendar()` (`Signal`s + `destroy()`) | `controller.subscribe()` + `getState()` |
+
+<Tabs>
+  <TabItem label="Vue 3.5">
+    Use **scoped slots** inside custom UI (no hook needed), a **template `ref`** for quick external commands, or `useIlamyCalendar()` when building reactive external controls:
+
+    ```vue title="VueContextAlternatives.vue"
+    <script setup lang="ts">
+    import { IlamyCalendar, useIlamyCalendar } from '@ilamy/calendar/vue'
+
+    // Reactive store synced with <IlamyCalendar> via :options="{ controller: cal.controller }"
+    const cal = useIlamyCalendar({
+      initialView: 'month',
+      timezone: 'America/New_York',
+    })
+    </script>
+
+    <template>
+      <div class="controls">
+        <span>{{ cal.view.value }} — {{ cal.currentDate.value }}</span>
+        <button @click="cal.prevPeriod()">Prev</button>
+        <button @click="cal.today()">Today</button>
+        <button @click="cal.nextPeriod()">Next</button>
+      </div>
+
+      <div style="height: 600px">
+        <IlamyCalendar :options="{ controller: cal.controller }" :events="events">
+          <!-- Scoped slots receive typed context + actions directly -->
+          <template #header="{ title, nextPeriod, prevPeriod, setView }">
+            <header>
+              <button @click="prevPeriod()">Prev</button>
+              <strong>{{ title }}</strong>
+              <button @click="nextPeriod()">Next</button>
+              <button @click="setView('week')">Week</button>
+            </header>
+          </template>
+        </IlamyCalendar>
+      </div>
+    </template>
+    ```
+
+    See the full [Vue 3.5 Guide](/docs/frameworks/vue).
+  </TabItem>
+  <TabItem label="Svelte 5">
+    Svelte slot components receive context as `$props()`. From outside the calendar, use `createIlamyCalendar()` with `controller` (or `mountIlamyCalendar()` for `scrollToTime` and event mutations):
+
+    ```svelte title="SvelteContextAlternatives.svelte"
+    <script lang="ts">
+      import { createIlamyCalendar, ilamyCalendar } from '@ilamy/calendar/svelte'
+      import CustomHeader from './CustomHeader.svelte' // receives HeaderSlotContext via $props()
+
+      const cal = createIlamyCalendar({
+        initialView: 'month',
+        timezone: 'America/New_York',
+      })
+    </script>
+
+    <div class="controls">
+      <span>{cal.view} — {cal.currentDate}</span>
+      <button onclick={() => cal.prevPeriod()}>Prev</button>
+      <button onclick={() => cal.today()}>Today</button>
+      <button onclick={() => cal.nextPeriod()}>Next</button>
+    </div>
+
+    <div
+      style="height: 600px"
+      {@attach ilamyCalendar({
+        controller: cal.controller,
+        events,
+        slots: { header: CustomHeader },
+      })}
+    />
+    ```
+
+    See the full [Svelte 5 Guide](/docs/frameworks/svelte).
+  </TabItem>
+  <TabItem label="Solid 2.0">
+    Slot functions receive `Accessor<Ctx>` directly (`ctx().nextPeriod()`). For external control, pass `ref={(cal) => ...}` to `<IlamyCalendar />` (it receives `MountedCalendar`) or pair `createIlamyCalendar()` with `mountSolidCalendar()`:
+
+    ```tsx title="SolidContextAlternatives.tsx"
+    import type { MountedCalendar, HeaderSlotContext } from '@ilamy/calendar'
+    import { IlamyCalendar } from '@ilamy/calendar/solid'
+    import type { Accessor } from 'solid-js'
+
+    function CustomHeader(ctx: Accessor<HeaderSlotContext>) {
+      return (
+        <div>
+          <button onClick={() => ctx().prevPeriod()}>Prev</button>
+          <span>{ctx().title}</span>
+          <button onClick={() => ctx().nextPeriod()}>Next</button>
+        </div>
+      ) as unknown as Node
+    }
+
+    export function Planner() {
+      let calendar: MountedCalendar | undefined
+      return (
+        <>
+          <button onClick={() => calendar?.controller.today()}>Today</button>
+          <button onClick={() => calendar?.scrollToTime('09:00')}>9 AM</button>
+          <div style={{ height: '600px' }}>
+            <IlamyCalendar
+              ref={(mounted) => (calendar = mounted)}
+              events={events}
+              slots={{ header: CustomHeader }}
+            />
+          </div>
+        </>
+      )
+    }
+    ```
+
+    See the full [Solid 2.0 Guide](/docs/frameworks/solid).
+  </TabItem>
+  <TabItem label="Angular 22">
+    Pass `SlotMount<P>` objects into `slots` for custom UI. For external control, query `#cal` (`IlamyCalendarElement`) via `viewChild` or bind a `createAngularCalendar()` Signals store through `[options]="{ controller: cal.controller }"`:
+
+    ```ts title="angular-context-alternatives.component.ts"
+    import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject } from '@angular/core'
+    import { createAngularCalendar, registerIlamyCalendarElement } from '@ilamy/calendar/angular'
+
+    registerIlamyCalendarElement()
+
+    @Component({
+      selector: 'app-planner',
+      standalone: true,
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      template: `
+        <div class="controls">
+          <span>{{ cal.view() }} — {{ cal.currentDate() }}</span>
+          <button (click)="cal.prevPeriod()">Prev</button>
+          <button (click)="cal.today()">Today</button>
+          <button (click)="cal.nextPeriod()">Next</button>
+        </div>
+        <ilamy-calendar
+          style="display: block; height: 600px"
+          [options]="{ controller: cal.controller }"
+          [events]="events"
+        ></ilamy-calendar>
+      `,
+    })
+    export class PlannerComponent {
+      readonly cal = createAngularCalendar({ initialView: 'month', timezone: 'America/New_York' })
+      events = [/* ... */]
+
+      constructor() {
+        inject(DestroyRef).onDestroy(() => this.cal.destroy())
+      }
+    }
+    ```
+
+    See the full [Angular 22 Guide](/docs/frameworks/angular).
+  </TabItem>
+</Tabs>
+
+## Basic Usage (React)
 
 The `useIlamyCalendarContext` hook provides access to the calendar's internal state and methods. It must be used within components that are descendants of the `IlamyCalendar` component.
 
 ```tsx title="Basic Usage"
-import { useIlamyCalendarContext } from '@ilamy/calendar';
+import { useIlamyCalendarContext } from '@ilamy/calendar/react';
 
 // Method 1: Via headerComponent prop
 function CustomHeader() {
   const { currentDate, nextPeriod, prevPeriod } = useIlamyCalendarContext();
+  const label = new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(currentDate));
 
   return (
     <div>
       <button onClick={prevPeriod}>Previous</button>
-      <span>{currentDate.format('MMMM YYYY')}</span>
+      <span>{label}</span>
       <button onClick={nextPeriod}>Next</button>
     </div>
   );
@@ -57,9 +230,9 @@ The hook returns an object with the following properties and methods:
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `currentDate` | `Dayjs` | The currently displayed date/month in the calendar view |
-| `currentRange` | `{ start: Dayjs; end: Dayjs }` | The visible date range of the active view, the `range` that `onDateChange` receives |
-| `view` | `CalendarView` (`string`) | The current view name. In v2 `CalendarView` is `string` so plugins can register extra views |
+| `currentDate` | `IsoDateString` | The currently displayed date/month as an ISO 8601 string with offset |
+| `currentRange` | `DateRange` (`{ start: IsoDateString; end: IsoDateString }`) | The visible date range of the active view, the `range` that `onDateChange` receives |
+| `view` | `CalendarView` (`string`) | The current view name. `CalendarView` is `string` so plugins can register extra views |
 | `events` | `CalendarEvent[]` | Expanded events for the current view (recurring instances included when the recurrence plugin is registered) |
 | `rawEvents` | `CalendarEvent[]` | The unexpanded source events as passed in. Use this to find a base recurring series by `uid` |
 | `refetchEvents` | `() => void` | Fetches the visible range again through an `events` function, whatever `lazyFetching` says. The shown events stay until the new ones arrive. Does nothing when `events` is an array |
@@ -69,11 +242,11 @@ The hook returns an object with the following properties and methods:
 | `orientation` | `'horizontal' \| 'vertical'` | The axis the views lay out along. Defaults to `'horizontal'`; relevant for resource calendars |
 | `isEventFormOpen` | `boolean` | Whether the event form modal is currently open |
 | `selectedEvent` | `CalendarEvent \| null` | The currently selected event, if any |
-| `selectedDate` | `Dayjs \| null` | The currently selected date, if any |
+| `selectedDate` | `IsoDateString \| null` | The currently selected date as an ISO 8601 string, if any |
 | `firstDayOfWeek` | `number` | The first day of the week (0 = Sunday) |
-| `setCurrentDate` | `(date: Dayjs) => void` | Moves the calendar to a date without calling `onDateChange`. Use it when you do not want the move reported; to jump somewhere and have `onDateChange` fire, use `selectDate` |
-| `selectDate` | `(date: Dayjs) => void` | Go to a date and call `onDateChange` with it and the view's range. The equivalent of FullCalendar's `gotoDate` |
-| `setView` | `(view: CalendarView, date?: Dayjs) => void` | Change the current view. Pass `date` to also move there in the same update, firing a single `onDateChange` with the new view's range |
+| `setCurrentDate` | `(date: PublicDateInput) => void` | Moves the calendar to a date (`string \| Date`) without calling `onDateChange`. Use it when you do not want the move reported; to jump somewhere and have `onDateChange` fire, use `selectDate` |
+| `selectDate` | `(date: PublicDateInput) => void` | Go to a date (`string \| Date`) and call `onDateChange` with it and the view's range. The equivalent of FullCalendar's `gotoDate` |
+| `setView` | `(view: CalendarView, date?: PublicDateInput) => void` | Change the current view. Pass `date` to also move there in the same update, firing a single `onDateChange` with the new view's range |
 | `nextPeriod` | `() => void` | Navigate to the next period |
 | `prevPeriod` | `() => void` | Navigate to the previous period |
 | `today` | `() => void` | Navigate to today's date |
@@ -85,20 +258,19 @@ The hook returns an object with the following properties and methods:
 | `closeEventForm` | `() => void` | Close the event form modal |
 | `onEventClick` | `(event: CalendarEvent) => void` | Run the calendar's event-click flow for an event |
 | `getEventsForResource` | `(resourceId: string \| number) => CalendarEvent[]` | Events for a resource. Always defined; filters by `resourceId` / `resourceIds` |
-| `getEventsForDateRange` | `(start: Dayjs, end: Dayjs) => CalendarEvent[]` | Events overlapping a date range |
+| `getEventsForDateRange` | `(start: PublicDateInput, end: PublicDateInput) => CalendarEvent[]` | Events overlapping a date range |
 | `t` | `TranslatorFunction` | Translate a key with the active translations |
 | `timeFormat` | `TimeFormat` | `'12-hour'` or `'24-hour'` |
 | `timezone` | `string \| undefined` | The configured timezone, if any |
-| `currentLocale` | `string` | The active dayjs locale |
+| `currentLocale` | `string` | The active BCP 47 locale tag |
 | `businessHours` | `BusinessHours \| BusinessHours[] \| undefined` | The configured business hours |
+| `eventConstraint` | `'businessHours' \| undefined` | Active constraint enforced for drags, resizes, and form edits |
+| `selectConstraint` | `'businessHours' \| undefined` | Active constraint enforced for drag-to-create selections and new-event forms |
 | `getViews` | `() => PluginView[]` | All registered views (built-in plus plugin) |
 
 ### Scoped mutations (recurrence)
 
-`applyScopedEdit(event, updates, scope)` and `applyScopedDelete(event, scope)` apply an edit/delete with a scope (this / this-and-following / all) routed to the owning plugin. The `scope` value is produced by the recurrence plugin's mutation-scope dialog and is passed back automatically by the host's built-in scoped-mutation flow, so most apps never call these directly.
-
-:::note[Renamed in v2]
-The old `updateRecurringEvent` and `deleteRecurringEvent` are replaced by `applyScopedEdit` / `applyScopedDelete`. `findParentRecurringEvent` was removed — find the base series via `rawEvents` instead:
+`applyScopedEdit(event, updates, scope)` and `applyScopedDelete(event, scope)` route scoped edits/deletes (`'this' | 'following' | 'all'`) through the recurrence plugin. To find a base series from an occurrence, look it up in `rawEvents`:
 
 ```ts
 const { rawEvents } = useIlamyCalendarContext();
@@ -106,9 +278,8 @@ const baseEvent = rawEvents.find(
   (e) => e.uid === instance.uid && e.rrule !== undefined
 );
 ```
-:::
 
-The API also exposes lower-level plugin-routing helpers — `getEventManager`, `renderSlot`, `collect`, `renderEvent` and `renderCurrentTimeIndicator` — used internally by plugins; most consumers don't need them.
+The API also exposes lower-level plugin-routing helpers (`getEventManager`, `renderSlot`, `collect`, `renderEvent`, and `renderCurrentTimeIndicator`) that most consumers do not need directly.
 
 ## Resources
 
@@ -117,15 +288,19 @@ The API also exposes lower-level plugin-routing helpers — `getEventManager`, `
 ### Resource Usage
 
 ```tsx title="Via headerComponent"
-import { useIlamyCalendarContext } from '@ilamy/calendar';
+import { useIlamyCalendarContext } from '@ilamy/calendar/react';
 
 function CustomHeader() {
   const { currentDate, nextPeriod, prevPeriod, resources } = useIlamyCalendarContext();
+  const label = new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(currentDate));
 
   return (
     <div>
       <button onClick={prevPeriod}>Previous</button>
-      <span>{currentDate.format('MMMM YYYY')}</span>
+      <span>{label}</span>
       <button onClick={nextPeriod}>Next</button>
       <div>Resources: {resources.length}</div>
     </div>
@@ -146,8 +321,9 @@ function ResourceStats({ resourceId }) {
   const { getEventsForResource, currentDate } = useIlamyCalendarContext();
 
   const events = getEventsForResource(resourceId);
-  const todayEvents = events.filter(event =>
-    event.start.isSame(currentDate, 'day')
+  const currentDay = currentDate.slice(0, 10);
+  const todayEvents = events.filter((event) =>
+    event.start.startsWith(currentDay)
   );
 
   return (
@@ -177,15 +353,18 @@ function ResourceActions({ resource }) {
   const { addEvent, currentDate } = useIlamyCalendarContext();
 
   const createQuickEvent = () => {
-    const newEvent = {
+    const start = new Date(currentDate);
+    start.setHours(9, 0, 0, 0);
+    const end = new Date(currentDate);
+    end.setHours(10, 0, 0, 0);
+    addEvent({
       id: `event-${Date.now()}`,
       title: 'Quick Booking',
-      start: currentDate.hour(9).minute(0),
-      end: currentDate.hour(10).minute(0),
+      start: start.toISOString(),
+      end: end.toISOString(),
       uid: `event-${Date.now()}@company.com`,
       resourceId: resource.id,
-    };
-    addEvent(newEvent);
+    });
   };
 
   return (
@@ -205,14 +384,14 @@ function ResourceActions({ resource }) {
 
 ## Error Handling
 
-The hook will throw an error if used outside of the calendar context. Since `IlamyCalendar` does not accept children, you must use this hook in descendant components that are rendered through props like `headerComponent`, `renderEvent`, or `renderResource`.
+The hook throws an error if called outside the calendar context. Because `IlamyCalendar` renders its own tree, call this hook inside components passed via `slots` (`header`, `event`, `resource`, `eventForm`) or legacy React props (`headerComponent`, `renderEvent`, `renderResource`, `renderEventForm`).
 
 ```tsx title="Context Usage"
 // ❌ This will throw an error
 function BadComponent() {
   // This component is not inside a calendar context
   const { currentDate } = useIlamyCalendarContext(); // Error!
-  return <div>{currentDate.format()}</div>;
+  return <div>{currentDate}</div>;
 }
 
 // ❌ This won't work - neither calendar accepts children

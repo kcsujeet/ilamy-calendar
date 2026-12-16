@@ -1,7 +1,6 @@
 import type { ComponentType, ReactNode, Ref } from 'react'
 import type {
 	BusinessHours,
-	CalendarConstraint,
 	CalendarEvent,
 	CalendarEventInput,
 	CalendarPlugin,
@@ -10,11 +9,9 @@ import type {
 	CalendarView,
 	DateRange,
 	DomCalendarOptions,
-	EventSegment,
 	IsoDateString,
 	OpenEventFormInput,
 	PublicDateInput,
-	RenderCurrentTimeIndicatorProps,
 	Resource,
 	SlotContextMap,
 	SlotName,
@@ -30,16 +27,6 @@ export type IlamyCalendarPropEvent = CalendarEventInput
 export type ReactCalendarSlots = Partial<{
 	[K in SlotName]: ComponentType<SlotContextMap[K]>
 }>
-
-/** Props handed to v3 `renderEventForm` React callbacks. */
-export interface EventFormProps {
-	open?: boolean
-	selectedEvent?: CalendarEvent | null
-	onAdd?: (event: CalendarEvent) => void
-	onUpdate?: (event: CalendarEvent) => void
-	onDelete?: (event: CalendarEvent) => void
-	onClose: () => void
-}
 
 /** Theme bundle accepted via spread (`<IlamyCalendar {...muiTheme} />`). */
 export interface CalendarThemeAdapter {
@@ -79,19 +66,11 @@ export interface IlamyCalendarApi {
 	readonly openEventForm: (eventData?: OpenEventFormInput) => void
 	readonly closeEventForm: () => void
 	readonly onEventClick: (event: CalendarEvent) => void
-	readonly renderEvent?: (
-		event: CalendarEvent,
-		segment: EventSegment
-	) => ReactNode
-	readonly renderCurrentTimeIndicator?: (
-		props: RenderCurrentTimeIndicatorProps
-	) => ReactNode
 	readonly getEventsForResource: (
 		resourceId: string | number
 	) => CalendarEvent[]
 	readonly businessHours?: BusinessHours | BusinessHours[]
-	readonly eventConstraint?: CalendarConstraint
-	readonly selectConstraint?: CalendarConstraint
+	readonly disableNonBusinessHours?: boolean
 	readonly t: TranslatorFunction
 	readonly timeFormat: TimeFormat
 	readonly timezone?: string
@@ -113,26 +92,8 @@ export interface IlamyCalendarApi {
 }
 
 /** Props accepted by React 19 `<IlamyCalendar />`. */
-export interface IlamyCalendarProps extends Omit<
-	DomCalendarOptions,
-	| 'slots'
-	| 'controller'
-	| 'renderEvent'
-	| 'renderHeader'
-	| 'renderResource'
-	| 'renderEventForm'
-	| 'renderHour'
-	| 'renderCurrentTimeIndicator'
-> {
+export interface IlamyCalendarProps extends Omit<DomCalendarOptions, 'slots'> {
 	ref?: Ref<IlamyCalendarApi>
 	slots?: ReactCalendarSlots
-	renderEvent?: (event: CalendarEvent, segment: EventSegment) => ReactNode
-	headerComponent?: ReactNode
-	renderResource?: (resource: Resource) => ReactNode
-	renderEventForm?: (props: EventFormProps) => ReactNode
-	renderHour?: (date: IsoDateString) => ReactNode
-	renderCurrentTimeIndicator?: (
-		props: RenderCurrentTimeIndicatorProps
-	) => ReactNode
 	children?: ReactNode
 }

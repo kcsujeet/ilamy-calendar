@@ -76,12 +76,12 @@ export {
 } from './lib/view-models/core-year-view-model'
 export type {
 	BusinessHours,
-	CalendarConstraint,
 	CalendarEvent,
 	CalendarEventInput,
 	CalendarOwnerState,
 	CalendarSlotName,
 	CalendarSlotProps,
+	CalendarTheme,
 	CalendarView,
 	CellInfo,
 	DateRange,
@@ -137,25 +137,20 @@ export {
 	SLOT_TOOLBAR,
 } from './types/plugin.types'
 export type {
-	CalendarClassesOverride,
 	DomCalendarEvent,
 	DomCalendarEventInput,
 	DomCalendarOptions,
-	DomEventFormRenderContext,
-	DomEventRenderContext,
-	DomHeaderRenderContext,
 	DomMutationScope,
-	DomRenderCleanup,
-	DomResourceRenderContext,
 	MountedCalendar,
 	MountedCalendarSnapshot,
-	RenderCurrentTimeIndicatorProps,
 } from './types/renderer.types'
 export type {
 	CalendarSlots,
+	CurrentTimeIndicatorSlotContext,
 	EventFormSlotContext,
 	EventSlotContext,
 	HeaderSlotContext,
+	HourSlotContext,
 	MoreEventsDialogSlotContext,
 	RecurrenceScope,
 	RecurrenceScopeDialogSlotContext,
@@ -218,6 +213,7 @@ export {
 	defaultTranslations,
 	type TranslationKey,
 	type Translations,
+	type TranslationsInput,
 	type TranslatorFunction,
 } from './utils/i18n/core-translations'
 export {

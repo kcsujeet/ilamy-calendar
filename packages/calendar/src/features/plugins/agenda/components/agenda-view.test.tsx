@@ -83,8 +83,6 @@ describe('AgendaView', () => {
 			openEventForm: (input) => {
 				if (input) opened.push(input as CalendarEvent)
 			},
-			onEventClick: () => {},
-			onCellClick: () => {},
 			...overrides,
 		}
 		act(() => {
@@ -189,25 +187,36 @@ describe('AgendaView', () => {
 		expect(screen.getByText('No upcoming events')).toBeInTheDocument()
 	})
 
-	describe('renderEvent (#394)', () => {
-		const renderSegmentFlags = (
-			container: HTMLElement,
-			{ event, segment }: { event: CalendarEvent; segment: EventSegment }
-		) => {
-			const span = document.createElement('span')
-			span.textContent = `${event.title} start:${segment.isStart} end:${segment.isEnd}`
-			container.appendChild(span)
-			return () => {
-				span.remove()
-			}
+	describe('slots.event and slots.currentTimeIndicator (Phase 2)', () => {
+		const segmentSlot = {
+			mount: (
+				container: HTMLElement,
+				ctx: { event: CalendarEvent; segment: EventSegment }
+			) => {
+				const span = document.createElement('span')
+				const renderText = (next: {
+					event: CalendarEvent
+					segment: EventSegment
+				}) => {
+					span.textContent = `${next.event.title} start:${next.segment.isStart} end:${next.segment.isEnd}`
+				}
+				renderText(ctx)
+				container.appendChild(span)
+				return {
+					update: renderText,
+					destroy: () => {
+						span.remove()
+					},
+				}
+			},
 		}
 
-		it('draws the title through the custom renderer, keeping the time label', () => {
+		it('draws the title through slots.event, keeping the time label', () => {
 			renderAgenda(
 				[mkEvent('m', 'Meeting', '2026-06-13T09:00:00', '2026-06-13T10:00:00')],
 				'month',
 				'2026-06-13',
-				{ renderEvent: renderSegmentFlags }
+				{ eventSlot: segmentSlot }
 			)
 
 			expect(
@@ -217,12 +226,12 @@ describe('AgendaView', () => {
 			expect(screen.getByText('9:00 AM')).toBeInTheDocument()
 		})
 
-		it('tells the renderer which day of a multi-day event it draws, replacing the day counter', () => {
+		it('tells the slot which day of a multi-day event it draws, replacing the day counter', () => {
 			renderAgenda(
 				[mkEvent('c', 'Camp', '2026-06-13T09:00:00', '2026-06-15T17:30:00')],
 				'month',
 				'2026-06-13',
-				{ renderEvent: renderSegmentFlags }
+				{ eventSlot: segmentSlot }
 			)
 
 			expect(
@@ -235,15 +244,85 @@ describe('AgendaView', () => {
 			expect(screen.queryByText('(Day 1/3)')).not.toBeInTheDocument()
 		})
 
-		it('tells the renderer a zero-length event at midnight both starts and ends that day', () => {
+		it('tells the slot a zero-length event at midnight both starts and ends that day', () => {
 			renderAgenda(
 				[mkEvent('z', 'Launch', '2026-06-14T00:00:00', '2026-06-14T00:00:00')],
 				'month',
 				'2026-06-13',
-				{ renderEvent: renderSegmentFlags }
+				{ eventSlot: segmentSlot }
 			)
 
 			expect(screen.getByText('Launch start:true end:true')).toBeInTheDocument()
+		})
+
+		it('mounts currentTimeIndicatorSlot inside AgendaView when today is shown', () => {
+			const todayStr = new Date().toISOString().slice(0, 10)
+			renderAgenda(
+				[
+					mkEvent(
+						'today-ev',
+						'Today Sync',
+						`${todayStr}T09:00:00`,
+						`${todayStr}T10:00:00`
+					),
+				],
+				'month',
+				todayStr,
+				{
+					nowIndicator: true,
+					currentTimeIndicatorSlot: {
+						mount: (target, ctx) => {
+							const marker = document.createElement('span')
+							marker.dataset.testid = 'agenda-custom-now'
+							marker.textContent = `AGENDA-NOW:${ctx.view}`
+							target.appendChild(marker)
+							return {
+								update: () => undefined,
+								destroy: () => marker.remove(),
+							}
+						},
+					},
+				}
+			)
+
+			expect(screen.getByTestId('agenda-custom-now').textContent).toBe(
+				'AGENDA-NOW:agenda'
+			)
+		})
+
+		it('calls onEventClick and suppresses openEventForm when provided, including slots.event onClick (A1)', () => {
+			const clicked: CalendarEvent[] = []
+			const first = renderAgenda(seed, 'month', '2026-06-13', {
+				onEventClick: (ev) => clicked.push(ev),
+			})
+			fireEvent.click(screen.getByTestId('agenda-event-m'))
+			expect(clicked).toHaveLength(1)
+			expect(clicked.at(0)?.id).toBe('m')
+			expect(first.opened).toHaveLength(0)
+
+			const slotClicked: CalendarEvent[] = []
+			const second = renderAgenda(seed, 'month', '2026-06-13', {
+				onEventClick: (ev) => slotClicked.push(ev),
+				eventSlot: {
+					mount: (target, ctx) => {
+						const btn = document.createElement('button')
+						btn.textContent = `Slot-${ctx.event.title}`
+						btn.addEventListener('click', (evt) => {
+							evt.stopPropagation()
+							ctx.onClick?.()
+						})
+						target.appendChild(btn)
+						return {
+							update: () => undefined,
+							destroy: () => btn.remove(),
+						}
+					},
+				},
+			})
+			fireEvent.click(screen.getByText('Slot-Meeting'))
+			expect(slotClicked).toHaveLength(1)
+			expect(slotClicked.at(0)?.id).toBe('m')
+			expect(second.opened).toHaveLength(0)
 		})
 	})
 })

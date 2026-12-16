@@ -19,6 +19,7 @@ import {
 	parseDate,
 	type PublicDateInput,
 	pickControllerActions,
+	toOffsetIso,
 } from '../../../index'
 import type { IlamyCalendarApi, IlamyCalendarProps } from './types'
 
@@ -122,7 +123,10 @@ export const buildIlamyCalendarApi = (
 			return controller.getState().resources
 		},
 		get hasResourceAxis() {
-			return controller.getState().resources.length > 0
+			return (
+				controller.getState().resources.length > 0 ||
+				typeof getOptions().resources === 'function'
+			)
 		},
 		get orientation() {
 			return getOptions().orientation ?? 'horizontal'
@@ -161,33 +165,23 @@ export const buildIlamyCalendarApi = (
 		closeEventForm: () => getMounted()?.closeEventForm(),
 		onEventClick: (event) => {
 			const opts = getOptions()
-			if (!opts.disableEventClick) {
-				opts.onEventClick?.(event)
+			if (opts.disableEventClick) return
+			if (opts.onEventClick) {
+				opts.onEventClick(event)
+				return
 			}
-		},
-		get renderEvent() {
-			return getOptions().renderEvent
-		},
-		get renderCurrentTimeIndicator() {
-			return getOptions().renderCurrentTimeIndicator
+			getMounted()?.openEventForm(event)
 		},
 		getEventsForResource: (resourceId) =>
 			getResourceEvents([...readSnapshot(source).visibleEvents], resourceId),
 		get businessHours() {
 			return getOptions().businessHours
 		},
-		get eventConstraint() {
-			return getOptions().eventConstraint
-		},
-		get selectConstraint() {
-			return getOptions().selectConstraint
+		get disableNonBusinessHours() {
+			return getOptions().disableNonBusinessHours
 		},
 		get t() {
-			const opts = getOptions()
-			return createTranslator(
-				opts.translations as Parameters<typeof createTranslator>[0],
-				opts.translator
-			)
+			return createTranslator(getOptions().translations)
 		},
 		get timeFormat() {
 			return getOptions().timeFormat ?? '12-hour'
@@ -203,7 +197,13 @@ export const buildIlamyCalendarApi = (
 			const rs = parseDate(start, state.timezone)
 			const re = parseDate(end, state.timezone)
 			if (!(rs && re)) return []
-			return readSnapshot(source).visibleEvents.filter((evt) => {
+			const rawEvents = [...readSnapshot(source).rawEvents]
+			const expanded = getPluginRuntime().transformEvents(rawEvents, {
+				start: toOffsetIso(rs),
+				end: toOffsetIso(re),
+				timezone: state.timezone,
+			})
+			return expanded.filter((evt) => {
 				const es = parseDate(evt.start, state.timezone)
 				const ee = parseDate(evt.end, state.timezone)
 				return Boolean(

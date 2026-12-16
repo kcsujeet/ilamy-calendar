@@ -49,10 +49,7 @@ const plugins = [interactionPlugin({ dragToCreate: true })]
 
 ## Props & Events (Emits)
 
-`<IlamyCalendar />` accepts core calendar options as individual props (`:controller`, `:events`, `:loading`, `:on-events-error`, `:resources`, `:refetch-resources-on-navigate`, `:resources-set`, `:on-resources-error`, `:initial-view`, `:initial-date`, `:views`, `:first-day-of-week`, `:hidden-days`, `:weekends`, `:timezone`, `:locale`, `:time-format`, `:day-max-events`, `:event-height`, `:event-spacing`, `:slot-duration`, `:slot-min-time`, `:slot-max-time`, `:business-hours`, `:hide-non-business-hours`, `:event-constraint`, `:select-constraint`, `:all-day-slot`, `:scroll-time`, `:scroll-to-now`, `:orientation`, `:week-view-granularity`, `:sticky-view-header`, `:view-header-class-name`, `:header-class-name`, `:disable-cell-click`, `:disable-event-click`, `:lazy-fetching`, `:slot-header-format`, `:event-time-format`, `:day-header-format`, `:title-format`, `:translations`, `:translator`, `:slots`, `:now-indicator`, `:display-event-time`, `:display-event-end`, `:plugins`, `:week-numbers`, `:week-number-calculation`, `:unstyled`, `:slot-props`, `:classes-override`, `:event-allow`, `:is-cell-disabled`, `:get-cell-class-name`, `:render-event`, `:render-header`, `:render-resource`, `:render-event-form`, `:render-hour`, `:render-current-time-indicator`, `:on-more-events-click`), plus:
-
-- `calendar-class` (`string`): custom CSS class applied to the calendar root (maps to `className` on core options).
-- `:options` (`DomCalendarOptions`): full options object for passing any `DomCalendarOptions` keys as one reactive bundle. Named props override keys in `options`.
+`<IlamyCalendar />` accepts all `DomCalendarOptions` directly as reactive Vue props (`:controller`, `:events`, `:loading`, `:on-events-error`, `:resources`, `:refetch-resources-on-navigate`, `:resources-set`, `:on-resources-error`, `:initial-view`, `:initial-date`, `:views`, `:first-day-of-week`, `:hidden-days`, `:weekends`, `:timezone`, `:locale`, `:time-format`, `:day-max-events`, `:event-height`, `:event-spacing`, `:slot-duration`, `:slot-min-time`, `:slot-max-time`, `:business-hours`, `:hide-non-business-hours`, `:disable-non-business-hours`, `:all-day-slot`, `:scroll-time`, `:scroll-to-now`, `:orientation`, `:week-view-granularity`, `:sticky-view-header`, `:disable-cell-click`, `:disable-event-click`, `:lazy-fetching`, `:slot-header-format`, `:event-time-format`, `:day-header-format`, `:title-format`, `:translations`, `:slots`, `:now-indicator`, `:display-event-time`, `:display-event-end`, `:plugins`, `:week-numbers`, `:week-number-calculation`, `:theme`, `:unstyled`, `:slot-props`, `:class-name`, `:event-allow`, `:is-cell-disabled`, `:get-cell-class-name`, `:on-more-events-click`).
 
 | Emit | Payload | Description |
 | --- | --- | --- |
@@ -82,6 +79,8 @@ Vue scoped slots receive typed state and action callbacks directly — no contex
 | `#event-form` | `EventFormSlotContext` | Create / edit / delete event modal |
 | `#more-events-dialog` | `MoreEventsDialogSlotContext` | "+N more" overflow dialog |
 | `#recurrence-scope-dialog` | `RecurrenceScopeDialogSlotContext` | "Edit recurring event" prompt |
+| `#hour` | `HourSlotContext` | Time-gutter hour label |
+| `#current-time-indicator` | `CurrentTimeIndicatorSlotContext` | Current-time now indicator |
 
 ```vue title="VueScopedSlots.vue"
 <script setup lang="ts">
@@ -163,7 +162,7 @@ Exposed methods on `VueIlamyCalendarExposed`:
 
 ### 3. Reactive External State: `useIlamyCalendar` Composable
 
-When siblings outside `<IlamyCalendar>` need reactive `currentDate`, `view`, `visibleRange`, `events`, or `resources`, create a store with `useIlamyCalendar` and share its `controller` through `:options="{ controller: cal.controller }"`. Subscription cleanup runs automatically via `onScopeDispose`.
+When siblings outside `<IlamyCalendar>` need reactive `currentDate`, `view`, `visibleRange`, `events`, or `resources`, create a store with `useIlamyCalendar` and share its `controller` through `:controller="cal.controller"`. Subscription cleanup runs automatically via `onScopeDispose`.
 
 ```vue title="VueSharedStore.vue"
 <script setup lang="ts">
@@ -189,13 +188,13 @@ const cal = useIlamyCalendar({
   </div>
 
   <div style="height: 600px">
-    <IlamyCalendar :options="{ controller: cal.controller }" :events="events" />
+    <IlamyCalendar :controller="cal.controller" :events="events" />
   </div>
 </template>
 ```
 
 :::tip[Shared controller behavior]
-Configure `initialView`, `initialDate`, `timezone`, `onDateChange`, and `onViewChange` on `useIlamyCalendar(...)` rather than only on `<IlamyCalendar>`, because passing `:options="{ controller }"` reuses that controller instance. For event changes on a mounted `<IlamyCalendar>`, update your `:events` array or handle `@events-change` — do not bypass it with `cal.addEvent()`, since the mounted UI maintains plugin-expanded rows and writes them into `controller`.
+Configure `initialView`, `initialDate`, `timezone`, `onDateChange`, and `onViewChange` on `useIlamyCalendar(...)` rather than only on `<IlamyCalendar>`, because passing `:controller="cal.controller"` reuses that controller instance. For event changes on a mounted `<IlamyCalendar>`, update your `:events` array or handle `@events-change` — do not bypass it with `cal.addEvent()`, since the mounted UI maintains plugin-expanded rows and writes them into `controller`.
 :::
 
 ## Live Example

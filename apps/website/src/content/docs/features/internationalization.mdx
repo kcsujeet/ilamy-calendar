@@ -1,10 +1,10 @@
 ---
 title: Internationalization
-description: Localize dates, weekdays, and UI labels with BCP 47 locales, partial translations, or a custom translator function.
+description: Localize dates, weekdays, and UI labels with BCP 47 locales, partial translations, or a custom lookup function.
 slug: docs/features/internationalization
 ---
 
-Configure dates, weekdays, and UI text using any BCP 47 `locale` tag, a `translations` object, or a dynamic `translator` function. When both `translations` and `translator` are provided, `translator` takes priority.
+Configure dates, weekdays, and UI text using any BCP 47 `locale` tag and the `translations` prop (either a partial object or a dynamic lookup function).
 
 ## 1. Locale & Timezone Formatting
 
@@ -57,11 +57,11 @@ const frenchTranslations: Translations = {
 };
 ```
 
-## 3. Dynamic `translator` Function
+## 3. Dynamic `translations` Function
 
-Pass a `translator` function to integrate with i18n libraries such as `react-i18next` or `react-intl`. It receives a `TranslationKey` and returns the localized string (return the key itself as a fallback).
+Pass a function directly to `translations` (`TranslatorFunction`) to integrate with i18n libraries such as `react-i18next` or `react-intl`. It receives a `TranslationKey` and returns the localized string (return the key itself as a fallback).
 
-```tsx title="Translator Function"
+```tsx title="Translations Function"
 import { IlamyCalendar } from '@ilamy/calendar/react';
 import type { TranslatorFunction } from '@ilamy/calendar';
 
@@ -72,13 +72,13 @@ const labels: Record<string, string> = {
   day: 'Jour',
 };
 
-const translator: TranslatorFunction = (key) => labels[key] ?? key;
+const translate: TranslatorFunction = (key) => labels[key] ?? key;
 
 <IlamyCalendar
   events={events}
   locale="fr"
   firstDayOfWeek="monday"
-  translator={translator}
+  translations={translate}
 />
 ```
 
@@ -90,7 +90,7 @@ const { t, i18n } = useTranslation();
 <IlamyCalendar
   events={events}
   locale={i18n.language}
-  translator={(key) => t(`calendar.${key}`)}
+  translations={(key) => t(`calendar.${key}`)}
 />
 
 // react-intl
@@ -98,7 +98,7 @@ const intl = useIntl();
 <IlamyCalendar
   events={events}
   locale={intl.locale}
-  translator={(key) => intl.formatMessage({ id: `calendar.${key}` })}
+  translations={(key) => intl.formatMessage({ id: `calendar.${key}` })}
 />
 ```
 
@@ -113,5 +113,5 @@ Month and weekday names are localized automatically via `Intl.DateTimeFormat` fo
 ## Best Practices
 
 - Set `firstDayOfWeek` (`'sunday'` by default) to match your locale's convention (e.g. `'monday'` for most European locales).
-- Memoize dynamic `translator` functions when integrating external i18n hooks to avoid unnecessary re-renders.
+- Memoize dynamic `translations` functions when integrating external i18n hooks to avoid unnecessary re-renders.
 - Use valid IANA timezones (`'Europe/Paris'`, `'America/New_York'`, `'Asia/Tokyo'`) so wall-clock times and DST transitions stay accurate.

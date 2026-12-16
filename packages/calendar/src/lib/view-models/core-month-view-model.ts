@@ -71,14 +71,15 @@ const buildMonthCell = (
 	isCellDisabled: ((info: CellInfo) => boolean) | undefined
 ): MonthCellViewModel => {
 	const cellStart = startOf(day, 'day')
+	const isOutsideMonth =
+		day.month !== currentDate.month || day.year !== currentDate.year
 	const cellInfo: CellInfo = {
 		start: toOffsetIso(cellStart),
 		end: toOffsetIso(add(cellStart, 1, 'day')),
 		allDay: true,
 		resource,
+		isOutsideMonth,
 	}
-	const isOutsideMonth =
-		day.month !== currentDate.month || day.year !== currentDate.year
 	const isNonBusiness = Boolean(
 		effectiveBusinessHours && !isBusinessDay(day, effectiveBusinessHours)
 	)

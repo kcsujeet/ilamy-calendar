@@ -279,7 +279,7 @@ test.describe('the demo with its default settings, on a Sunday', () => {
 			.toBeGreaterThan(0.4)
 	})
 
-	test('business hours shading allows weekend resize; enabling eventConstraint refuses it (4.0.5)', async ({
+	test('business hours shading allows weekend resize; enabling disableNonBusinessHours refuses it (4.0.5)', async ({
 		page,
 	}) => {
 		await openDemo(page)
@@ -293,7 +293,7 @@ test.describe('the demo with its default settings, on a Sunday', () => {
 		await expect(noonSlot).toHaveAttribute('data-disabled', 'false')
 
 		// Enable constraint: Sunday resize is now refused
-		await page.getByLabel('Constrain drops/resizes to business hours').click()
+		await page.getByLabel('Disable non-business hours').click()
 		const yoga = page.getByTestId(`calendar-event-${YOGA_ID}`)
 		await yoga.scrollIntoViewIfNeeded()
 		const handle = endHandleOf(yoga)

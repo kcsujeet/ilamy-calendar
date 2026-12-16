@@ -21,28 +21,46 @@ import {
 	toOffsetIso,
 	type ZonedDate,
 } from '../../../../index'
+import { readableTextColor } from '../../../../utils/helpers'
 import { DialogShell } from '../../components/dialog-shell'
 import { DayPickerGrid, PopoverShell } from '../../components/mini-calendar'
 import { PluginSlotHost } from '../../components/plugin-slot-host'
-import { LegacyRenderHost, SlotHost } from '../../components/slot-host'
+import { SlotHost } from '../../components/slot-host'
 import type {
 	DomCalendarEvent,
 	DomCalendarEventInput,
 	DomCalendarOptions,
-	DomEventFormRenderContext,
 	DomMutationScope,
 	RendererActions,
 } from '../../types/renderer.types'
 import { resolveEffectiveBusinessHours } from '../../utils/constraints.utils'
 import { rendererKeys } from '../../utils/keys.utils'
 
+const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
+
+const toSixDigitHex = (value: string): string => {
+	const trimmed = value.trim()
+	if (!HEX_COLOR_RE.test(trimmed)) return '#3b82f6'
+	if (trimmed.length === 7) return trimmed.toLowerCase()
+	const [r, g, b] = trimmed.slice(1).split('')
+	return `#${r}${r}${g}${g}${b}${b}`.toLowerCase()
+}
+
 const COLOR_SWATCHES = [
 	{ bg: '#dbeafe', fg: '#1e40af', label: 'Blue' },
 	{ bg: '#dcfce7', fg: '#166534', label: 'Green' },
-	{ bg: '#fef3c7', fg: '#92400e', label: 'Amber' },
-	{ bg: '#fce7f3', fg: '#9d174d', label: 'Pink' },
 	{ bg: '#ede9fe', fg: '#5b21b6', label: 'Purple' },
 	{ bg: '#fee2e2', fg: '#991b1b', label: 'Red' },
+	{ bg: '#fef9c3', fg: '#854d0e', label: 'Yellow' },
+	{ bg: '#fce7f3', fg: '#9d174d', label: 'Pink' },
+	{ bg: '#e0e7ff', fg: '#3730a3', label: 'Indigo' },
+	{ bg: '#fef3c7', fg: '#92400e', label: 'Amber' },
+	{ bg: '#d1fae5', fg: '#065f46', label: 'Emerald' },
+	{ bg: '#e0f2fe', fg: '#075985', label: 'Sky' },
+	{ bg: '#f3e8ff', fg: '#6b21a8', label: 'Violet' },
+	{ bg: '#ffe4e6', fg: '#9f1239', label: 'Rose' },
+	{ bg: '#ccfbf1', fg: '#115e59', label: 'Teal' },
+	{ bg: '#ffedd5', fg: '#9a3412', label: 'Orange' },
 ]
 
 const formatTimeLabel = (
@@ -375,24 +393,63 @@ const EventColorSwatches = ({
 	bgColor: string
 	t: RendererActions['t']
 	onPick: (bg: string, fg: string) => void
-}) => (
-	<div>
-		<span data-ilamy-part="form-label">{t('color')}</span>
-		<div data-ilamy-part="color-swatches">
-			{COLOR_SWATCHES.map((sw) => (
-				<button
-					aria-label={sw.label}
-					data-ilamy-part="color-swatch"
-					data-selected={bgColor === sw.bg ? 'true' : undefined}
-					key={sw.bg}
-					onClick={() => onPick(sw.bg, sw.fg)}
-					style={{ backgroundColor: sw.bg }}
-					type="button"
+}) => {
+	const [hexDraft, setHexDraft] = useState(bgColor)
+
+	useEffect(() => {
+		setHexDraft(bgColor)
+	}, [bgColor])
+
+	const handleHexInput = (nextValue: string) => {
+		setHexDraft(nextValue)
+		const trimmed = nextValue.trim()
+		if (HEX_COLOR_RE.test(trimmed)) {
+			onPick(trimmed, readableTextColor(trimmed))
+		}
+	}
+
+	return (
+		<div>
+			<span data-ilamy-part="form-label">{t('color')}</span>
+			<div data-ilamy-part="color-swatches">
+				{COLOR_SWATCHES.map((sw) => (
+					<button
+						aria-label={sw.label}
+						data-ilamy-part="color-swatch"
+						data-selected={bgColor.toLowerCase() === sw.bg ? 'true' : undefined}
+						key={sw.bg}
+						onClick={() => onPick(sw.bg, sw.fg)}
+						style={{ backgroundColor: sw.bg }}
+						type="button"
+					/>
+				))}
+			</div>
+			<div data-ilamy-part="color-custom-row">
+				<input
+					aria-label="Custom color picker"
+					data-ilamy-part="color-picker-input"
+					data-testid="event-color-picker"
+					onInput={(e) => {
+						const val = (e.target as HTMLInputElement).value
+						onPick(val, readableTextColor(val))
+					}}
+					type="color"
+					value={toSixDigitHex(bgColor)}
 				/>
-			))}
+				<input
+					aria-label="Custom color hex"
+					data-ilamy-part="color-hex-input"
+					data-testid="event-color-hex-input"
+					maxLength={7}
+					onInput={(e) => handleHexInput((e.target as HTMLInputElement).value)}
+					placeholder="#3b82f6"
+					type="text"
+					value={hexDraft}
+				/>
+			</div>
 		</div>
-	</div>
-)
+	)
+}
 
 const EventFormFooter = ({
 	hasExisting,
@@ -482,15 +539,12 @@ const computeSubmitRange = ({
 
 const isAllowedByBusinessHours = (
 	range: { start: string; end: string; allDay: boolean },
-	existing: DomCalendarEvent | null,
+	_existing: DomCalendarEvent | null,
 	chosenResource: Resource | undefined,
 	options: DomCalendarOptions,
 	timezone: string
 ): boolean => {
-	const constrained =
-		(Boolean(existing) && options.eventConstraint === 'businessHours') ||
-		(!existing && options.selectConstraint === 'businessHours')
-	if (!constrained) return true
+	if (!options.disableNonBusinessHours) return true
 	const effHours = resolveEffectiveBusinessHours(options, chosenResource)
 	const rStart = parseDate(range.start, timezone)
 	const rEnd = parseDate(range.end, timezone)
@@ -596,6 +650,24 @@ const commitFormSave = ({
 		return
 	}
 	actions.commitAdd(payload)
+}
+
+const commitFormDelete = ({
+	existing,
+	actions,
+	onRequestScope,
+}: {
+	existing: DomCalendarEvent
+	actions: RendererActions
+	onRequestScope: EventFormBodyProps['onRequestScope']
+}) => {
+	if (actions.pluginRuntime.getEventManager(existing)) {
+		onRequestScope(existing, 'delete', (scope) => {
+			actions.commitDelete(existing, scope)
+		})
+		return
+	}
+	actions.commitDelete(existing, 'this')
 }
 
 interface EventFormBodyProps {
@@ -888,13 +960,7 @@ const NativeEventFormBody = (props: EventFormBodyProps) => {
 	const handleDelete = () => {
 		if (!existing) return
 		onClose()
-		if (actions.pluginRuntime.getEventManager(existing)) {
-			onRequestScope(existing, 'delete', (scope) => {
-				actions.commitDelete(existing, scope)
-			})
-			return
-		}
-		actions.commitDelete(existing, 'this')
+		commitFormDelete({ existing, actions, onRequestScope })
 	}
 
 	const liveRange = useMemo(
@@ -1251,15 +1317,7 @@ export const EventFormDialog = ({
 				)
 			},
 			onDelete: existing
-				? () => {
-						if (actions.pluginRuntime.getEventManager(existing)) {
-							onRequestScope(existing, 'delete', (scope) => {
-								actions.commitDelete(existing, scope)
-							})
-							return
-						}
-						actions.commitDelete(existing, 'this')
-					}
+				? () => commitFormDelete({ existing, actions, onRequestScope })
 				: undefined,
 			onClose,
 			t: actions.t,
@@ -1282,39 +1340,6 @@ export const EventFormDialog = ({
 		]
 	)
 
-	const legacyContext = useMemo<DomEventFormRenderContext>(
-		() => ({
-			event: existing,
-			initialStart,
-			initialEnd,
-			initialAllDay,
-			initialResourceId,
-			resources: calState.resources,
-			onSave: (input, scope) => {
-				if (existing) actions.commitUpdate(existing, input, scope)
-				else actions.commitAdd(input)
-				onClose()
-			},
-			onDelete: existing
-				? (target, scope) => {
-						actions.commitDelete(target, scope)
-						onClose()
-					}
-				: undefined,
-			onClose,
-		}),
-		[
-			existing,
-			initialStart,
-			initialEnd,
-			initialAllDay,
-			initialResourceId,
-			calState.resources,
-			actions,
-			onClose,
-		]
-	)
-
 	if (options.slots?.eventForm) {
 		return (
 			<SlotHost
@@ -1329,24 +1354,6 @@ export const EventFormDialog = ({
 
 	const title = actions.t(existing ? 'editEvent' : 'createEvent')
 	const subtitle = actions.t(existing ? 'editEventDetails' : 'addNewEvent')
-
-	if (options.renderEventForm) {
-		return (
-			<DialogShell
-				onClose={onClose}
-				open={dialogState.open}
-				subtitle={subtitle}
-				testId="dom-event-dialog"
-				title={title}
-			>
-				<LegacyRenderHost
-					context={legacyContext}
-					renderFn={options.renderEventForm}
-					slotKey="eventForm"
-				/>
-			</DialogShell>
-		)
-	}
 
 	const { startZoned, displayEndZoned } = resolveDisplayEnd(
 		initialStart,

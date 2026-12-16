@@ -25,16 +25,15 @@ import {
 } from '../../../../index'
 import { formatSubCellSnapMinutes } from '../../../../utils/helpers'
 import { MoreEventsButton } from '../../components/more-events-button'
-import { LegacyRenderHost } from '../../components/slot-host'
+import { SlotHost } from '../../components/slot-host'
 import type {
 	DomCalendarEvent,
 	DomCalendarOptions,
-	RenderCurrentTimeIndicatorProps,
 	RendererActions,
 } from '../../types/renderer.types'
 import { buildTimedCellProps } from '../../utils/cell-slot.utils'
 import {
-	canCommitSelection,
+	handleCalendarCellClick,
 	resolveEffectiveBusinessHours,
 } from '../../utils/constraints.utils'
 import { resolveDragPreviewEvent } from '../../utils/drag-preview.utils'
@@ -44,7 +43,10 @@ import {
 	type ScrollRequest,
 	useScrollToTime,
 } from '../../utils/scroll-to-time.utils'
-import { buildSlotProps, joinClassNames } from '../../utils/slot-props.utils'
+import {
+	buildCurrentTimeIndicatorContext,
+	buildSlotProps,
+} from '../../utils/slot-props.utils'
 import { useStickyInsets } from '../../utils/sticky-insets.utils'
 import { EventBar } from './event-bar'
 import {
@@ -103,6 +105,56 @@ const ResourceLabelCell = ({
 	)
 }
 
+const resolveHorizontalHeaderMeta = (
+	options: DomCalendarOptions,
+	actions: RendererActions,
+	colTemplate: string
+) => ({
+	isSticky: options.stickyViewHeader !== false,
+	resHeaderSlot: buildSlotProps(
+		options.slotProps,
+		'resourceHeader',
+		actions.ownerState
+	),
+	dayHeaderSlot: buildSlotProps(
+		options.slotProps,
+		'dayHeader',
+		actions.ownerState
+	),
+	viewHeaderSlot: buildSlotProps(
+		options.slotProps,
+		'viewHeader',
+		actions.ownerState,
+		undefined,
+		{ gridTemplateColumns: colTemplate }
+	),
+})
+
+const HorizontalGridCorner = ({
+	slot,
+	label,
+	spanTwoRows = false,
+}: {
+	slot: ReturnType<typeof buildSlotProps>
+	label: string
+	spanTwoRows?: boolean
+}) => (
+	<div
+		className={slot.className}
+		data-ilamy-part="header-corner"
+		data-ilamy-slot="resource-header"
+		data-sticky="true"
+		data-sticky-inset="left"
+		style={
+			spanTwoRows
+				? { ...slot.style, gridRow: '1 / span 2', gridColumn: '1' }
+				: slot.style
+		}
+	>
+		{label}
+	</div>
+)
+
 const ResourceDailyGrid = ({
 	mode,
 	days,
@@ -131,17 +183,8 @@ const ResourceDailyGrid = ({
 	formatters: CalendarFormatters
 }) => {
 	const state = controller.getState()
-	const isSticky = options.stickyViewHeader !== false
-	const resHeaderSlot = buildSlotProps(
-		options.slotProps,
-		'resourceHeader',
-		actions.ownerState
-	)
-	const dayHeaderSlot = buildSlotProps(
-		options.slotProps,
-		'dayHeader',
-		actions.ownerState
-	)
+	const { isSticky, resHeaderSlot, dayHeaderSlot, viewHeaderSlot } =
+		resolveHorizontalHeaderMeta(options, actions, colTemplate)
 
 	return (
 		<div
@@ -151,23 +194,17 @@ const ResourceDailyGrid = ({
 		>
 			<div data-ilamy-part="res-h-frame">
 				<div
-					className={joinClassNames(options.viewHeaderClassName)}
+					className={viewHeaderSlot.className}
 					data-ilamy-part="res-h-header"
 					data-ilamy-slot="grid-header"
 					data-sticky={isSticky ? 'true' : undefined}
 					data-sticky-inset={isSticky ? 'top' : undefined}
-					style={{ gridTemplateColumns: colTemplate }}
+					style={viewHeaderSlot.style}
 				>
-					<div
-						className={resHeaderSlot.className}
-						data-ilamy-part="header-corner"
-						data-ilamy-slot="resource-header"
-						data-sticky="true"
-						data-sticky-inset="left"
-						style={resHeaderSlot.style}
-					>
-						{actions.t('resources')}
-					</div>
+					<HorizontalGridCorner
+						label={actions.t('resources')}
+						slot={resHeaderSlot}
+					/>
 					{days.map((day, dIdx) => {
 						const todayDay = isToday(day)
 						const hasCustomFormat = Boolean(options.dayHeaderFormat)
@@ -292,41 +329,23 @@ const ResourceHourlyHeader = ({
 	actions: RendererActions
 	formatters: CalendarFormatters
 }) => {
-	const isSticky = options.stickyViewHeader !== false
-	const resHeaderSlot = buildSlotProps(
-		options.slotProps,
-		'resourceHeader',
-		actions.ownerState
-	)
-	const dayHeaderSlot = buildSlotProps(
-		options.slotProps,
-		'dayHeader',
-		actions.ownerState
-	)
+	const { isSticky, resHeaderSlot, dayHeaderSlot, viewHeaderSlot } =
+		resolveHorizontalHeaderMeta(options, actions, colTemplate)
 
 	return (
 		<div
-			className={joinClassNames(options.viewHeaderClassName)}
+			className={viewHeaderSlot.className}
 			data-ilamy-part="res-h-header"
 			data-ilamy-slot="grid-header"
 			data-sticky={isSticky ? 'true' : undefined}
 			data-sticky-inset={isSticky ? 'top' : undefined}
-			style={{ gridTemplateColumns: colTemplate }}
+			style={viewHeaderSlot.style}
 		>
-			<div
-				className={resHeaderSlot.className}
-				data-ilamy-part="header-corner"
-				data-ilamy-slot="resource-header"
-				data-sticky="true"
-				data-sticky-inset="left"
-				style={{
-					...resHeaderSlot.style,
-					gridRow: '1 / span 2',
-					gridColumn: '1',
-				}}
-			>
-				{actions.t('resources')}
-			</div>
+			<HorizontalGridCorner
+				label={actions.t('resources')}
+				slot={resHeaderSlot}
+				spanTwoRows
+			/>
 
 			{days.map((day, dIdx) => {
 				const startCol = 2 + dIdx * hours.length
@@ -393,10 +412,14 @@ const ResourceHourlyHeader = ({
 									gridColumn: String(startCol + hIdx),
 								}}
 							>
-								{options.renderHour ? (
-									<LegacyRenderHost
-										context={toOffsetIso(hourDate)}
-										renderFn={options.renderHour}
+								{options.slots?.hour ? (
+									<SlotHost
+										context={{
+											date: toOffsetIso(hourDate),
+											view: actions.ownerState.view,
+											orientation: 'horizontal',
+										}}
+										slot={options.slots.hour}
 										slotKey={rendererKeys.key.groupHour(dayKey(day), hour.hour)}
 									/>
 								) : (
@@ -419,6 +442,7 @@ const HorizontalNowLine = ({
 	view,
 	showDot = true,
 	options,
+	actions,
 }: {
 	nowIndicatorPercent: number | null
 	hourSlots: ZonedDate[]
@@ -427,6 +451,7 @@ const HorizontalNowLine = ({
 	view: 'day' | 'week' | 'month'
 	showDot?: boolean
 	options: DomCalendarOptions
+	actions: RendererActions
 }) => {
 	if (nowIndicatorPercent === null) return null
 	const lineStyle = {
@@ -436,28 +461,36 @@ const HorizontalNowLine = ({
 		transform: 'translateX(-50%)',
 		flexDirection: 'column' as const,
 	}
-	const customFn = options.renderCurrentTimeIndicator
-	if (customFn && hourSlots.length > 0) {
+	const nowSlot = buildSlotProps(
+		options.slotProps,
+		'nowIndicator',
+		actions.ownerState,
+		undefined,
+		lineStyle
+	)
+	const customSlot = options.slots?.currentTimeIndicator
+	if (customSlot && hourSlots.length > 0) {
 		const firstSlot = hourSlots.at(0)
 		const lastSlot = hourSlots.at(-1)
-		const props: RenderCurrentTimeIndicatorProps = {
-			currentTime: toOffsetIso(now(timezone)),
+		const slotContext = buildCurrentTimeIndicatorContext({
+			timezone,
 			rangeStart: firstSlot ? toOffsetIso(firstSlot) : '',
 			rangeEnd: lastSlot ? toOffsetIso(add(lastSlot, 1, 'hour')) : '',
 			progress: nowIndicatorPercent,
 			axis: 'horizontal',
 			resource,
 			view,
-		}
+		})
 		return (
 			<div
+				className={nowSlot.className}
 				data-ilamy-slot="now-indicator"
 				data-testid="current-time-indicator"
-				style={lineStyle}
+				style={nowSlot.style}
 			>
-				<LegacyRenderHost
-					context={props}
-					renderFn={customFn}
+				<SlotHost
+					context={slotContext}
+					slot={customSlot}
 					slotKey="now-indicator-h"
 				/>
 			</div>
@@ -465,9 +498,10 @@ const HorizontalNowLine = ({
 	}
 	return (
 		<div
+			className={nowSlot.className}
 			data-ilamy-slot="now-indicator"
 			data-testid="current-time-indicator"
-			style={lineStyle}
+			style={nowSlot.style}
 		>
 			{showDot && (
 				<span data-ilamy-part="now-line-dot" data-testid="current-time-dot" />
@@ -615,11 +649,8 @@ const ResourceHourSlotCell = ({
 				) {
 					return
 				}
-				if (isDisabled || !canCommitSelection(cellInfo, options, timezone)) {
-					return
-				}
-				options.onCellClick?.(cellInfo)
-				actions.openCreateDialog(cellInfo)
+				if (isDisabled) return
+				handleCalendarCellClick(options, actions, cellInfo, timezone)
 			}}
 			style={cellSlot.style}
 		>
@@ -849,6 +880,7 @@ const ResourceHourlyRow = ({
 							})}
 							{showNowInDay && (
 								<HorizontalNowLine
+									actions={actions}
 									hourSlots={group.slots}
 									nowIndicatorPercent={group.dayNowPercent}
 									options={options}

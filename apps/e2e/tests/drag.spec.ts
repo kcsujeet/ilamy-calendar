@@ -645,12 +645,12 @@ test.describe('drag and drop', () => {
 			view: 'month',
 			settings: {
 				businessHours: '9-17',
-				eventConstraint: 'businessHours',
+				disableNonBusinessHours: 'true',
 			},
 		})
 		const month = new MonthGrid(page)
 
-		// 2025-03-08 is a Saturday: shaded by businessHours and refused by eventConstraint.
+		// 2025-03-08 is a Saturday: shaded by businessHours and refused by disableNonBusinessHours.
 		const closedDay = month.cellOn('2025-03-08')
 		await expect(closedDay).toHaveAttribute('data-non-business', 'true')
 
@@ -676,7 +676,7 @@ test.describe('drag and drop', () => {
 			view: 'month',
 			settings: {
 				businessHours: '9-17',
-				eventConstraint: 'businessHours',
+				disableNonBusinessHours: 'true',
 			},
 		})
 		const month = new MonthGrid(page)
@@ -1576,7 +1576,7 @@ test.describe('resize', () => {
 			settings: {
 				slot: 30,
 				scrollTime: '00:00',
-				eventConstraint: 'businessHours',
+				disableNonBusinessHours: 'true',
 			},
 		})
 		const grid = new TimeGrid(page)
@@ -1610,7 +1610,7 @@ test.describe('resize', () => {
 			settings: {
 				slot: 30,
 				scrollTime: '00:00',
-				eventConstraint: 'businessHours',
+				disableNonBusinessHours: 'true',
 			},
 		})
 		const grid = new TimeGrid(page)

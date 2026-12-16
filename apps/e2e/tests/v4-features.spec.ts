@@ -102,7 +102,7 @@ test.describe('v4.0 visible 3-dot resize handles (4.0.9)', () => {
 })
 
 test.describe('v4.0 businessHours shade-only vs constraints (4.0.5)', () => {
-	test('businessHours without eventConstraint shades Saturday but still allows drops', async ({
+	test('businessHours without disableNonBusinessHours shades Saturday but still allows drops', async ({
 		page,
 	}) => {
 		await gotoScenario(page, {
@@ -128,7 +128,7 @@ test.describe('v4.0 businessHours shade-only vs constraints (4.0.5)', () => {
 			.toMatch(/^2025-03-08/)
 	})
 
-	test('businessHours with eventConstraint=businessHours refuses drops onto Saturday', async ({
+	test('businessHours with disableNonBusinessHours refuses drops onto Saturday', async ({
 		page,
 	}) => {
 		await gotoScenario(page, {
@@ -137,7 +137,7 @@ test.describe('v4.0 businessHours shade-only vs constraints (4.0.5)', () => {
 			plugins: ['interaction'],
 			settings: {
 				businessHours: '9-17',
-				eventConstraint: 'businessHours',
+				disableNonBusinessHours: 'true',
 			},
 		})
 		await settleAnimations(page)
@@ -155,7 +155,7 @@ test.describe('v4.0 businessHours shade-only vs constraints (4.0.5)', () => {
 		expect(await month.eventChanges()).toEqual([])
 	})
 
-	test('selectConstraint=businessHours refuses drag-to-create outside business hours', async ({
+	test('disableNonBusinessHours refuses drag-to-create outside business hours', async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width: 1280, height: 1800 })
@@ -166,7 +166,7 @@ test.describe('v4.0 businessHours shade-only vs constraints (4.0.5)', () => {
 			settings: {
 				dragToCreate: 'true',
 				businessHours: '9-17',
-				selectConstraint: 'businessHours',
+				disableNonBusinessHours: 'true',
 				scrollTime: '00:00',
 			},
 		})

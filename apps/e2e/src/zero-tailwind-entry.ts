@@ -6,6 +6,7 @@ import type {
 	EventsChange,
 	MountedCalendar,
 	Resource,
+	CalendarTheme,
 } from '@ilamy/calendar'
 import { agendaPlugin } from '@ilamy/calendar/plugins/agenda'
 import {
@@ -104,6 +105,7 @@ const commonOptions = {
 	weekViewGranularity:
 		(params.get('granularity') as 'hourly' | 'daily' | null) ?? 'hourly',
 	unstyled: isFlag('unstyled'),
+	theme: (params.get('theme') as CalendarTheme | null) ?? undefined,
 	plugins: [
 		agendaPlugin({ window: 'week' }),
 		yearPlugin(),
@@ -159,7 +161,7 @@ async function mountForFramework() {
 			import('@ilamy/calendar/vue'),
 		])
 		createApp({
-			setup: () => () => h(IlamyCalendar, { options: commonOptions }),
+			setup: () => () => h(IlamyCalendar, commonOptions),
 		}).mount(rootHost)
 		return
 	}
@@ -177,10 +179,8 @@ async function mountForFramework() {
 		const { registerIlamyCalendarElement } =
 			await import('@ilamy/calendar/angular')
 		registerIlamyCalendarElement()
-		const el = document.createElement('ilamy-calendar') as HTMLElement & {
-			options: typeof commonOptions
-		}
-		el.options = commonOptions
+		const el = document.createElement('ilamy-calendar')
+		Object.assign(el, commonOptions)
 		rootHost.appendChild(el)
 		return
 	}

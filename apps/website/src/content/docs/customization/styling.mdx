@@ -44,13 +44,15 @@ Inside `@layer ilamy.base`, `[data-ilamy-root]` exposes `--ilamy-*` semantic tok
 | `--ilamy-muted` | `--muted` | View switcher track, hover & non-business tint |
 | `--ilamy-muted-foreground` | `--muted-foreground` | Secondary labels & outside-month text |
 | `--ilamy-border` | `--border` | Grid borders & control borders |
-| `--ilamy-primary` | `--primary` | Today badge, primary actions & default event bars |
+| `--ilamy-primary` | `--primary` | Today badge, primary accents & focus rings (uncolored events use fixed `#3b82f6`) |
 | `--ilamy-primary-foreground` | `--primary-foreground` | Text on primary surfaces |
 | `--ilamy-destructive` | `--destructive` | Current-time indicator & delete action |
 | `--ilamy-radius` | `--radius` | Border radius for controls, dialogs & event bars |
 | `--ilamy-font-sans` | `--font-sans` | Root font family |
 | `--ilamy-selection-background` | Derived from `--ilamy-primary` | Drag-to-create selection range fill |
 | `--ilamy-selection-border` | Derived from `--ilamy-primary` | Drag-to-create selection range outline |
+
+Set `theme` (`'light' | 'dark' | 'system'`) on `<IlamyCalendar />` to control dark tokens explicitly (omitting `theme` defaults to light while still bridging an ancestor `.dark` class). If your app uses Tailwind v3 with bare HSL channel variables (e.g., `--primary: 222.2 47.4% 11.2%` without `hsl(...)`), set concrete CSS color values on `--ilamy-*` tokens via CSS or `slotProps.root.style`.
 
 ---
 
@@ -63,7 +65,7 @@ Every styling system (Tailwind, StyleX, Material UI, CSS Modules, or inline styl
 
 Available `CalendarSlotName` keys:
 
-- **Chrome & navigation**: `root`, `header`, `toolbar`, `navButton`, `viewButton`, `viewButtonActive`
+- **Chrome & navigation**: `root`, `header`, `viewHeader`, `toolbar`, `navButton`, `viewButton`, `viewButtonActive`
 - **Grid & cells**: `grid`, `dayHeader`, `cell`, `cellToday`, `cellDisabled`, `cellNonBusiness`, `allDayRow`, `resourceHeader`
 - **Events & indicators**: `eventBar`, `resizeHandle`, `nowIndicator`, `moreLink`
 

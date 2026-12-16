@@ -54,8 +54,7 @@ export interface UrlConfig {
 	 * from the URL: a drag can then be driven across one.
 	 */
 	businessHours?: BusinessHours
-	eventConstraint?: 'businessHours'
-	selectConstraint?: 'businessHours'
+	disableNonBusinessHours?: boolean
 	stickyViewHeader?: boolean
 	draggableEvents?: boolean
 	resizableEvents?: EventResizeMode
@@ -84,7 +83,7 @@ export interface UrlConfig {
 	/** Harness-only: the height of the box the calendar is given. */
 	height?: string
 	/**
-	 * Harness-only: a custom `renderEvent` to draw events with. `sticky-title`
+	 * Harness-only: a custom `slots.event` to draw events with. `sticky-title`
 	 * is the pattern the docs give consumers for keeping their own title in
 	 * view, so the custom properties it reads are pinned as public contract.
 	 * `segment-flags` writes the title with the segment's `isStart`/`isEnd`, so
@@ -448,23 +447,11 @@ export const readUrlConfig = (params: URLSearchParams): UrlConfig => {
 		config.businessHours = parseBusinessHours(businessHours)
 	}
 
-	const eventConstraint = get('eventConstraint')
-	if (eventConstraint !== null) {
-		config.eventConstraint = oneOf(
-			'eventConstraint',
-			eventConstraint,
-			['businessHours'] as const,
-			String
-		)
-	}
-
-	const selectConstraint = get('selectConstraint')
-	if (selectConstraint !== null) {
-		config.selectConstraint = oneOf(
-			'selectConstraint',
-			selectConstraint,
-			['businessHours'] as const,
-			String
+	const disableNonBusinessHours = get('disableNonBusinessHours')
+	if (disableNonBusinessHours !== null) {
+		config.disableNonBusinessHours = boolean(
+			'disableNonBusinessHours',
+			disableNonBusinessHours
 		)
 	}
 

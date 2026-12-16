@@ -1,5 +1,6 @@
 /** @jsxImportSource preact */
 import {
+	add,
 	type AgendaEventEntry,
 	buildAgendaViewModel,
 	type EventSlotContext,
@@ -7,15 +8,30 @@ import {
 	now,
 	type PluginViewContext,
 	parseDate,
+	startOf,
+	toOffsetIso,
 } from '@ilamy/calendar'
 import { useMemo } from 'preact/hooks'
-import {
-	LegacyRenderHost,
-	SlotHost,
-} from '../../../../lib/renderer/components/slot-host'
+import { SlotHost } from '../../../../lib/renderer/components/slot-host'
 import { resolveEventBarSurface } from '../../../../lib/renderer/utils/event-color.utils'
 import { rendererKeys } from '../../../../lib/renderer/utils/keys.utils'
+import {
+	buildCurrentTimeIndicatorContext,
+	buildSlotProps,
+} from '../../../../lib/renderer/utils/slot-props.utils'
 import type { AgendaWindow } from '../utils/agenda-window'
+
+const triggerAgendaEventClick = (
+	context: PluginViewContext,
+	event: AgendaEventEntry['event']
+) => {
+	if (context.disableEventClick) return
+	if (context.onEventClick) {
+		context.onEventClick(event)
+		return
+	}
+	context.openEventForm(event)
+}
 
 const formatAgendaEntryTime = (
 	entry: AgendaEventEntry,
@@ -57,38 +73,16 @@ const AgendaEventTitle = ({
 			timeFormat: context.timeFormat ?? '12-hour',
 			isSelected: false,
 			onClick: () => {
-				if (context.disableEventClick) return
-				context.onEventClick(entry.event)
-				context.openEventForm(entry.event)
+				triggerAgendaEventClick(context, entry.event)
 			},
 		}),
 		[entry.event, segment, context]
 	)
-	const legacyCtx = useMemo(
-		() => ({ event: entry.event, segment }),
-		[entry.event, segment]
-	)
-
 	if (context.eventSlot) {
 		return (
 			<SlotHost
 				context={slotCtx}
 				slot={context.eventSlot}
-				slotKey={rendererKeys.key.eventSlot(
-					entry.event.id,
-					'agenda',
-					segment.isStart,
-					segment.isEnd
-				)}
-			/>
-		)
-	}
-
-	if (context.renderEvent) {
-		return (
-			<LegacyRenderHost
-				context={legacyCtx}
-				renderFn={context.renderEvent}
 				slotKey={rendererKeys.key.eventSlot(
 					entry.event.id,
 					'agenda',
@@ -130,98 +124,129 @@ export const AgendaView = ({ context, window }: AgendaViewProps) => {
 		)
 	}
 
-	const hasCustomContent = Boolean(context.eventSlot || context.renderEvent)
+	const hasCustomContent = Boolean(context.eventSlot)
 
 	return (
 		<div data-ilamy-slot="grid-scroll" data-testid="agenda-view">
 			<div data-ilamy-part="agenda-list">
-				{model.groups.map((group) => (
-					<div
-						data-ilamy-part="agenda-day"
-						data-testid={rendererKeys.testId.agendaDay(group.key)}
-						key={group.key}
-					>
-						<div data-ilamy-part="agenda-day-col">
-							<span
-								data-ilamy-part="agenda-day-num"
-								data-ilamy-today-badge={group.isToday ? '' : undefined}
-							>
-								{group.date.day}
-							</span>
-							<span
-								data-ilamy-part="agenda-weekday"
-								data-today={group.isToday ? 'true' : undefined}
-							>
-								{formatDate(group.date, { weekday: 'short' }, context.locale)}
-							</span>
-						</div>
+				{model.groups.map((group) => {
+					const nowPercent = group.nowIndicatorPercent
+					const nowSlot =
+						nowPercent !== null
+							? buildSlotProps(
+									context.slotProps,
+									'nowIndicator',
+									context.ownerState,
+									undefined,
+									{ left: '0', right: '0', top: `${nowPercent}%` }
+								)
+							: null
+					const dayStart = startOf(group.date, 'day')
+					const nowCtx =
+						nowPercent !== null && context.currentTimeIndicatorSlot
+							? buildCurrentTimeIndicatorContext({
+									timezone: context.timezone,
+									rangeStart: toOffsetIso(dayStart),
+									rangeEnd: toOffsetIso(add(dayStart, 1, 'day')),
+									progress: nowPercent,
+									axis: 'vertical',
+									view: context.state.view,
+								})
+							: null
 
-						<div data-ilamy-part="agenda-events-col">
-							{group.nowIndicatorPercent !== null && (
-								<div
-									data-ilamy-slot="now-indicator"
-									data-testid="now-indicator"
-									style={{
-										left: '0',
-										right: '0',
-										top: `${group.nowIndicatorPercent}%`,
-									}}
+					return (
+						<div
+							data-ilamy-part="agenda-day"
+							data-testid={rendererKeys.testId.agendaDay(group.key)}
+							key={group.key}
+						>
+							<div data-ilamy-part="agenda-day-col">
+								<span
+									data-ilamy-part="agenda-day-num"
+									data-ilamy-today-badge={group.isToday ? '' : undefined}
 								>
-									<span data-ilamy-part="now-line-dot" />
-									<span data-ilamy-part="now-line-bar" />
-								</div>
-							)}
+									{group.date.day}
+								</span>
+								<span
+									data-ilamy-part="agenda-weekday"
+									data-today={group.isToday ? 'true' : undefined}
+								>
+									{formatDate(group.date, { weekday: 'short' }, context.locale)}
+								</span>
+							</div>
 
-							{group.entries.map((entry) => {
-								const evt = entry.event
-								const surface = resolveEventBarSurface(
-									evt,
-									Boolean(context.unstyled),
-									false
-								)
-								const dotBg = !context.unstyled
-									? surface.style?.backgroundColor
-									: undefined
-								return (
-									<button
-										data-event-id={String(evt.id)}
-										data-ilamy-part="agenda-row"
-										data-testid={rendererKeys.testId.agendaEvent(evt.id)}
-										key={rendererKeys.key.agendaEntry(
-											evt.id,
-											entry.start.toString()
-										)}
-										onClick={() => {
-											if (context.disableEventClick) return
-											context.onEventClick(evt)
-											context.openEventForm(evt)
-										}}
-										type="button"
+							<div data-ilamy-part="agenda-events-col">
+								{nowSlot && (
+									<div
+										className={nowSlot.className}
+										data-ilamy-slot="now-indicator"
+										data-testid="now-indicator"
+										style={nowSlot.style}
 									>
-										<span data-ilamy-part="agenda-time">
-											{formatAgendaEntryTime(entry, context)}
-										</span>
-										<span
-											className={surface.className}
-											data-ilamy-part="agenda-dot"
-											style={
-												!surface.className && dotBg
-													? { backgroundColor: String(dotBg) }
-													: undefined
-											}
-										/>
-										<AgendaEventTitle context={context} entry={entry} />
-										{!hasCustomContent && entry.isMultiDay && (
-											<span data-ilamy-part="agenda-badge">
-												(Day {entry.dayIndex}/{entry.totalDays})
-											</span>
+										{context.currentTimeIndicatorSlot && nowCtx ? (
+											<SlotHost
+												context={nowCtx}
+												slot={context.currentTimeIndicatorSlot}
+												slotKey="now-indicator-agenda"
+											/>
+										) : (
+											<>
+												<span data-ilamy-part="now-line-dot" />
+												<span data-ilamy-part="now-line-bar" />
+											</>
 										)}
-									</button>
-								)
-							})}
+									</div>
+								)}
+
+								{group.entries.map((entry) => {
+									const evt = entry.event
+									const surface = resolveEventBarSurface(
+										evt,
+										Boolean(context.unstyled),
+										false
+									)
+									const dotBg = !context.unstyled
+										? surface.style?.backgroundColor
+										: undefined
+									return (
+										<button
+											data-event-id={String(evt.id)}
+											data-ilamy-part="agenda-row"
+											data-testid={rendererKeys.testId.agendaEvent(evt.id)}
+											key={rendererKeys.key.agendaEntry(
+												evt.id,
+												entry.start.toString()
+											)}
+											onClick={() => {
+												triggerAgendaEventClick(context, evt)
+											}}
+											type="button"
+										>
+											<span data-ilamy-part="agenda-time">
+												{formatAgendaEntryTime(entry, context)}
+											</span>
+											<span
+												className={surface.className}
+												data-ilamy-part="agenda-dot"
+												style={
+													!surface.className && dotBg
+														? { backgroundColor: String(dotBg) }
+														: undefined
+												}
+											/>
+											<AgendaEventTitle context={context} entry={entry} />
+											{!hasCustomContent && entry.isMultiDay && (
+												<span data-ilamy-part="agenda-badge">
+													(Day {entry.dayIndex}/{entry.totalDays})
+												</span>
+											)}
+										</button>
+									)
+								})}
+							</div>
 						</div>
-					</div>
-				))}
+					)
+				})}
 			</div>
 		</div>
 	)

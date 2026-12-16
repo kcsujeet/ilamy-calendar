@@ -36,23 +36,21 @@ describe('@ilamy/adapter-angular (Angular 22)', () => {
 		cal.destroy()
 	})
 
-	it('registers and mounts <ilamy-calendar> custom element with property updates and CustomEvents', () => {
+	it('registers and mounts <ilamy-calendar> custom element with direct property updates and CustomEvents', () => {
 		registerIlamyCalendarElement()
 		const el = document.createElement('ilamy-calendar') as IlamyCalendarElement
-		el.options = {
-			plugins: [agendaPlugin(), icalPlugin()],
-			initialDate: '2026-11-19T09:00:00Z',
-			initialView: 'month',
-			timezone: 'UTC',
-			events: [
-				{
-					id: 'ce-1',
-					title: 'Angular Standalone Meeting',
-					start: '2026-11-19T10:00:00Z',
-					end: '2026-11-19T11:00:00Z',
-				},
-			],
-		}
+		el.plugins = [agendaPlugin(), icalPlugin()]
+		el.initialDate = '2026-11-19T09:00:00Z'
+		el.initialView = 'month'
+		el.timezone = 'UTC'
+		el.events = [
+			{
+				id: 'ce-1',
+				title: 'Angular Standalone Meeting',
+				start: '2026-11-19T10:00:00Z',
+				end: '2026-11-19T11:00:00Z',
+			},
+		]
 
 		const viewChanges: string[] = []
 		el.addEventListener('viewChange', (evt) => {
@@ -81,14 +79,25 @@ describe('@ilamy/adapter-angular (Angular 22)', () => {
 		expect(viewChanges).toEqual(['agenda'])
 
 		// Exercise custom-element property setters, getters, and imperative methods
-		expect(el.options.initialView).toBe('month')
+		expect(el.initialView).toBe('month')
 		el.resources = [{ id: 'r1', title: 'Room A' }]
 		el.initialView = 'week'
 		el.initialDate = '2026-11-20T09:00:00Z'
 		el.timezone = 'America/New_York'
 		el.locale = 'en-US'
 		el.unstyled = true
+		el.theme = 'dark'
+		el.disableNonBusinessHours = true
+		el.translations = (k) => `ng:${k}`
+		el.className = 'ng-cal-class'
 		el.slotProps = { root: { className: 'ng-custom' } }
+		expect(
+			el.querySelector('[data-ilamy-root]')?.getAttribute('data-theme')
+		).toBe('dark')
+		expect(
+			el.querySelector('[data-ilamy-root]')?.classList.contains('ng-cal-class')
+		).toBe(true)
+		expect(el.textContent).toContain('ng:today')
 		el.setView('day')
 		el.nextPeriod()
 		el.prevPeriod()
@@ -99,58 +108,66 @@ describe('@ilamy/adapter-angular (Angular 22)', () => {
 		expect(el.querySelector('[data-testid="ilamy-calendar"]')).toBeNull()
 	})
 
-	it('renders slots and render props via options and reverts when omitted from replacement options', () => {
+	it('renders all region slots and slotProps via direct properties and reverts when cleared', () => {
 		registerIlamyCalendarElement()
 		const todayIso = toOffsetIso(now('UTC'))
 		const todayDatePart = todayIso.slice(0, 10)
 		const el = document.createElement('ilamy-calendar') as IlamyCalendarElement
 
-		el.options = {
-			initialDate: todayIso,
-			initialView: 'week',
-			timezone: 'UTC',
-			nowIndicator: true,
-			events: [
-				{
-					id: 'ng-r-1',
-					title: 'Angular Custom Event',
-					start: `${todayDatePart}T09:00:00Z`,
-					end: `${todayDatePart}T10:00:00Z`,
-				},
-			],
-			slots: {
-				event: {
-					mount: (host, ctx) => {
-						const span = document.createElement('span')
-						span.dataset.testid = 'angular-slot-ev'
-						span.textContent = `NG:${ctx.event.title}`
-						host.appendChild(span)
-						return {
-							update: (next) => {
-								span.textContent = `NG:${next.event.title}`
-							},
-							destroy: () => span.remove(),
-						}
-					},
+		el.initialDate = todayIso
+		el.initialView = 'week'
+		el.timezone = 'UTC'
+		el.nowIndicator = true
+		el.events = [
+			{
+				id: 'ng-r-1',
+				title: 'Angular Custom Event',
+				start: `${todayDatePart}T09:00:00Z`,
+				end: `${todayDatePart}T10:00:00Z`,
+			},
+		]
+		el.slots = {
+			event: {
+				mount: (host, ctx) => {
+					const span = document.createElement('span')
+					span.dataset.testid = 'angular-slot-ev'
+					span.textContent = `NG:${ctx.event.title}`
+					host.appendChild(span)
+					return {
+						update: (next) => {
+							span.textContent = `NG:${next.event.title}`
+						},
+						destroy: () => span.remove(),
+					}
 				},
 			},
-			renderHour: (container, iso) => {
-				const span = document.createElement('span')
-				span.dataset.testid = 'angular-custom-hour'
-				span.textContent = `NH:${iso.slice(11, 13)}`
-				container.appendChild(span)
-				return undefined
+			hour: {
+				mount: (host, ctx) => {
+					const span = document.createElement('span')
+					span.dataset.testid = 'angular-custom-hour'
+					span.textContent = `NH:${ctx.date.slice(11, 13)}`
+					host.appendChild(span)
+					return {
+						update: () => undefined,
+						destroy: () => span.remove(),
+					}
+				},
 			},
-			renderCurrentTimeIndicator: (container) => {
-				const span = document.createElement('span')
-				span.dataset.testid = 'angular-custom-now'
-				span.textContent = 'NG-NOW'
-				container.appendChild(span)
-				return undefined
+			currentTimeIndicator: {
+				mount: (host) => {
+					const span = document.createElement('span')
+					span.dataset.testid = 'angular-custom-now'
+					span.textContent = 'NG-NOW'
+					host.appendChild(span)
+					return {
+						update: () => undefined,
+						destroy: () => span.remove(),
+					}
+				},
 			},
-			classesOverride: { disabledCell: 'angular-disabled-cell' },
-			isCellDisabled: (cell) => cell.start.startsWith(todayDatePart),
 		}
+		el.slotProps = { cellDisabled: { className: 'angular-disabled-cell' } }
+		el.isCellDisabled = (cell) => cell.start.startsWith(todayDatePart)
 		document.body.appendChild(el)
 
 		expect(
@@ -166,20 +183,9 @@ describe('@ilamy/adapter-angular (Angular 22)', () => {
 			el.querySelectorAll('.angular-disabled-cell').length
 		).toBeGreaterThan(0)
 
-		el.options = {
-			initialDate: todayIso,
-			initialView: 'week',
-			timezone: 'UTC',
-			nowIndicator: true,
-			events: [
-				{
-					id: 'ng-r-1',
-					title: 'Angular Custom Event',
-					start: `${todayDatePart}T09:00:00Z`,
-					end: `${todayDatePart}T10:00:00Z`,
-				},
-			],
-		}
+		el.slots = undefined
+		el.slotProps = undefined
+		el.isCellDisabled = undefined
 
 		expect(el.querySelectorAll('[data-testid="angular-slot-ev"]').length).toBe(
 			0
@@ -193,6 +199,77 @@ describe('@ilamy/adapter-angular (Angular 22)', () => {
 		expect(el.querySelectorAll('.angular-disabled-cell').length).toBe(0)
 		expect(el.textContent).toContain('Angular Custom Event')
 
+		el.remove()
+	})
+
+	it('opens default form without eventClick/cellClick listeners and suppresses once bound (A1)', async () => {
+		registerIlamyCalendarElement()
+		const el = document.createElement('ilamy-calendar') as IlamyCalendarElement
+		el.initialDate = '2026-11-19T09:00:00Z'
+		el.initialView = 'month'
+		el.timezone = 'UTC'
+		el.events = [
+			{
+				id: 'ng-ev-1',
+				title: 'Angular Click Test',
+				start: '2026-11-19T10:00:00Z',
+				end: '2026-11-19T11:00:00Z',
+			},
+		]
+		document.body.appendChild(el)
+		await new Promise((r) => setTimeout(r, 0))
+
+		const clicked: string[] = []
+		const handler = (evt: Event) => {
+			const detail = (evt as CustomEvent<{ id: string | number }>).detail
+			clicked.push(String(detail.id))
+		}
+		el.addEventListener('eventClick', handler)
+		el.querySelector<HTMLElement>(
+			'[data-testid="calendar-event-ng-ev-1"]'
+		)?.click()
+		await new Promise((r) => setTimeout(r, 0))
+		expect(clicked).toEqual(['ng-ev-1'])
+		expect(el.querySelector('[data-testid="dom-event-dialog"]')).toBeNull()
+
+		el.removeEventListener('eventClick', handler)
+		el.querySelector<HTMLElement>(
+			'[data-testid="calendar-event-ng-ev-1"]'
+		)?.click()
+		await new Promise((r) => setTimeout(r, 0))
+		expect(el.querySelector('[data-testid="dom-event-dialog"]')).not.toBeNull()
+
+		el.remove()
+	})
+
+	it('supports setView(view, date) and selectDate(date) on <ilamy-calendar> (C2)', async () => {
+		registerIlamyCalendarElement()
+		const el = document.createElement('ilamy-calendar') as IlamyCalendarElement
+		el.initialDate = '2026-11-19T09:00:00Z'
+		el.initialView = 'month'
+		el.timezone = 'UTC'
+		document.body.appendChild(el)
+		await new Promise((r) => setTimeout(r, 0))
+
+		const dates: string[] = []
+		el.addEventListener('dateChange', (evt) => {
+			const detail = (evt as CustomEvent<{ date: string }>).detail
+			dates.push(detail.date)
+		})
+		el.setView('day', '2026-11-25T10:00:00Z')
+		expect(el.getController()?.getState().view).toBe('day')
+		expect(el.getController()?.getState().currentDate).toBe(
+			'2026-11-25T10:00:00+00:00'
+		)
+		expect(dates.at(-1)).toBe('2026-11-25T10:00:00+00:00')
+
+		;(el as unknown as { selectDate: (d: string) => void }).selectDate(
+			'2026-11-28T09:00:00Z'
+		)
+		expect(el.getController()?.getState().currentDate).toBe(
+			'2026-11-28T09:00:00+00:00'
+		)
+		expect(dates.at(-1)).toBe('2026-11-28T09:00:00+00:00')
 		el.remove()
 	})
 })

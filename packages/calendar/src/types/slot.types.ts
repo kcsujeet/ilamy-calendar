@@ -22,6 +22,8 @@ export type SlotName =
 	| 'eventForm'
 	| 'moreEventsDialog'
 	| 'recurrenceScopeDialog'
+	| 'hour'
+	| 'currentTimeIndicator'
 
 /** Recurrence mutation scope shared by dialogs and controller actions. */
 export type RecurrenceScope = 'this' | 'following' | 'all'
@@ -102,6 +104,24 @@ export interface RecurrenceScopeDialogSlotContext {
 	t: TranslatorFunction
 }
 
+/** Props handed to the `hour` region slot. */
+export interface HourSlotContext {
+	date: IsoDateString
+	view: CalendarView
+	orientation: 'vertical' | 'horizontal'
+}
+
+/** Props handed to the `currentTimeIndicator` region slot. */
+export interface CurrentTimeIndicatorSlotContext {
+	currentTime: IsoDateString
+	rangeStart: IsoDateString
+	rangeEnd: IsoDateString
+	progress: number
+	axis?: 'vertical' | 'horizontal'
+	resource?: Resource
+	view: CalendarView
+}
+
 /** Maps each region slot name to the props object it receives. */
 export interface SlotContextMap {
 	header: HeaderSlotContext
@@ -110,6 +130,8 @@ export interface SlotContextMap {
 	eventForm: EventFormSlotContext
 	moreEventsDialog: MoreEventsDialogSlotContext
 	recurrenceScopeDialog: RecurrenceScopeDialogSlotContext
+	hour: HourSlotContext
+	currentTimeIndicator: CurrentTimeIndicatorSlotContext
 }
 
 /** Handle returned by mounting one region slot into a stable DOM host. */

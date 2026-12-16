@@ -17,6 +17,7 @@ import {
 	type PluginRuntime,
 	parseDate,
 	type Resource,
+	resolveZone,
 } from '../../../index'
 import type { EventFormDialogState } from '../features/dialogs/event-form-dialog'
 import type { MoreEventsDialogState } from '../features/dialogs/more-events-dialog'
@@ -94,7 +95,7 @@ const buildControllerPatch = (
 		patch.events = normalizeEventsWithPlugins(
 			nextOptions.events,
 			runtime,
-			nextOptions.timezone ?? timezone
+			resolveZone(nextOptions.timezone ?? timezone)
 		)
 	}
 	return patch
@@ -239,13 +240,118 @@ const CLOSED_SCOPE_DIALOG: ScopeDialogState = {
 	operation: 'edit',
 }
 
-/**
- * Mounts the internal Preact calendar renderer into `container` and returns a
- * framework-agnostic `MountedCalendar` control handle.
- */
-export const mountCalendar = (
-	container: HTMLElement,
-	initialOptions: DomCalendarOptions = {}
+const syncViewAndDateOnUpdate = (
+	controller: ReturnType<typeof createCalendarController>,
+	nextOptions: Partial<DomCalendarOptions>,
+	prevView: DomCalendarOptions['initialView'],
+	prevDate: DomCalendarOptions['initialDate']
+) => {
+	const nextView = nextOptions.initialView
+	const nextDate = nextOptions.initialDate
+	const viewChanged = nextView !== undefined && nextView !== prevView
+	const dateChanged = nextDate !== undefined && nextDate !== prevDate
+	if (viewChanged && dateChanged) {
+		controller.setView(nextView, nextDate)
+	} else if (viewChanged) {
+		controller.setView(nextView)
+	} else if (dateChanged) {
+		controller.setCurrentDate(nextDate)
+	}
+}
+
+const applySelectiveRevert = (
+	current: DomCalendarEvent[],
+	prev: DomCalendarEvent[],
+	touched: {
+		added: readonly CalendarEvent[]
+		updated: readonly CalendarEvent[]
+		deleted: readonly CalendarEvent[]
+	}
+): DomCalendarEvent[] => {
+	const addedIds = new Set(touched.added.map((e) => e.id))
+	const updatedIds = new Set(touched.updated.map((e) => e.id))
+	const prevById = new Map(prev.map((e) => [e.id, e]))
+	const prevIndexById = new Map(prev.map((e, idx) => [e.id, idx]))
+
+	const next: DomCalendarEvent[] = []
+	for (const row of current) {
+		if (addedIds.has(row.id)) continue
+		if (updatedIds.has(row.id)) {
+			const original = prevById.get(row.id)
+			if (original) next.push(original)
+			continue
+		}
+		next.push(row)
+	}
+
+	const presentIds = new Set(next.map((e) => e.id))
+	const deletedEntries = touched.deleted
+		.map((deletedRow) => ({
+			event: prevById.get(deletedRow.id) ?? (deletedRow as DomCalendarEvent),
+			index: prevIndexById.get(deletedRow.id) ?? next.length,
+		}))
+		.sort((a, b) => a.index - b.index)
+
+	for (const { event, index } of deletedEntries) {
+		if (presentIds.has(event.id)) continue
+		const insertIndex = Math.min(Math.max(0, index), next.length)
+		next.splice(insertIndex, 0, event)
+		presentIds.add(event.id)
+	}
+	return next
+}
+
+interface MountedRenderState {
+	controller: ReturnType<typeof createCalendarController>
+	eventDialog: EventFormDialogState
+	moreDialog: MoreEventsDialogState
+	scopeDialog: ScopeDialogState
+	options: DomCalendarOptions
+	pluginRuntime: PluginRuntime
+	scrollRequest: ScrollRequest | undefined
+	storedEvents: DomCalendarEvent[]
+	closeEventDialog: () => void
+	closeMoreDialog: () => void
+	closeScopeDialog: () => void
+	commitAdd: (input: DomCalendarEventInput) => DomCalendarEvent
+	commitDelete: (
+		event: DomCalendarEvent,
+		scope?: DomMutationScope
+	) => DomCalendarEvent | undefined
+	commitUpdate: (
+		event: DomCalendarEvent,
+		updates: Partial<DomCalendarEventInput>,
+		scope?: DomMutationScope,
+		deltas?: {
+			delta?: EventDelta
+			endDelta?: EventDelta
+		}
+	) => DomCalendarEvent | undefined
+	handleFetchedEvents: (rows: CalendarEventInput[]) => void
+	handleFetchedResources: (rows: Resource[]) => void
+	openCreateDialog: (cell?: CellInfo) => void
+	openEditDialog: (event: DomCalendarEvent) => void
+	openEventForm: (input?: OpenEventFormInput) => void
+	openOverflowDialog: (
+		dateIso: string,
+		title: string,
+		events: DomCalendarEvent[]
+	) => void
+	requestScope: (
+		target: DomCalendarEvent,
+		operation: 'edit' | 'delete',
+		onConfirm: (scope: DomMutationScope) => void
+	) => void
+	registerRefetchEvents: (fn: () => void) => void
+	registerRefetchResources: (fn: () => void) => void
+}
+
+const mountCalendarRuntime = (
+	initialOptions: DomCalendarOptions = {},
+	hooks: {
+		onRender?: (viewState: MountedRenderState) => void
+		onDestroy?: () => void
+	} = {}
 ): MountedCalendar => {
 	let options: DomCalendarOptions = { ...initialOptions }
 	let pluginRuntime = createPluginRuntime(options.plugins)
@@ -274,7 +380,7 @@ export const mountCalendar = (
 
 	const initialEvents = Array.isArray(options.events)
 		? options.events.map((ev) =>
-				pluginRuntime.normalizeEvent(ev, options.timezone ?? 'UTC')
+				pluginRuntime.normalizeEvent(ev, resolveZone(options.timezone))
 			)
 		: undefined
 
@@ -331,10 +437,6 @@ export const mountCalendar = (
 		}
 	}
 
-	const mountHost = document.createElement('div')
-	mountHost.style.display = 'contents'
-	container.appendChild(mountHost)
-
 	const setStoredEvents = (next: DomCalendarEvent[]) => {
 		storedEvents = next
 		controller.setEvents(next)
@@ -347,12 +449,19 @@ export const mountCalendar = (
 		for (const row of res.deleted) options.onEventDelete?.(row)
 	}
 
-	const createRevert = (prev: DomCalendarEvent[]): (() => void) => {
+	const createRevert = (
+		prev: DomCalendarEvent[],
+		touched: {
+			added: readonly CalendarEvent[]
+			updated: readonly CalendarEvent[]
+			deleted: readonly CalendarEvent[]
+		}
+	): (() => void) => {
 		let reverted = false
 		return () => {
 			if (reverted) return
 			reverted = true
-			setStoredEvents(prev)
+			setStoredEvents(applySelectiveRevert(storedEvents, prev, touched))
 		}
 	}
 
@@ -365,34 +474,37 @@ export const mountCalendar = (
 		)
 		setStoredEvents([...storedEvents, created])
 		options.onEventAdd?.(created)
+		const touched = { added: [created], updated: [], deleted: [] }
 		const change: EventsChange = {
 			action: 'add',
 			event: created,
-			added: [created],
-			updated: [],
-			deleted: [],
-			revert: createRevert(prev),
+			...touched,
+			revert: createRevert(prev, touched),
 		}
 		options.onEventsChange?.(change)
 		return created
 	}
 
-	const commitUpdate = (
+	const runUpdate = (
 		event: DomCalendarEvent,
 		updates: Partial<DomCalendarEventInput>,
 		scope: DomMutationScope = 'this',
 		deltas?: {
-			delta?: { days: number; milliseconds: number }
-			endDelta?: { days: number; milliseconds: number }
-		}
+			delta?: EventDelta
+			endDelta?: EventDelta
+		},
+		useManager = true
 	): DomCalendarEvent | undefined => {
 		const state = controller.getState()
 		const prev = [...storedEvents]
-		const manager = pluginRuntime.getEventManager(event)
+		const manager = useManager
+			? pluginRuntime.getEventManager(event)
+			: undefined
+		const applyEdit = manager?.applyEdit
 
-		const res = manager?.applyEdit
+		const res = applyEdit
 			? normalizeMutationOutput(
-					manager.applyEdit({
+					applyEdit({
 						event,
 						updates: updates as Partial<CalendarEvent>,
 						currentEvents: storedEvents,
@@ -424,33 +536,40 @@ export const mountCalendar = (
 
 		dispatchRowCallbacks(res)
 		setStoredEvents(res.events)
-		const change: EventsChange = {
-			action: 'update',
-			event: manager?.applyEdit ? event : primary,
-			scope,
+		const touched = {
 			added: res.added,
 			updated: res.updated,
 			deleted: res.deleted,
+		}
+		const change: EventsChange = {
+			action: 'update',
+			event,
+			scope: applyEdit ? scope : undefined,
+			...touched,
 			delta: resolvedDeltas.delta,
 			endDelta: resolvedDeltas.endDelta,
-			revert: createRevert(prev),
+			revert: createRevert(prev, touched),
 		}
 		options.onEventsChange?.(change)
 		return primary
 	}
 
-	const commitDelete = (
+	const runDelete = (
 		event: DomCalendarEvent,
-		scope: DomMutationScope = 'this'
+		scope: DomMutationScope = 'this',
+		useManager = true
 	): DomCalendarEvent | undefined => {
 		const state = controller.getState()
 		const prev = [...storedEvents]
-		const manager = pluginRuntime.getEventManager(event)
+		const manager = useManager
+			? pluginRuntime.getEventManager(event)
+			: undefined
+		const applyDelete = manager?.applyDelete
 
 		let res: PluginMutationResult
-		if (manager?.applyDelete) {
+		if (applyDelete) {
 			res = normalizeMutationOutput(
-				manager.applyDelete({
+				applyDelete({
 					event,
 					currentEvents: storedEvents,
 					scope,
@@ -469,18 +588,37 @@ export const mountCalendar = (
 
 		dispatchRowCallbacks(res)
 		setStoredEvents(res.events)
-		const change: EventsChange = {
-			action: 'delete',
-			event,
-			scope,
+		const touched = {
 			added: res.added,
 			updated: res.updated,
 			deleted: res.deleted,
-			revert: createRevert(prev),
+		}
+		const change: EventsChange = {
+			action: 'delete',
+			event,
+			scope: applyDelete ? scope : undefined,
+			...touched,
+			revert: createRevert(prev, touched),
 		}
 		options.onEventsChange?.(change)
 		return event
 	}
+
+	const commitUpdate = (
+		event: DomCalendarEvent,
+		updates: Partial<DomCalendarEventInput>,
+		scope: DomMutationScope = 'this',
+		deltas?: {
+			delta?: EventDelta
+			endDelta?: EventDelta
+		}
+	): DomCalendarEvent | undefined =>
+		runUpdate(event, updates, scope, deltas, true)
+
+	const commitDelete = (
+		event: DomCalendarEvent,
+		scope: DomMutationScope = 'this'
+	): DomCalendarEvent | undefined => runDelete(event, scope, true)
 
 	const closeEventDialog = () => {
 		eventDialog = CLOSED_EVENT_DIALOG
@@ -504,7 +642,9 @@ export const mountCalendar = (
 	const openEventForm = (input?: OpenEventFormInput) => {
 		moreDialog = CLOSED_MORE_DIALOG
 		if (input?.id !== undefined) {
-			const match = storedEvents.find((e) => e.id === input.id)
+			const match =
+				storedEvents.find((e) => e.id === input.id) ??
+				computeVisibleEvents().find((e) => e.id === input.id)
 			if (match) {
 				eventDialog = { open: true, event: match }
 				renderTree()
@@ -547,47 +687,44 @@ export const mountCalendar = (
 	const renderTree = () => {
 		if (destroyed || isUpdating) return
 		snapshot = buildSnapshot()
-		render(
-			<CalendarApp
-				controller={controller}
-				eventDialog={eventDialog}
-				moreDialog={moreDialog}
-				onCloseEventDialog={closeEventDialog}
-				onCloseMoreDialog={() => {
-					moreDialog = CLOSED_MORE_DIALOG
-					renderTree()
-				}}
-				onCloseScope={() => {
-					scopeDialog = CLOSED_SCOPE_DIALOG
-					renderTree()
-				}}
-				onCommitAdd={commitAdd}
-				onCommitDelete={commitDelete}
-				onCommitUpdate={commitUpdate}
-				onFetchedEvents={handleFetchedEvents}
-				onFetchedResources={handleFetchedResources}
-				onOpenCreateDialog={openCreateDialog}
-				onOpenEditDialog={openEditDialog}
-				onOpenEventForm={openEventForm}
-				onOpenOverflowDialog={openOverflowDialog}
-				onRequestScope={(target, operation, onConfirm) => {
-					scopeDialog = { open: true, event: target, operation, onConfirm }
-					renderTree()
-				}}
-				options={options}
-				pluginRuntime={pluginRuntime}
-				registerRefetchEvents={(fn) => {
-					refetchEventsFn = fn
-				}}
-				registerRefetchResources={(fn) => {
-					refetchResourcesFn = fn
-				}}
-				scopeDialog={scopeDialog}
-				scrollRequest={scrollRequest}
-				storedEvents={storedEvents}
-			/>,
-			mountHost
-		)
+		hooks.onRender?.({
+			controller,
+			eventDialog,
+			moreDialog,
+			scopeDialog,
+			options,
+			pluginRuntime,
+			scrollRequest,
+			storedEvents,
+			closeEventDialog,
+			closeMoreDialog: () => {
+				moreDialog = CLOSED_MORE_DIALOG
+				renderTree()
+			},
+			closeScopeDialog: () => {
+				scopeDialog = CLOSED_SCOPE_DIALOG
+				renderTree()
+			},
+			commitAdd,
+			commitDelete,
+			commitUpdate,
+			handleFetchedEvents,
+			handleFetchedResources,
+			openCreateDialog,
+			openEditDialog,
+			openEventForm,
+			openOverflowDialog,
+			requestScope: (target, operation, onConfirm) => {
+				scopeDialog = { open: true, event: target, operation, onConfirm }
+				renderTree()
+			},
+			registerRefetchEvents: (fn) => {
+				refetchEventsFn = fn
+			},
+			registerRefetchResources: (fn) => {
+				refetchResourcesFn = fn
+			},
+		})
 	}
 
 	const unsubscribe = controller.subscribe(() => {
@@ -616,11 +753,13 @@ export const mountCalendar = (
 		addEvent: commitAdd,
 		updateEvent: (eventId, updates) => {
 			const target = storedEvents.find((item) => item.id === eventId)
-			return target ? commitUpdate(target, updates, 'this') : undefined
+			return target
+				? runUpdate(target, updates, undefined, undefined, false)
+				: undefined
 		},
 		deleteEvent: (eventId) => {
 			const target = storedEvents.find((item) => item.id === eventId)
-			return target ? commitDelete(target, 'this') : undefined
+			return target ? runDelete(target, undefined, false) : undefined
 		},
 		applyScopedEdit: (event, updates, scope) =>
 			commitUpdate(event, updates, scope),
@@ -653,18 +792,7 @@ export const mountCalendar = (
 				if (Array.isArray(nextOptions.events)) {
 					storedEvents = [...controller.getState().events]
 				}
-
-				if (
-					nextOptions.initialView !== undefined &&
-					nextOptions.initialView !== prevView
-				) {
-					controller.setView(nextOptions.initialView)
-				} else if (
-					nextOptions.initialDate !== undefined &&
-					nextOptions.initialDate !== prevDate
-				) {
-					controller.setCurrentDate(nextOptions.initialDate)
-				}
+				syncViewAndDateOnUpdate(controller, nextOptions, prevView, prevDate)
 			} finally {
 				isUpdating = false
 			}
@@ -679,8 +807,65 @@ export const mountCalendar = (
 			destroyed = true
 			unsubscribe()
 			snapshotListeners.clear()
+			hooks.onDestroy?.()
+		},
+	}
+}
+
+/**
+ * Creates a DOM-free mounted calendar runtime sharing event mutations, plugins,
+ * and dialog snapshot state for React test harnesses and SSR contexts.
+ */
+export const createHeadlessMountedCalendar = (
+	initialOptions: DomCalendarOptions = {}
+): MountedCalendar => mountCalendarRuntime(initialOptions)
+
+/**
+ * Mounts the internal Preact calendar renderer into `container` and returns a
+ * framework-agnostic `MountedCalendar` control handle.
+ */
+export const mountCalendar = (
+	container: HTMLElement,
+	initialOptions: DomCalendarOptions = {}
+): MountedCalendar => {
+	const mountHost = document.createElement('div')
+	mountHost.style.display = 'contents'
+	container.appendChild(mountHost)
+
+	return mountCalendarRuntime(initialOptions, {
+		onRender: (v) => {
+			render(
+				<CalendarApp
+					controller={v.controller}
+					eventDialog={v.eventDialog}
+					moreDialog={v.moreDialog}
+					onCloseEventDialog={v.closeEventDialog}
+					onCloseMoreDialog={v.closeMoreDialog}
+					onCloseScope={v.closeScopeDialog}
+					onCommitAdd={v.commitAdd}
+					onCommitDelete={v.commitDelete}
+					onCommitUpdate={v.commitUpdate}
+					onFetchedEvents={v.handleFetchedEvents}
+					onFetchedResources={v.handleFetchedResources}
+					onOpenCreateDialog={v.openCreateDialog}
+					onOpenEditDialog={v.openEditDialog}
+					onOpenEventForm={v.openEventForm}
+					onOpenOverflowDialog={v.openOverflowDialog}
+					onRequestScope={v.requestScope}
+					options={v.options}
+					pluginRuntime={v.pluginRuntime}
+					registerRefetchEvents={v.registerRefetchEvents}
+					registerRefetchResources={v.registerRefetchResources}
+					scopeDialog={v.scopeDialog}
+					scrollRequest={v.scrollRequest}
+					storedEvents={v.storedEvents}
+				/>,
+				mountHost
+			)
+		},
+		onDestroy: () => {
 			render(null, mountHost)
 			mountHost.remove()
 		},
-	}
+	})
 }

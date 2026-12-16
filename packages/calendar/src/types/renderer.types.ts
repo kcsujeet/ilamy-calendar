@@ -1,22 +1,17 @@
-import type {
-	Translations,
-	TranslatorFunction,
-} from '../utils/i18n/core-translations'
+import type { TranslationsInput } from '../utils/i18n/core-translations'
 import type {
 	BusinessHours,
-	CalendarConstraint,
 	CalendarEvent,
 	CalendarEventInput,
 	CalendarSlotProps,
+	CalendarTheme,
 	CalendarView,
 	CellInfo,
 	DateRange,
 	EventDropInfo,
-	EventSegment,
 	EventsChange,
 	EventsFetcher,
 	HeadlessCalendarController,
-	HeadlessCalendarState,
 	IsoDateString,
 	OpenEventFormInput,
 	PublicDateInput,
@@ -33,60 +28,6 @@ import type { CalendarSlots } from './slot.types'
 export type DomMutationScope = unknown
 export type DomCalendarEvent = CalendarEvent
 export type DomCalendarEventInput = CalendarEventInput
-
-export type DomRenderCleanup = (() => void) | undefined
-
-export interface DomEventRenderContext {
-	event: DomCalendarEvent
-	segment?: EventSegment
-	view: CalendarView
-	timezone: string
-	timeFormat: TimeFormat
-}
-
-export interface DomHeaderRenderContext {
-	state: HeadlessCalendarState
-	title: string
-	views: CalendarView[]
-	nextPeriod: () => void
-	prevPeriod: () => void
-	today: () => void
-	setView: (view: CalendarView) => void
-	openNewEventForm: () => void
-}
-
-export interface DomResourceRenderContext {
-	resource: Resource
-	view: CalendarView
-}
-
-export interface DomEventFormRenderContext {
-	event: DomCalendarEvent | null
-	initialStart: IsoDateString
-	initialEnd: IsoDateString
-	initialAllDay: boolean
-	initialResourceId?: string | number
-	resources: Resource[]
-	onSave: (event: DomCalendarEventInput, scope?: DomMutationScope) => void
-	onDelete?: (event: DomCalendarEvent, scope?: DomMutationScope) => void
-	onClose: () => void
-}
-
-/** Props handed to custom `renderCurrentTimeIndicator` callbacks. */
-export interface RenderCurrentTimeIndicatorProps {
-	currentTime: IsoDateString
-	rangeStart: IsoDateString
-	rangeEnd: IsoDateString
-	progress: number
-	axis?: 'vertical' | 'horizontal'
-	resource?: Resource
-	view: CalendarView
-}
-
-/** Custom class names for overriding specific built-in calendar states. */
-export interface CalendarClassesOverride {
-	disabledCell?: string
-}
 
 /** Live dialog & plugin state exposed by a mounted calendar instance. */
 export interface MountedCalendarSnapshot {
@@ -117,8 +58,7 @@ export interface DomCalendarOptions {
 	weekends?: boolean
 	timezone?: string
 	locale?: string
-	translations?: Partial<Translations> | Record<string, string>
-	translator?: TranslatorFunction
+	translations?: TranslationsInput
 	timeFormat?: TimeFormat
 	slotHeaderFormat?: Intl.DateTimeFormatOptions
 	eventTimeFormat?: Intl.DateTimeFormatOptions
@@ -135,8 +75,7 @@ export interface DomCalendarOptions {
 	allDaySlot?: boolean
 	businessHours?: BusinessHours | BusinessHours[]
 	hideNonBusinessHours?: boolean
-	eventConstraint?: CalendarConstraint
-	selectConstraint?: CalendarConstraint
+	disableNonBusinessHours?: boolean
 	nowIndicator?: boolean
 	displayEventTime?: boolean
 	displayEventEnd?: boolean
@@ -145,39 +84,16 @@ export interface DomCalendarOptions {
 	orientation?: 'vertical' | 'horizontal'
 	weekViewGranularity?: 'hourly' | 'daily'
 	stickyViewHeader?: boolean
-	viewHeaderClassName?: string
-	headerClassName?: string
 	disableCellClick?: boolean
 	disableEventClick?: boolean
 	unstyled?: boolean
+	theme?: CalendarTheme
 	slotProps?: CalendarSlotProps
 	slots?: CalendarSlots
 	className?: string
-	classesOverride?: CalendarClassesOverride
 	eventAllow?: (dropInfo: EventDropInfo, event: CalendarEvent) => boolean
 	isCellDisabled?: (cell: CellInfo) => boolean
 	getCellClassName?: (cell: CellInfo) => string | undefined
-	renderEvent?: (
-		container: HTMLElement,
-		context: DomEventRenderContext
-	) => DomRenderCleanup
-	renderHeader?: (
-		container: HTMLElement,
-		context: DomHeaderRenderContext
-	) => DomRenderCleanup
-	renderResource?: (
-		container: HTMLElement,
-		context: DomResourceRenderContext
-	) => DomRenderCleanup
-	renderEventForm?: (
-		container: HTMLElement,
-		context: DomEventFormRenderContext
-	) => DomRenderCleanup
-	renderHour?: (container: HTMLElement, date: IsoDateString) => DomRenderCleanup
-	renderCurrentTimeIndicator?: (
-		container: HTMLElement,
-		props: RenderCurrentTimeIndicatorProps
-	) => DomRenderCleanup
 	onMoreEventsClick?: (day: IsoDateString, events: CalendarEvent[]) => void
 	onEventClick?: (event: DomCalendarEvent) => void
 	onCellClick?: (cell: CellInfo) => void

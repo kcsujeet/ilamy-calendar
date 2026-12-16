@@ -36,25 +36,23 @@ export type SnapDuration = 15 | 30
 export type WeekNumberCalculation = 'local' | 'ISO'
 
 /**
- * Scheduling constraint applied to event drags/resizes (`eventConstraint`) or
- * selections (`selectConstraint`). Matches FullCalendar's `'businessHours'`
- * constraint (`https://fullcalendar.io/docs/eventConstraint`).
+ * Color theme applied to the calendar root (`data-theme`).
+ * - `'light'` / `'dark'`: forces light or dark tokens (overrides ancestor `.dark`).
+ * - `'system'`: follows OS `prefers-color-scheme: dark`.
  */
-export type CalendarConstraint = 'businessHours'
+export type CalendarTheme = 'light' | 'dark' | 'system'
 
 /**
  * Configuration for business hours.
  *
- * Matches FullCalendar (`core/src/structs/business-hours.ts`, v7.1.1):
- * - Single object with omitted `daysOfWeek` defaults to Monday–Friday.
- * - An array entry omitting `daysOfWeek` is ignored.
+ * - Omitted `daysOfWeek` defaults to all 7 days (in both object and array form).
  * - By default business hours only shade closed time; opt into enforcement
- *   with `eventConstraint="businessHours"` and `selectConstraint="businessHours"`.
+ *   with `disableNonBusinessHours` (matches FullCalendar's `'businessHours'` constraint).
  */
 export interface BusinessHours {
 	/**
 	 * Days of the week business hours apply to.
-	 * @default ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'] (object form)
+	 * @default all 7 days (`DEFAULT_BUSINESS_DAYS`)
 	 */
 	daysOfWeek?: WeekDays[]
 	/**
@@ -135,6 +133,7 @@ export interface CellInfo {
 	end: IsoDateString
 	resource?: Resource
 	allDay?: boolean
+	isOutsideMonth?: boolean
 }
 
 /** Candidate placement handed to `eventAllow`. */
@@ -143,6 +142,7 @@ export interface EventDropInfo {
 	end: IsoDateString
 	allDay: boolean
 	resourceId?: string | number
+	resourceIds?: (string | number)[]
 }
 
 /**
@@ -231,6 +231,7 @@ export interface SlotStyleProps {
 export type CalendarSlotName =
 	| 'root'
 	| 'header'
+	| 'viewHeader'
 	| 'toolbar'
 	| 'navButton'
 	| 'viewButton'

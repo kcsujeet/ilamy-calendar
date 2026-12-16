@@ -62,7 +62,7 @@ export function MyCalendar() {
 }
 ```
 
-See the [Interaction Plugin](/docs/plugins/interaction) docs for `draggableEvents`, `resizableEvents`, `dragToCreate`, `snapDuration`, `eventAllow`, and `eventConstraint`.
+See the [Interaction Plugin](/docs/plugins/interaction) docs for `draggableEvents`, `resizableEvents`, `dragToCreate`, `snapDuration`, `eventAllow`, and `disableNonBusinessHours`.
 
 ### How do I load events from my server?
 
@@ -125,7 +125,7 @@ Yes. Override CSS variables (`--ilamy-font-sans`, `--ilamy-primary`, `--ilamy-ba
 
 ### Does it support multiple languages?
 
-Yes — pass any BCP 47 `locale` tag plus optional partial `translations` or a `translator` function. No external locale files are needed. See [Internationalization](/docs/features/internationalization).
+Yes — pass any BCP 47 `locale` tag plus `translations` (either a partial object or a lookup function). No external locale files are needed. See [Internationalization](/docs/features/internationalization).
 
 ### Can I export events to iCalendar (`.ics`) format?
 

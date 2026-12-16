@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'bun:test'
+import { afterEach, describe, expect, it, spyOn } from 'bun:test'
+import { resolve } from 'node:path'
 import { Frequency } from 'rrule'
 import { agendaPlugin } from '../../features/plugins/agenda'
 import { exportToICalendar, icalPlugin } from '../../features/plugins/ical'
@@ -8,10 +9,11 @@ import { yearPlugin } from '../../features/plugins/year'
 import type {
 	CalendarPlugin,
 	EventFormSlotContext,
+	EventsChange,
 	HeaderSlotContext,
 	Resource,
 } from '../../index'
-import { parseDate } from '../../index'
+import { now, parseDate, toOffsetIso } from '../../index'
 import { resolveCommittedDeltas } from './app/mount-calendar'
 import { keepEndAfterStart } from './features/dialogs/event-form-dialog'
 import { mountCalendar } from './index'
@@ -264,7 +266,7 @@ describe('lib/renderer Preact mountCalendar', () => {
 		expect(clickedCells).toEqual([])
 		expect(
 			container.querySelector('[data-testid="dom-event-dialog"]')
-		).not.toBeNull()
+		).toBeNull()
 
 		cal.destroy()
 	})
@@ -366,7 +368,7 @@ describe('lib/renderer Preact mountCalendar', () => {
 		expect(headerDestroyCount).toBe(1)
 	})
 
-	it('respects legacy renderHeader/renderEvent/renderEventForm hooks with cleanup', () => {
+	it('respects slots.header and slots.event mount/cleanup lifecycles', () => {
 		const container = createContainer()
 		let headerCleaned = 0
 		let eventCleaned = 0
@@ -382,17 +384,33 @@ describe('lib/renderer Preact mountCalendar', () => {
 					end: '2026-11-19T11:00:00Z',
 				},
 			],
-			renderHeader: (el, ctx) => {
-				el.textContent = `Custom Header: ${ctx.title}`
-				return () => {
-					headerCleaned += 1
-				}
-			},
-			renderEvent: (el, ctx) => {
-				el.textContent = `Badge: ${ctx.event.title}`
-				return () => {
-					eventCleaned += 1
-				}
+			slots: {
+				header: {
+					mount: (el, ctx) => {
+						el.textContent = `Custom Header: ${ctx.title}`
+						return {
+							update: (next) => {
+								el.textContent = `Custom Header: ${next.title}`
+							},
+							destroy: () => {
+								headerCleaned += 1
+							},
+						}
+					},
+				},
+				event: {
+					mount: (el, ctx) => {
+						el.textContent = `Badge: ${ctx.event.title}`
+						return {
+							update: (next) => {
+								el.textContent = `Badge: ${next.event.title}`
+							},
+							destroy: () => {
+								eventCleaned += 1
+							},
+						}
+					},
+				},
 			},
 		})
 
@@ -838,9 +856,11 @@ describe('lib/renderer Preact mountCalendar', () => {
 			weekNumbers: true,
 			eventHeight: 32,
 			eventSpacing: 4,
-			headerClassName: 'custom-cal-header',
-			viewHeaderClassName: 'custom-view-header',
-			classesOverride: { disabledCell: 'custom-disabled-cell' },
+			slotProps: {
+				header: { className: 'custom-cal-header' },
+				viewHeader: { className: 'custom-view-header' },
+				cellDisabled: { className: 'custom-disabled-cell' },
+			},
 			isCellDisabled: (cell) => cell.start.startsWith('2025-03-13'),
 			resources: async () => {
 				resourceFetchCount += 1
@@ -856,15 +876,31 @@ describe('lib/renderer Preact mountCalendar', () => {
 				},
 			],
 			onEventsChange: (c) => changes.push(c),
-			renderHour: (el, dateIso) => {
-				el.textContent = `H:${dateIso.slice(11, 13)}`
-				renderedHours.push(dateIso)
-				return undefined
-			},
-			renderCurrentTimeIndicator: (el, props) => {
-				el.textContent = `NOW:${Math.round(props.progress)}`
-				renderedNow.push(props.progress)
-				return undefined
+			slots: {
+				hour: {
+					mount: (el, ctx) => {
+						el.textContent = `H:${ctx.date.slice(11, 13)}`
+						renderedHours.push(ctx.date)
+						return {
+							update: (next) => {
+								el.textContent = `H:${next.date.slice(11, 13)}`
+							},
+							destroy: () => undefined,
+						}
+					},
+				},
+				currentTimeIndicator: {
+					mount: (el, ctx) => {
+						el.textContent = `NOW:${Math.round(ctx.progress)}`
+						renderedNow.push(ctx.progress)
+						return {
+							update: (next) => {
+								el.textContent = `NOW:${Math.round(next.progress)}`
+							},
+							destroy: () => undefined,
+						}
+					},
+				},
 			},
 		})
 		await flushPreact()
@@ -1966,7 +2002,7 @@ describe('lib/renderer Preact mountCalendar', () => {
 		cal.destroy()
 	})
 
-	it('renders renderHour in horizontal resource hourly view and reverts when cleared', async () => {
+	it('renders slots.hour in horizontal resource hourly view and reverts when cleared', async () => {
 		const container = createContainer()
 		const cal = mountCalendar(container, {
 			initialDate: '2026-11-19T09:00:00Z',
@@ -1975,12 +2011,21 @@ describe('lib/renderer Preact mountCalendar', () => {
 			weekViewGranularity: 'hourly',
 			timezone: 'UTC',
 			resources: [{ id: 'r1', title: 'Room 1' }],
-			renderHour: (el, iso) => {
-				const span = document.createElement('span')
-				span.dataset.testid = 'res-custom-hour'
-				span.textContent = `RH:${iso.slice(11, 13)}`
-				el.appendChild(span)
-				return undefined
+			slots: {
+				hour: {
+					mount: (el, ctx) => {
+						const span = document.createElement('span')
+						span.dataset.testid = 'res-custom-hour'
+						span.textContent = `RH:${ctx.date.slice(11, 13)}`
+						el.appendChild(span)
+						return {
+							update: (next) => {
+								span.textContent = `RH:${next.date.slice(11, 13)}`
+							},
+							destroy: () => span.remove(),
+						}
+					},
+				},
 			},
 		})
 		await flushPreact()
@@ -1992,12 +2037,725 @@ describe('lib/renderer Preact mountCalendar', () => {
 			container.querySelector('[data-testid="res-custom-hour"]')?.textContent
 		).toMatch(/^RH:\d{2}$/)
 
-		cal.update({ renderHour: undefined })
+		cal.update({ slots: undefined })
 		await flushPreact()
 
 		expect(
 			container.querySelectorAll('[data-testid="res-custom-hour"]').length
 		).toBe(0)
+		cal.destroy()
+	})
+
+	it('suppresses default edit/create dialogs when onEventClick or onCellClick is provided across views and keyboard/more-events (A1)', async () => {
+		const clickedEvents: string[] = []
+		const clickedCells: string[] = []
+
+		// 1. Keyboard + mouse on EventBar with onEventClick -> no dialog
+		const c1 = createContainer()
+		const cal1 = mountCalendar(c1, {
+			initialDate: '2026-11-19T09:00:00Z',
+			initialView: 'month',
+			timezone: 'UTC',
+			dayMaxEvents: 1,
+			events: [
+				{
+					id: 'ev-a1-1',
+					title: 'First Event',
+					start: '2026-11-19T10:00:00Z',
+					end: '2026-11-19T11:00:00Z',
+				},
+				{
+					id: 'ev-a1-2',
+					title: 'Second Event',
+					start: '2026-11-19T12:00:00Z',
+					end: '2026-11-19T13:00:00Z',
+				},
+			],
+			onEventClick: (ev) => clickedEvents.push(String(ev.id)),
+			onCellClick: (cell) => clickedCells.push(cell.start),
+		})
+		await flushPreact()
+
+		const bar = c1.querySelector<HTMLElement>(
+			'[data-testid="calendar-event-ev-a1-1"]'
+		)
+		bar?.dispatchEvent(
+			new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+		)
+		await flushPreact()
+		expect(clickedEvents).toEqual(['ev-a1-1'])
+		expect(c1.querySelector('[data-testid="dom-event-dialog"]')).toBeNull()
+
+		const dayCell = c1.querySelector<HTMLElement>(
+			'[data-testid="day-cell-2026-11-20"]'
+		)
+		dayCell?.click()
+		await flushPreact()
+		expect(clickedCells).toHaveLength(1)
+		expect(c1.querySelector('[data-testid="dom-event-dialog"]')).toBeNull()
+
+		// Open MoreEventsDialog and click a pill -> onEventClick suppresses form
+		const moreBtn = c1.querySelector<HTMLButtonElement>(
+			'[data-testid="more-events-2026-11-19"]'
+		)
+		moreBtn?.click()
+		await flushPreact()
+		const dialogPill = c1.querySelector<HTMLElement>(
+			'[data-testid="dom-overflow-dialog"] [data-testid="all-events-dialog-event-ev-a1-2"]'
+		)
+		dialogPill?.click()
+		await flushPreact()
+		expect(clickedEvents).toEqual(['ev-a1-1', 'ev-a1-2'])
+		expect(c1.querySelector('[data-testid="dom-event-dialog"]')).toBeNull()
+		cal1.destroy()
+
+		// 2. Week all-day & timed slots with onCellClick -> no dialog
+		const weekCells: string[] = []
+		const c2 = createContainer()
+		const cal2 = mountCalendar(c2, {
+			initialDate: '2026-11-19T09:00:00Z',
+			initialView: 'week',
+			timezone: 'UTC',
+			onCellClick: (cell) => weekCells.push(cell.start),
+		})
+		await flushPreact()
+		c2.querySelector<HTMLElement>('[data-ilamy-part="all-day-cell"]')?.click()
+		await flushPreact()
+		expect(weekCells).toHaveLength(1)
+		expect(c2.querySelector('[data-testid="dom-event-dialog"]')).toBeNull()
+		c2.querySelector<HTMLElement>('[data-ilamy-part="time-slot"]')?.click()
+		await flushPreact()
+		expect(weekCells).toHaveLength(2)
+		expect(c2.querySelector('[data-testid="dom-event-dialog"]')).toBeNull()
+		cal2.destroy()
+
+		// 3. Without onEventClick / onCellClick -> dialog opens normally
+		const c3 = createContainer()
+		const cal3 = mountCalendar(c3, {
+			initialDate: '2026-11-19T09:00:00Z',
+			initialView: 'month',
+			timezone: 'UTC',
+			events: [
+				{
+					id: 'ev-open',
+					title: 'Open Default',
+					start: '2026-11-19T10:00:00Z',
+					end: '2026-11-19T11:00:00Z',
+				},
+			],
+		})
+		await flushPreact()
+		c3.querySelector<HTMLElement>(
+			'[data-testid="calendar-event-ev-open"]'
+		)?.click()
+		await flushPreact()
+		expect(c3.querySelector('[data-testid="dom-event-dialog"]')).not.toBeNull()
+		cal3.destroy()
+	})
+
+	it('keeps + New button visible and working when disableCellClick is true (A12)', async () => {
+		const container = createContainer()
+		const clickedCells: string[] = []
+		const cal = mountCalendar(container, {
+			initialDate: '2026-11-19T09:00:00Z',
+			initialView: 'month',
+			timezone: 'UTC',
+			disableCellClick: true,
+			onCellClick: (cell) => clickedCells.push(cell.start),
+		})
+		await flushPreact()
+
+		container
+			.querySelector<HTMLElement>('[data-testid="day-cell-2026-11-19"]')
+			?.click()
+		await flushPreact()
+		expect(clickedCells).toEqual([])
+		expect(
+			container.querySelector('[data-testid="dom-event-dialog"]')
+		).toBeNull()
+
+		const newBtn = container.querySelector<HTMLButtonElement>(
+			'[data-testid="new-event-btn"]'
+		)
+		expect(newBtn).not.toBeNull()
+		newBtn?.click()
+		await flushPreact()
+		expect(
+			container.querySelector('[data-testid="dom-event-dialog"]')
+		).not.toBeNull()
+		cal.destroy()
+	})
+
+	it('applies C1 fixes: getCellClassName on DailyResourceDayCell & AllDayRow, disabled/nonBusiness on AllDayRow, dayHeaderFormat & segment on VerticalResourceDayGrid, and slotProps.nowIndicator on HorizontalNowLine', async () => {
+		// 1. VerticalResourceDayGrid: getCellClassName, dayHeaderFormat, segment truncation
+		const c1 = createContainer()
+		const seenSegments: Array<{
+			id: string
+			isStart: boolean
+			isEnd: boolean
+		}> = []
+		const cal1 = mountCalendar(c1, {
+			initialDate: '2026-03-04T09:00:00Z',
+			initialView: 'week',
+			orientation: 'vertical',
+			timezone: 'UTC',
+			locale: 'en',
+			dayHeaderFormat: { weekday: 'long' },
+			resources: [{ id: 'r1', title: 'Room 1' }],
+			events: [
+				{
+					id: 'trunc-ev',
+					title: 'Truncated Start',
+					start: '2026-02-25T00:00:00Z',
+					end: '2026-03-04T00:00:00Z',
+					allDay: true,
+					resourceId: 'r1',
+				},
+			],
+			getCellClassName: (cell) =>
+				cell.start.startsWith('2026-03-04') ? 'custom-day-res-cell' : undefined,
+			slots: {
+				event: {
+					mount: (containerEl, ctx) => {
+						seenSegments.push({
+							id: String(ctx.event.id),
+							isStart: ctx.segment.isStart,
+							isEnd: ctx.segment.isEnd,
+						})
+						containerEl.textContent = ctx.event.title
+						return {
+							update: (next) => {
+								containerEl.textContent = next.event.title
+							},
+							destroy: () => containerEl.replaceChildren(),
+						}
+					},
+				},
+			},
+		})
+		await flushPreact()
+
+		expect(c1.querySelectorAll('.custom-day-res-cell').length).toBeGreaterThan(
+			0
+		)
+		expect(c1.textContent).toContain('Wednesday')
+		expect(seenSegments.find((s) => s.id === 'trunc-ev')).toEqual({
+			id: 'trunc-ev',
+			isStart: false,
+			isEnd: true,
+		})
+		cal1.destroy()
+
+		// 2. TimeGridAllDayRow: isCellDisabled, businessHours, getCellClassName, slotProps
+		const c2 = createContainer()
+		const cal2 = mountCalendar(c2, {
+			initialDate: '2026-03-04T09:00:00Z',
+			initialView: 'week',
+			timezone: 'UTC',
+			businessHours: {
+				daysOfWeek: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
+				startTime: 9,
+				endTime: 17,
+			},
+			isCellDisabled: (cell) =>
+				Boolean(cell.allDay && cell.start.startsWith('2026-03-04')),
+			getCellClassName: (cell) =>
+				cell.allDay ? 'custom-allday-cell' : undefined,
+			slotProps: {
+				cellDisabled: { className: 'slot-allday-disabled' },
+				cellNonBusiness: { className: 'slot-allday-nonbiz' },
+			},
+		})
+		await flushPreact()
+
+		const allDayCells = Array.from(
+			c2.querySelectorAll<HTMLElement>('[data-ilamy-part="all-day-cell"]')
+		)
+		expect(
+			allDayCells.every((el) => el.classList.contains('custom-allday-cell'))
+		).toBe(true)
+		const wedCell = allDayCells.find((el) => el.dataset.date === '2026-03-04')
+		const satCell = allDayCells.find((el) => el.dataset.date === '2026-03-07')
+		expect(wedCell?.dataset.disabled).toBe('true')
+		expect(wedCell?.classList.contains('slot-allday-disabled')).toBe(true)
+		expect(satCell?.dataset.nonBusiness).toBe('true')
+		expect(satCell?.classList.contains('slot-allday-nonbiz')).toBe(true)
+		cal2.destroy()
+
+		// 3. HorizontalNowLine: applies slotProps.nowIndicator
+		const c3 = createContainer()
+		const cal3 = mountCalendar(c3, {
+			initialView: 'day',
+			orientation: 'horizontal',
+			resources: [{ id: 'r1', title: 'Room 1' }],
+			nowIndicator: true,
+			slotProps: {
+				nowIndicator: {
+					className: 'custom-horizontal-now',
+					style: { opacity: '0.5' },
+				},
+			},
+		})
+		await flushPreact()
+
+		const nowEl = c3.querySelector<HTMLElement>(
+			'[data-ilamy-slot="now-indicator"]'
+		)
+		expect(nowEl?.classList.contains('custom-horizontal-now')).toBe(true)
+		expect(nowEl?.style.opacity).toBe('0.5')
+		cal3.destroy()
+	})
+
+	it('emits dev warnings for orientation without resources and onRangeSelect without dragToCreate (C2)', async () => {
+		const warnSpy = spyOn(console, 'warn').mockImplementation(() => {})
+		try {
+			const c1 = createContainer()
+			const cal1 = mountCalendar(c1, {
+				initialDate: '2026-03-04T09:00:00Z',
+				initialView: 'week',
+				timezone: 'UTC',
+				orientation: 'vertical',
+				onRangeSelect: () => {},
+			})
+			await flushPreact()
+
+			const warnings = warnSpy.mock.calls.map((args) => String(args.at(0)))
+			expect(warnings.some((msg) => msg.includes('orientation'))).toBe(true)
+			expect(warnings.some((msg) => msg.includes('dragToCreate'))).toBe(true)
+			cal1.destroy()
+
+			warnSpy.mockClear()
+			const c2 = createContainer()
+			const cal2 = mountCalendar(c2, {
+				initialDate: '2026-03-04T09:00:00Z',
+				initialView: 'week',
+				timezone: 'UTC',
+				resources: [{ id: 'r1', title: 'Room 1' }],
+				orientation: 'vertical',
+				plugins: [interactionPlugin({ dragToCreate: true })],
+				onRangeSelect: () => {},
+			})
+			await flushPreact()
+
+			const cleanWarnings = warnSpy.mock.calls.map((args) => String(args.at(0)))
+			expect(
+				cleanWarnings.some(
+					(msg) => msg.includes('orientation') || msg.includes('dragToCreate')
+				)
+			).toBe(false)
+			cal2.destroy()
+		} finally {
+			warnSpy.mockRestore()
+		}
+	})
+
+	it('anchors offset-less initial events in system zone when timezone is omitted (A4)', () => {
+		const repoRoot = resolve(import.meta.dir, '../../../..')
+		const mountPath = resolve(import.meta.dir, './index.ts')
+		const proc = Bun.spawnSync(
+			[
+				'bun',
+				'-e',
+				`
+import { GlobalRegistrator } from '@happy-dom/global-registrator';
+GlobalRegistrator.register();
+const { mountCalendar } = await import(${JSON.stringify(mountPath)});
+const el = document.createElement('div');
+document.body.appendChild(el);
+const cal = mountCalendar(el, {
+  initialDate: '2026-06-15T09:00',
+  events: [{ id: 'sys-1', title: 'Local Event', start: '2026-06-15T09:00', end: '2026-06-15T10:00' }],
+});
+console.log(JSON.stringify({ tz: cal.controller.getState().timezone, start: cal.controller.getState().events[0]?.start }));
+cal.destroy();
+`,
+			],
+			{
+				cwd: repoRoot,
+				env: { ...process.env, TZ: 'America/New_York' },
+				stdout: 'pipe',
+				stderr: 'pipe',
+			}
+		)
+		expect(proc.exitCode, proc.stderr.toString('utf8')).toBe(0)
+		const parsed = JSON.parse(proc.stdout.toString('utf8').trim()) as {
+			tz: string
+			start: string
+		}
+		expect(parsed.tz).toBe('America/New_York')
+		expect(parsed.start).toBe('2026-06-15T09:00:00-04:00')
+	})
+
+	it('updates and deletes recurring series directly via updateEvent/deleteEvent while keeping applyScopedEdit scoped (A9)', async () => {
+		const container = createContainer()
+		const cal = mountCalendar(container, {
+			initialDate: '2026-11-02T09:00:00Z',
+			initialView: 'month',
+			timezone: 'UTC',
+			plugins: [recurrencePlugin()],
+			events: [
+				{
+					id: 'series-1',
+					title: 'Weekly Sync',
+					start: '2026-11-02T09:00:00Z',
+					end: '2026-11-02T10:00:00Z',
+					rrule: {
+						freq: Frequency.WEEKLY,
+						count: 3,
+						dtstart: new Date('2026-11-02T09:00:00Z'),
+					},
+				},
+			],
+		})
+		await flushPreact()
+
+		cal.updateEvent('series-1', { title: 'Renamed Series' })
+		await flushPreact()
+		const rawAfterUpdate = cal.getSnapshot().rawEvents
+		expect(rawAfterUpdate).toHaveLength(1)
+		expect(rawAfterUpdate.at(0)?.id).toBe('series-1')
+		expect(rawAfterUpdate.at(0)?.title).toBe('Renamed Series')
+
+		const occurrence = cal.getSnapshot().visibleEvents.at(0)
+		expect(occurrence).toBeDefined()
+		if (occurrence) {
+			cal.applyScopedEdit(occurrence, { title: 'Only First' }, 'this')
+			await flushPreact()
+			expect(cal.getSnapshot().rawEvents).toHaveLength(2)
+		}
+
+		cal.deleteEvent('series-1')
+		await flushPreact()
+		expect(cal.getSnapshot().rawEvents.some((e) => e.id === 'series-1')).toBe(
+			false
+		)
+		cal.destroy()
+	})
+
+	it('sets pre-update change.event, undefined scope for plain events, and selectively reverts without wiping later edits (A11)', async () => {
+		const container = createContainer()
+		const changes: EventsChange[] = []
+		const cal = mountCalendar(container, {
+			initialDate: '2026-11-10T09:00:00Z',
+			initialView: 'month',
+			timezone: 'UTC',
+			events: [
+				{
+					id: 'e1',
+					title: 'One',
+					start: '2026-11-10T09:00:00Z',
+					end: '2026-11-10T10:00:00Z',
+				},
+			],
+			onEventsChange: (c) => changes.push(c),
+		})
+		await flushPreact()
+
+		// 1. Add e2 then e3, selectively revert e2 only; calling revert twice is a no-op
+		cal.addEvent({
+			id: 'e2',
+			title: 'Two',
+			start: '2026-11-11T09:00:00Z',
+			end: '2026-11-11T10:00:00Z',
+		})
+		const addE2Change = changes.at(-1)
+		expect(addE2Change?.scope).toBeUndefined()
+
+		cal.addEvent({
+			id: 'e3',
+			title: 'Three',
+			start: '2026-11-12T09:00:00Z',
+			end: '2026-11-12T10:00:00Z',
+		})
+
+		addE2Change?.revert()
+		expect(cal.getSnapshot().rawEvents.map((e) => e.id)).toEqual(['e1', 'e3'])
+		addE2Change?.revert()
+		expect(cal.getSnapshot().rawEvents.map((e) => e.id)).toEqual(['e1', 'e3'])
+
+		// 2. Edit e1 then edit e3: change.event is pre-update 'One', scope undefined, selective revert keeps e3 edit
+		cal.updateEvent('e1', { title: 'One Edited' })
+		const editE1Change = changes.at(-1)
+		expect(editE1Change?.action).toBe('update')
+		expect(editE1Change?.event.title).toBe('One')
+		expect(editE1Change?.updated.at(0)?.title).toBe('One Edited')
+		expect(editE1Change?.scope).toBeUndefined()
+
+		cal.updateEvent('e3', { title: 'Three Edited' })
+		editE1Change?.revert()
+		expect(cal.getSnapshot().rawEvents.find((e) => e.id === 'e1')?.title).toBe(
+			'One'
+		)
+		expect(cal.getSnapshot().rawEvents.find((e) => e.id === 'e3')?.title).toBe(
+			'Three Edited'
+		)
+
+		// 3. Delete e1 (index 0) then add e4: scope undefined, selective revert puts e1 back at index 0 keeping e3 & e4
+		cal.deleteEvent('e1')
+		const delE1Change = changes.at(-1)
+		expect(delE1Change?.action).toBe('delete')
+		expect(delE1Change?.scope).toBeUndefined()
+
+		cal.addEvent({
+			id: 'e4',
+			title: 'Four',
+			start: '2026-11-13T09:00:00Z',
+			end: '2026-11-13T10:00:00Z',
+		})
+		delE1Change?.revert()
+		expect(cal.getSnapshot().rawEvents.map((e) => e.id)).toEqual([
+			'e1',
+			'e3',
+			'e4',
+		])
+		cal.destroy()
+	})
+
+	it('updates both view and date when initialView and initialDate change simultaneously in update() (C2)', () => {
+		const container = createContainer()
+		const cal = mountCalendar(container, {
+			initialView: 'month',
+			initialDate: '2026-03-10T09:00:00Z',
+			timezone: 'UTC',
+		})
+
+		cal.update({
+			initialView: 'day',
+			initialDate: '2026-06-15T10:00:00Z',
+		})
+		expect(cal.controller.getState().view).toBe('day')
+		expect(cal.controller.getState().currentDate).toBe(
+			'2026-06-15T10:00:00+00:00'
+		)
+		cal.destroy()
+	})
+
+	it('populates CellInfo.isOutsideMonth, emits data-theme, accepts TranslatorFunction in translations, renders slots.currentTimeIndicator in horizontal/vertical grids, and enforces disableNonBusinessHours in form (Phase 2A)', async () => {
+		const container = createContainer()
+		const cal = mountCalendar(container, {
+			initialDate: '2026-03-04T09:00:00Z',
+			initialView: 'month',
+			timezone: 'UTC',
+			theme: 'dark',
+			translations: (key) => `tr:${key}`,
+			businessHours: { startTime: 9, endTime: 17 },
+			disableNonBusinessHours: true,
+			getCellClassName: (cell) =>
+				cell.isOutsideMonth ? 'cell-outside' : 'cell-inside',
+			slotProps: {
+				viewHeader: { className: 'phase2-view-header' },
+			},
+		})
+		await flushPreact()
+
+		const root = container.querySelector<HTMLElement>('[data-ilamy-root]')
+		expect(root?.getAttribute('data-theme')).toBe('dark')
+		expect(root?.textContent).toContain('tr:today')
+		expect(
+			container
+				.querySelector('[data-ilamy-slot="month-header"]')
+				?.classList.contains('phase2-view-header')
+		).toBe(true)
+		expect(
+			container
+				.querySelector('[data-testid="day-cell-2026-04-01"]')
+				?.classList.contains('cell-outside')
+		).toBe(true)
+		expect(
+			container
+				.querySelector('[data-testid="day-cell-2026-03-10"]')
+				?.classList.contains('cell-inside')
+		).toBe(true)
+
+		// Opening create dialog at 07:00-08:00 (outside 9-17) with disableNonBusinessHours refuses save
+		cal.openEventForm({
+			start: '2026-03-04T07:00:00+00:00',
+			end: '2026-03-04T08:00:00+00:00',
+		})
+		await flushPreact()
+		const dialog = container.querySelector<HTMLDialogElement>(
+			'[data-testid="dom-event-dialog"]'
+		)
+		const titleInput = dialog?.querySelector<HTMLInputElement>(
+			'input[name="title"]'
+		)
+		if (titleInput) {
+			titleInput.value = 'Blocked Early'
+			titleInput.dispatchEvent(new Event('input', { bubbles: true }))
+		}
+		dialog
+			?.querySelector('form')
+			?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+		await flushPreact()
+		expect(cal.getSnapshot().rawEvents).toHaveLength(0)
+
+		// slots.currentTimeIndicator in horizontal resource day view
+		const todayIso = toOffsetIso(now('UTC'))
+		cal.update({
+			initialDate: todayIso,
+			initialView: 'day',
+			orientation: 'horizontal',
+			nowIndicator: true,
+			resources: [{ id: 'r1', title: 'Room 1' }],
+			slots: {
+				currentTimeIndicator: {
+					mount: (el, ctx) => {
+						const span = document.createElement('span')
+						span.dataset.testid = 'phase2-h-now'
+						span.textContent = `HNOW:${ctx.axis}`
+						el.appendChild(span)
+						return {
+							update: () => undefined,
+							destroy: () => span.remove(),
+						}
+					},
+				},
+			},
+		})
+		await flushPreact()
+		expect(
+			container.querySelector('[data-testid="phase2-h-now"]')?.textContent
+		).toBe('HNOW:horizontal')
+		cal.destroy()
+	})
+
+	it('emits Phase 3 markup hooks (event-title, MoreEventsDialog eventHeight, day-view data-today, day-num attr, sub-hour data-slot-divider) and 14-swatch custom hex EventForm picker', async () => {
+		const container = document.createElement('div')
+		const todayZoned = now('UTC')
+		const todayIso = toOffsetIso(todayZoned)
+		const todayStart = `${todayIso.slice(0, 10)}T09:00:00+00:00`
+		const todayEnd = `${todayIso.slice(0, 10)}T10:00:00+00:00`
+
+		const cal = mountCalendar(container, {
+			initialView: 'day',
+			initialDate: todayIso,
+			timezone: 'UTC',
+			slotDuration: 30,
+			events: [
+				{
+					id: 'evt-p3-1',
+					title: 'Design Sync',
+					start: todayStart,
+					end: todayEnd,
+				},
+				{
+					id: 'evt-p3-2',
+					title: 'Overflow Two',
+					start: todayStart,
+					end: todayEnd,
+				},
+			],
+		})
+		await flushPreact()
+
+		// 1. event-title wrapper inside event bar
+		const titleSpan = container.querySelector(
+			'[data-testid="calendar-event-evt-p3-1"] [data-ilamy-part="event-title"]'
+		)
+		expect(titleSpan?.textContent).toBe('Design Sync')
+
+		// 2. Day view header data-today="true" when viewing today
+		const dayHeader = container.querySelector('[data-testid="day-view-header"]')
+		expect(dayHeader?.getAttribute('data-today')).toBe('true')
+
+		// 3. Sub-hour data-slot-divider on slotDuration: 30
+		const halfHourSlot = container.querySelector(
+			'[data-ilamy-part="time-slot"][data-minute="0"]'
+		)
+		const hourEndSlot = container.querySelector(
+			'[data-ilamy-part="time-slot"][data-hour-end="true"]'
+		)
+		expect(halfHourSlot?.getAttribute('data-slot-divider')).toBe('true')
+		expect(hourEndSlot?.hasAttribute('data-slot-divider')).toBe(false)
+
+		// Switch to a non-today date -> Day view header omits data-today, and slotDuration: 60 omits data-slot-divider
+		cal.update({
+			initialDate: '2026-03-10T09:00:00+00:00',
+			slotDuration: 60,
+		})
+		await flushPreact()
+		expect(
+			container
+				.querySelector('[data-testid="day-view-header"]')
+				?.hasAttribute('data-today')
+		).toBe(false)
+		expect(container.querySelector('[data-slot-divider="true"]')).toBeNull()
+
+		// 4. Week view day-num attribute on day numbers
+		cal.update({ initialView: 'week' })
+		await flushPreact()
+		const weekDayNumLabels = container.querySelectorAll(
+			'[data-ilamy-part="time-col-header"] [data-ilamy-part="col-header-label"][data-day-num="true"]'
+		)
+		expect(weekDayNumLabels.length).toBe(7)
+
+		// 5. MoreEventsDialog honors options.eventHeight
+		cal.update({
+			initialView: 'month',
+			initialDate: todayIso,
+			dayMaxEvents: 1,
+			eventHeight: 32,
+		})
+		await flushPreact()
+		const moreBtn = container.querySelector<HTMLButtonElement>(
+			'[data-ilamy-slot="more-link"]'
+		)
+		moreBtn?.click()
+		await flushPreact()
+		const overflowItem = container.querySelector<HTMLElement>(
+			'[data-ilamy-part="overflow-list"] > div'
+		)
+		expect(overflowItem?.style.height).toBe('32px')
+		container
+			.querySelector<HTMLButtonElement>(
+				'[data-testid="dom-overflow-dialog"] [data-ilamy-part="dialog-close"]'
+			)
+			?.click()
+		await flushPreact()
+
+		// 6. EventForm 14 preset swatches + native picker + hex input saving { backgroundColor, color }
+		cal.openEventForm({
+			start: '2026-03-10T11:00:00+00:00',
+			end: '2026-03-10T12:00:00+00:00',
+		})
+		await flushPreact()
+		const dialog = container.querySelector<HTMLDialogElement>(
+			'[data-testid="dom-event-dialog"]'
+		)
+		expect(
+			dialog?.querySelectorAll('[data-ilamy-part="color-swatch"]').length
+		).toBe(14)
+		expect(
+			dialog?.querySelector('[data-testid="event-color-picker"]')
+		).not.toBeNull()
+		const hexInput = dialog?.querySelector<HTMLInputElement>(
+			'[data-testid="event-color-hex-input"]'
+		)
+		expect(hexInput).not.toBeNull()
+		if (hexInput) {
+			hexInput.value = '#1d4ed8'
+			hexInput.dispatchEvent(new Event('input', { bubbles: true }))
+		}
+		await flushPreact()
+		const titleInput = dialog?.querySelector<HTMLInputElement>(
+			'input[name="title"]'
+		)
+		if (titleInput) {
+			titleInput.value = 'Custom Hex Event'
+			titleInput.dispatchEvent(new Event('input', { bubbles: true }))
+		}
+		await flushPreact()
+		dialog
+			?.querySelector('form')
+			?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+		await flushPreact()
+
+		const created = cal
+			.getSnapshot()
+			.rawEvents.find((evt) => evt.title === 'Custom Hex Event')
+		expect(created?.backgroundColor).toBe('#1d4ed8')
+		expect(created?.color).toBe('#ffffff')
+
 		cal.destroy()
 	})
 })

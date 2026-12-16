@@ -13,40 +13,29 @@ import {
 	createCalendarController,
 	createPluginRuntime,
 	type DomCalendarOptions,
-	type IsoDateString,
 	isSameResourceList,
 	type MountedCalendar,
 	normalizeEvent,
-	type RenderCurrentTimeIndicatorProps,
 	type Resource,
+	resolveZone,
 } from '../../../index'
-import { mountCalendar } from '../../../lib/renderer/index'
+import {
+	buildReplacedOptionsPatch,
+	mountCalendar,
+	shallowEqualOptions,
+} from '../../../lib/renderer/index'
 import {
 	buildIlamyCalendarApi,
 	CalendarContext,
 	type CalendarContextSource,
 } from './calendar-context'
 import {
-	createCallbackPortalBridge,
 	createPortalRegistry,
 	renderPortalEntry,
 	resolveReactCalendarSlots,
 	type SlotMountCache,
 } from './portal-registry'
 import type { IlamyCalendarProps } from './types'
-
-const shallowEqualOptions = (
-	a: DomCalendarOptions,
-	b: DomCalendarOptions
-): boolean => {
-	const aKeys = Object.keys(a) as Array<keyof DomCalendarOptions>
-	const bKeys = Object.keys(b) as Array<keyof DomCalendarOptions>
-	if (aKeys.length !== bKeys.length) return false
-	for (const key of aKeys) {
-		if (!Object.is(a[key], b[key])) return false
-	}
-	return true
-}
 
 const buildSnapshotVersionKey = (
 	controller: ReturnType<typeof createCalendarController>,
@@ -55,7 +44,7 @@ const buildSnapshotVersionKey = (
 ): string => {
 	const st = controller.getState()
 	const snap = mounted?.getSnapshot()
-	return `${version}:${st.currentDate}:${st.view}:${st.timezone}:${st.locale}:${st.events.length}:${st.resources.length}:${snap?.isEventFormOpen ?? false}:${snap?.rawEvents.length ?? 0}:${snap?.visibleEvents.length ?? 0}`
+	return `${version}:${st.currentDate}:${st.view}:${st.timezone}:${st.locale}:${st.events.length}:${st.resources.length}:${snap?.isEventFormOpen ?? false}:${snap?.rawEvents.length ?? 0}:${snap?.visibleEvents.length ?? 0}:${snap?.selectedDate ?? ''}:${snap?.selectedEvent?.id ?? ''}`
 }
 
 /**
@@ -63,22 +52,11 @@ const buildSnapshotVersionKey = (
  * forwarding all state, ref methods, Context API, and region portals via `createPortal`.
  */
 const createReactController = (
-	domProps: Omit<
-		IlamyCalendarProps,
-		| 'ref'
-		| 'slots'
-		| 'renderEvent'
-		| 'headerComponent'
-		| 'renderResource'
-		| 'renderEventForm'
-		| 'renderHour'
-		| 'renderCurrentTimeIndicator'
-		| 'children'
-	>,
+	domProps: Omit<IlamyCalendarProps, 'ref' | 'slots' | 'children'>,
 	latestPropsRef: { current: IlamyCalendarProps }
 ) => {
 	const runtime = createPluginRuntime(domProps.plugins)
-	const timezone = domProps.timezone ?? 'UTC'
+	const timezone = resolveZone(domProps.timezone)
 	const initialEvents = Array.isArray(domProps.events)
 		? domProps.events.map((ev) =>
 				normalizeEvent(runtime.normalizeEvent(ev, timezone), timezone)
@@ -105,64 +83,52 @@ const createReactController = (
 
 function useResolvedReactSlots({
 	slots,
-	headerComponent,
-	renderEvent,
-	renderResource,
-	renderEventForm,
 	slotCache,
 	registry,
 	portalCounter,
 }: {
 	slots: IlamyCalendarProps['slots']
-	headerComponent: IlamyCalendarProps['headerComponent']
-	renderEvent: IlamyCalendarProps['renderEvent']
-	renderResource: IlamyCalendarProps['renderResource']
-	renderEventForm: IlamyCalendarProps['renderEventForm']
 	slotCache: SlotMountCache
 	registry: ReturnType<typeof createPortalRegistry>
 	portalCounter: { current: number }
 }) {
-	const slotHeader = slots?.header
-	const slotEvent = slots?.event
-	const slotResource = slots?.resource
-	const slotEventForm = slots?.eventForm
-	const slotMoreEvents = slots?.moreEventsDialog
-	const slotScopeDialog = slots?.recurrenceScopeDialog
-	const hasHeaderComponent = headerComponent !== undefined
-	const hasRenderEvent = Boolean(renderEvent)
-	const hasRenderResource = Boolean(renderResource)
-	const hasRenderEventForm = Boolean(renderEventForm)
+	const hasHeader = Boolean(slots?.header)
+	const hasEvent = Boolean(slots?.event)
+	const hasResource = Boolean(slots?.resource)
+	const hasEventForm = Boolean(slots?.eventForm)
+	const hasMoreEvents = Boolean(slots?.moreEventsDialog)
+	const hasScopeDialog = Boolean(slots?.recurrenceScopeDialog)
+	const hasHour = Boolean(slots?.hour)
+	const hasNowIndicator = Boolean(slots?.currentTimeIndicator)
+	const dummySlot = useMemo(() => () => null, [])
 
 	return useMemo(
 		() =>
 			resolveReactCalendarSlots({
 				slots: {
-					header: slotHeader,
-					event: slotEvent,
-					resource: slotResource,
-					eventForm: slotEventForm,
-					moreEventsDialog: slotMoreEvents,
-					recurrenceScopeDialog: slotScopeDialog,
+					header: hasHeader ? dummySlot : undefined,
+					event: hasEvent ? dummySlot : undefined,
+					resource: hasResource ? dummySlot : undefined,
+					eventForm: hasEventForm ? dummySlot : undefined,
+					moreEventsDialog: hasMoreEvents ? dummySlot : undefined,
+					recurrenceScopeDialog: hasScopeDialog ? dummySlot : undefined,
+					hour: hasHour ? dummySlot : undefined,
+					currentTimeIndicator: hasNowIndicator ? dummySlot : undefined,
 				},
-				hasHeaderComponent,
-				hasRenderEvent,
-				hasRenderResource,
-				hasRenderEventForm,
 				cache: slotCache,
 				registry,
 				counter: portalCounter,
 			}),
 		[
-			slotHeader,
-			slotEvent,
-			slotResource,
-			slotEventForm,
-			slotMoreEvents,
-			slotScopeDialog,
-			hasHeaderComponent,
-			hasRenderEvent,
-			hasRenderResource,
-			hasRenderEventForm,
+			hasHeader,
+			hasEvent,
+			hasResource,
+			hasEventForm,
+			hasMoreEvents,
+			hasScopeDialog,
+			hasHour,
+			hasNowIndicator,
+			dummySlot,
 			slotCache,
 			registry,
 			portalCounter,
@@ -223,7 +189,10 @@ function useCalendarMountSync({
 		const prev = appliedOptionsRef.current
 		if (prev && shallowEqualOptions(prev, nextDomOptions)) return
 		appliedOptionsRef.current = nextDomOptions
-		mounted.update(nextDomOptions)
+		const patch = prev
+			? buildReplacedOptionsPatch(Object.keys(prev), nextDomOptions)
+			: nextDomOptions
+		mounted.update(patch)
 	})
 }
 
@@ -246,21 +215,12 @@ function createReactCalendarRuntime(
 		latestPropsRef.current.resourcesSet?.(rows)
 	}
 	return {
-		controller: createReactController(domProps, latestPropsRef),
+		controller:
+			domProps.controller ?? createReactController(domProps, latestPropsRef),
 		registry,
 		slotCache,
 		portalCounter,
 		reportResourcesSet,
-		hourBridge: createCallbackPortalBridge<IsoDateString>(
-			registry,
-			portalCounter,
-			'legacyHour'
-		),
-		nowBridge: createCallbackPortalBridge<RenderCurrentTimeIndicatorProps>(
-			registry,
-			portalCounter,
-			'legacyNowIndicator'
-		),
 	}
 }
 
@@ -303,18 +263,7 @@ function useCalendarContextSource(
 }
 
 export const IlamyCalendar = (props: IlamyCalendarProps): ReactNode => {
-	const {
-		ref,
-		slots,
-		renderEvent,
-		headerComponent,
-		renderResource,
-		renderEventForm,
-		renderHour,
-		renderCurrentTimeIndicator,
-		children,
-		...domProps
-	} = props
+	const { ref, slots, children, ...domProps } = props
 
 	const hostRef = useRef<HTMLDivElement>(null)
 	const mountedRef = useRef<MountedCalendar | undefined>(undefined)
@@ -333,10 +282,6 @@ export const IlamyCalendar = (props: IlamyCalendarProps): ReactNode => {
 
 	const resolvedSlots = useResolvedReactSlots({
 		slots,
-		headerComponent,
-		renderEvent,
-		renderResource,
-		renderEventForm,
 		slotCache: runtime.slotCache,
 		registry: runtime.registry,
 		portalCounter: runtime.portalCounter,
@@ -349,10 +294,6 @@ export const IlamyCalendar = (props: IlamyCalendarProps): ReactNode => {
 			? runtime.reportResourcesSet
 			: undefined,
 		slots: resolvedSlots,
-		renderHour: renderHour ? runtime.hourBridge : undefined,
-		renderCurrentTimeIndicator: renderCurrentTimeIndicator
-			? runtime.nowBridge
-			: undefined,
 	}
 
 	useCalendarMountSync({
@@ -382,17 +323,7 @@ export const IlamyCalendar = (props: IlamyCalendarProps): ReactNode => {
 				style={{ width: '100%', height: '100%' }}
 			>
 				<div ref={hostRef} style={{ display: 'contents' }} />
-				{portals.map((entry) =>
-					renderPortalEntry(entry, {
-						slots,
-						headerComponent,
-						renderEvent,
-						renderResource,
-						renderEventForm,
-						renderHour,
-						renderCurrentTimeIndicator,
-					})
-				)}
+				{portals.map((entry) => renderPortalEntry(entry, slots))}
 				{children}
 			</div>
 		</CalendarContext.Provider>

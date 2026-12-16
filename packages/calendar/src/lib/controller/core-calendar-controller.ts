@@ -139,7 +139,7 @@ export const createCalendarController = (
 	options: HeadlessCalendarOptions = {}
 ): HeadlessCalendarController => {
 	const timezone = resolveZone(options.timezone)
-	const locale = options.locale ?? 'en-US'
+	const locale = options.locale ?? 'en'
 	const firstDayOfWeek =
 		WEEK_DAYS_NUMBER_MAP[options.firstDayOfWeek ?? 'sunday']
 	const hiddenDays = toHiddenDaysSet(options.hiddenDays, options.weekends)
@@ -188,7 +188,11 @@ export const createCalendarController = (
 	const updateDate = (date: PublicDateInput, notifyCallback: boolean) => {
 		const parsed = parseDate(date, state.timezone)
 		if (!parsed) return
-		const iso = toOffsetIso(parsed)
+		const adjusted =
+			state.view === 'day'
+				? skipHiddenDays(parsed, state.hiddenDays, 1)
+				: parsed
+		const iso = toOffsetIso(adjusted)
 		const visibleRange = computeRange(
 			iso,
 			state.view,
@@ -268,9 +272,7 @@ export const createCalendarController = (
 			state = { ...state, view, currentDate: iso, visibleRange }
 			emit()
 			callbacks.onViewChange?.(view)
-			if (date !== undefined) {
-				callbacks.onDateChange?.(iso, visibleRange)
-			}
+			callbacks.onDateChange?.(iso, visibleRange)
 		},
 
 		nextPeriod: (step) => {

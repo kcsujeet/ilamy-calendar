@@ -1,15 +1,15 @@
 import {
 	type CalendarEvent,
 	type CellInfo,
-	type DomCalendarOptions,
+	type CurrentTimeIndicatorSlotContext,
 	type EventFormSlotContext,
 	type EventSlotContext,
 	formatDate,
 	getFields,
 	type HeaderSlotContext,
+	type HourSlotContext,
 	now,
 	parseDate,
-	type RenderCurrentTimeIndicatorProps,
 	type ResourceSlotContext,
 	type SlotMount,
 	toOffsetIso,
@@ -273,8 +273,7 @@ export function createDomEventFormSlot(): SlotMount<EventFormSlotContext> {
 
 			const note = document.createElement('p')
 			note.className = 'text-xs text-muted-foreground mb-4'
-			note.textContent =
-				'This is a custom form rendered via the renderEventForm prop'
+			note.textContent = 'This is a custom form rendered via slots.eventForm'
 
 			const form = document.createElement('form')
 			form.className = 'space-y-4'
@@ -394,71 +393,87 @@ export function createDomEventFormSlot(): SlotMount<EventFormSlotContext> {
 	}
 }
 
-/** Framework-agnostic `renderHour` callback matching React's `renderHour`. */
-export function createDomRenderHour(
+/** Framework-agnostic `slots.hour` mounter matching React's `CustomHourSlot`. */
+export function createDomHourSlot(
 	timezone: string
-): NonNullable<DomCalendarOptions['renderHour']> {
-	return (container, dateIso) => {
-		const parsed = parseDate(dateIso, timezone)
-		const hour24 = parsed?.hour ?? 0
-		const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12
-		const period = hour24 < 12 ? 'AM' : 'PM'
+): SlotMount<HourSlotContext> {
+	return {
+		mount: (container, initialCtx) => {
+			const render = (ctx: HourSlotContext) => {
+				const parsed = parseDate(ctx.date, timezone)
+				const hour24 = parsed?.hour ?? 0
+				const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12
+				const period = hour24 < 12 ? 'AM' : 'PM'
 
-		const wrap = document.createElement('div')
-		wrap.className = 'flex flex-col items-center leading-tight'
-		const numSpan = document.createElement('span')
-		numSpan.className = 'font-bold text-sm'
-		numSpan.textContent = String(hour12)
-		const periodSpan = document.createElement('span')
-		periodSpan.className = 'text-[10px] opacity-60 uppercase font-medium'
-		periodSpan.textContent = period
+				const wrap = document.createElement('div')
+				wrap.className = 'flex flex-col items-center leading-tight'
+				const numSpan = document.createElement('span')
+				numSpan.className = 'font-bold text-sm'
+				numSpan.textContent = String(hour12)
+				const periodSpan = document.createElement('span')
+				periodSpan.className = 'text-[10px] opacity-60 uppercase font-medium'
+				periodSpan.textContent = period
 
-		wrap.append(numSpan, periodSpan)
-		container.replaceChildren(wrap)
-		return () => container.replaceChildren()
+				wrap.append(numSpan, periodSpan)
+				container.replaceChildren(wrap)
+			}
+			render(initialCtx)
+			return {
+				update: render,
+				destroy: () => container.replaceChildren(),
+			}
+		},
 	}
 }
 
-/** Framework-agnostic `renderCurrentTimeIndicator` callback matching React's indicator. */
-export function createDomRenderCurrentTimeIndicator(
+/** Framework-agnostic `slots.currentTimeIndicator` mounter matching React's indicator. */
+export function createDomCurrentTimeIndicatorSlot(
 	timezone: string,
 	locale: string
-): NonNullable<DomCalendarOptions['renderCurrentTimeIndicator']> {
-	return (container, props: RenderCurrentTimeIndicatorProps) => {
-		const isPrimaryResource = !props.resource || props.resource.id === 'room-a'
-		const showBadge = props.view === 'day' ? isPrimaryResource : true
-		const parsed = parseDate(props.currentTime, timezone)
-		const badgeLabel = parsed
-			? formatDate(parsed, { hour: 'numeric', minute: '2-digit' }, locale)
-			: props.currentTime
+): SlotMount<CurrentTimeIndicatorSlotContext> {
+	return {
+		mount: (container, initialCtx) => {
+			const render = (ctx: CurrentTimeIndicatorSlotContext) => {
+				const isPrimaryResource = !ctx.resource || ctx.resource.id === 'room-a'
+				const showBadge = ctx.view === 'day' ? isPrimaryResource : true
+				const parsed = parseDate(ctx.currentTime, timezone)
+				const badgeLabel = parsed
+					? formatDate(parsed, { hour: 'numeric', minute: '2-digit' }, locale)
+					: ctx.currentTime
 
-		const root = document.createElement('div')
-		const isHorizontal = props.axis === 'horizontal'
-		root.className = isHorizontal
-			? 'relative h-full w-0.5 pointer-events-none flex flex-col items-center'
-			: 'relative w-full h-0.5 pointer-events-none flex items-center'
+				const root = document.createElement('div')
+				const isHorizontal = ctx.axis === 'horizontal'
+				root.className = isHorizontal
+					? 'relative h-full w-0.5 pointer-events-none flex flex-col items-center'
+					: 'relative w-full h-0.5 pointer-events-none flex items-center'
 
-		if (showBadge) {
-			const badge = document.createElement('div')
-			badge.className = isHorizontal
-				? 'absolute top-0 left-1/2 -translate-x-1/2 bg-red-500 text-white text-[10px] sm:text-xs px-1.5 py-0.5 rounded-b-md font-medium shadow-sm whitespace-nowrap z-10'
-				: 'absolute left-0 top-1/2 -translate-y-1/2 bg-red-500 text-white text-[10px] sm:text-xs px-1.5 py-0.5 rounded-r-md font-medium shadow-sm whitespace-nowrap z-10'
-			badge.textContent = badgeLabel
-			root.appendChild(badge)
-		}
+				if (showBadge) {
+					const badge = document.createElement('div')
+					badge.className = isHorizontal
+						? 'absolute top-0 left-1/2 -translate-x-1/2 bg-red-500 text-white text-[10px] sm:text-xs px-1.5 py-0.5 rounded-b-md font-medium shadow-sm whitespace-nowrap z-10'
+						: 'absolute left-0 top-1/2 -translate-y-1/2 bg-red-500 text-white text-[10px] sm:text-xs px-1.5 py-0.5 rounded-r-md font-medium shadow-sm whitespace-nowrap z-10'
+					badge.textContent = badgeLabel
+					root.appendChild(badge)
+				}
 
-		const line = document.createElement('div')
-		line.className = isHorizontal
-			? 'flex-1 w-0.5 bg-red-500'
-			: 'flex-1 h-0.5 bg-red-500'
-		root.appendChild(line)
+				const line = document.createElement('div')
+				line.className = isHorizontal
+					? 'flex-1 w-0.5 bg-red-500'
+					: 'flex-1 h-0.5 bg-red-500'
+				root.appendChild(line)
 
-		container.replaceChildren(root)
-		return () => container.replaceChildren()
+				container.replaceChildren(root)
+			}
+			render(initialCtx)
+			return {
+				update: render,
+				destroy: () => container.replaceChildren(),
+			}
+		},
 	}
 }
 
-/** Disables Saturday/Sunday cells using Temporal so `classesOverride.disabledCell` is visibly demonstrated. */
+/** Disables Saturday/Sunday cells using Temporal so `slotProps.cellDisabled` is visibly demonstrated. */
 export function createWeekendCellDisabled(
 	timezone: string
 ): (cell: CellInfo) => boolean {

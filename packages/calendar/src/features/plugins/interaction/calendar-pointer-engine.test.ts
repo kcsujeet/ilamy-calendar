@@ -151,7 +151,7 @@ describe('attachCalendarInteractions', () => {
 				slotDurationMinutes: 60,
 				snapDurationMinutes: 15,
 				businessHours: { startTime: 9, endTime: 17 },
-				eventConstraint: 'businessHours',
+				disableNonBusinessHours: true,
 			}),
 			onEventClick: (clicked) => clicks.push(clicked),
 			onMoveCommit: (_event, placement) =>
@@ -414,6 +414,102 @@ describe('attachCalendarInteractions', () => {
 		expect(() => dispatch('pointermove', window, 50, 140)).not.toThrow()
 		dispatch('pointerup', window, 50, 140)
 		expect(committed).toBe(0)
+		handle.destroy()
+	})
+
+	it('swaps dragged lane in resourceIds without overwriting with resourceId on cross-resource move (A8)', () => {
+		const root = document.createElement('div')
+		const cR1 = makeRectEl(
+			{
+				'data-cell': 'true',
+				'data-start': '2025-03-12T09:00:00.000Z',
+				'data-end': '2025-03-12T10:00:00.000Z',
+				'data-time-axis': 'vertical',
+				'data-snap-minutes': '15',
+				'data-resource-id': 'r1',
+			},
+			{ top: 100, left: 0, width: 100, height: 60 }
+		)
+		const cR3 = makeRectEl(
+			{
+				'data-cell': 'true',
+				'data-start': '2025-03-12T09:00:00.000Z',
+				'data-end': '2025-03-12T10:00:00.000Z',
+				'data-time-axis': 'vertical',
+				'data-snap-minutes': '15',
+				'data-resource-id': 'r3',
+			},
+			{ top: 100, left: 200, width: 100, height: 60 }
+		)
+		const r1Col = makeRectEl(
+			{ 'data-resource-id': 'r1' },
+			{ top: 100, left: 0, width: 100, height: 60 }
+		)
+		const bar = makeRectEl(
+			{
+				'data-event-id': 'mr-1',
+				'data-drag-axis': 'vertical',
+			},
+			{ top: 100, left: 0, width: 100, height: 60 }
+		)
+		r1Col.appendChild(bar)
+		root.append(cR1, cR3, r1Col)
+		document.body.appendChild(root)
+
+		document.elementsFromPoint = (x, y) => {
+			if (x >= 200 && x <= 300 && y >= 100 && y <= 160) return [cR3, root]
+			return [cR1, r1Col, root]
+		}
+
+		const commits: EventDropInfo[] = []
+		const multiEvent: CalendarEvent = {
+			id: 'mr-1',
+			title: 'Shared',
+			start: mustUtcIso('2025-03-12T09:00:00Z'),
+			end: mustUtcIso('2025-03-12T10:00:00Z'),
+			resourceIds: ['r1', 'r2'],
+		}
+
+		const handle = attachCalendarInteractions({
+			root,
+			getState: () => ({
+				events: [multiEvent],
+				resources: [
+					{ id: 'r1', title: 'R1' },
+					{ id: 'r2', title: 'R2' },
+					{ id: 'r3', title: 'R3' },
+				],
+				timezone: 'UTC',
+				draggableEvents: true,
+			}),
+			onMoveCommit: (_evt, placement) => commits.push(placement),
+		})
+
+		const dispatch = (
+			type: string,
+			target: EventTarget,
+			clientX: number,
+			clientY: number
+		) => {
+			target.dispatchEvent(
+				new PointerEvent(type, {
+					bubbles: true,
+					button: 0,
+					isPrimary: true,
+					pointerId: 1,
+					pointerType: 'mouse',
+					clientX,
+					clientY,
+				})
+			)
+		}
+
+		dispatch('pointerdown', bar, 50, 120)
+		dispatch('pointermove', window, 250, 120)
+		dispatch('pointerup', window, 250, 120)
+
+		expect(commits).toHaveLength(1)
+		expect(commits.at(0)?.resourceIds).toEqual(['r2', 'r3'])
 		handle.destroy()
 	})
 })

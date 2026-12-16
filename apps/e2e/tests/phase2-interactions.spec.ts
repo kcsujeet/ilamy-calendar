@@ -119,7 +119,7 @@ test.describe('Phase 2 headless pointer engine across frameworks', () => {
 			slot: '60',
 			snapDuration: '15',
 			businessHours: '9-17',
-			eventConstraint: 'businessHours',
+			disableNonBusinessHours: 'true',
 			seed,
 		})
 

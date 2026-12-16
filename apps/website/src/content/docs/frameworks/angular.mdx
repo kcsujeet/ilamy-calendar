@@ -14,7 +14,6 @@ Import `@ilamy/calendar/styles.css` once in `src/styles.css` (or before `@import
 import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
-  computed,
   signal,
 } from '@angular/core'
 import type { CalendarEvent, EventsChange } from '@ilamy/calendar'
@@ -33,13 +32,17 @@ const plugins = [interactionPlugin({ dragToCreate: true })]
     <div style="height: 600px">
       <ilamy-calendar
         style="display: block; width: 100%; height: 100%"
-        [options]="calendarOptions()"
+        [events]="events()"
+        [plugins]="plugins"
+        timezone="America/New_York"
+        [nowIndicator]="true"
         (eventsChange)="onEventsChange($event)"
       ></ilamy-calendar>
     </div>
   `,
 })
 export class CalendarComponent {
+  readonly plugins = plugins
   readonly events = signal<CalendarEvent[]>([
     {
       id: '1',
@@ -51,13 +54,6 @@ export class CalendarComponent {
     },
   ])
 
-  readonly calendarOptions = computed(() => ({
-    events: this.events(),
-    plugins,
-    timezone: 'America/New_York',
-    nowIndicator: true,
-  }))
-
   onEventsChange(event: Event): void {
     const change = (event as CustomEvent<EventsChange>).detail
     console.log('Batch change:', change)
@@ -67,7 +63,7 @@ export class CalendarComponent {
 
 ## Element Properties & CustomEvents
 
-`<ilamy-calendar>` exposes direct Angular property bindings for `[options]`, `[events]`, `[resources]`, `[initialView]`, `[initialDate]`, `[timezone]`, `[locale]`, `[unstyled]`, `[slotProps]`, `[slots]`, `[allDaySlot]`, `[scrollTime]`, `[scrollToNow]`, `[plugins]`, `[eventHeight]`, and `[eventSpacing]`. Pass any remaining `DomCalendarOptions` keys (such as `controller`, `businessHours`, `loading`, `eventAllow`, `isCellDisabled`, `className`) inside `[options]`.
+`<ilamy-calendar>` exposes direct Angular property bindings for every `DomCalendarOptions` key (`[events]`, `[resources]`, `[initialView]`, `[initialDate]`, `[views]`, `[firstDayOfWeek]`, `[hiddenDays]`, `[weekends]`, `[timezone]`, `[locale]`, `[translations]`, `[theme]`, `[unstyled]`, `[slotProps]`, `[slots]`, `[allDaySlot]`, `[scrollTime]`, `[scrollToNow]`, `[plugins]`, `[eventHeight]`, `[eventSpacing]`, `[controller]`, `[businessHours]`, `[disableNonBusinessHours]`, `[loading]`, `[eventAllow]`, `[isCellDisabled]`, `[getCellClassName]`, `[className]`, etc.).
 
 Every DOM CustomEvent bubbles with its payload on `(event as CustomEvent).detail`:
 
@@ -179,13 +175,12 @@ If you prefer attaching directly to a plain container element with full `Mounted
 
 ### 3. Reactive External State: `createAngularCalendar` Signals Store
 
-`createAngularCalendar(options)` wraps the headless controller in native Angular `Signal`s (`state`, `currentDate`, `view`, `events`, `resources`, `visibleRange` — all read-only signals) plus navigation/mutation methods and `destroy()`. Unsubscribe cleanly using `DestroyRef` and link it to `<ilamy-calendar>` through `[options]`:
+`createAngularCalendar(options)` wraps the headless controller in native Angular `Signal`s (`state`, `currentDate`, `view`, `events`, `resources`, `visibleRange` — all read-only signals) plus navigation/mutation methods and `destroy()`. Unsubscribe cleanly using `DestroyRef` and link it to `<ilamy-calendar>` through `[controller]="cal.controller"`:
 
 ```ts title="angular-signals-sync.component.ts"
 import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
-  computed,
   DestroyRef,
   inject,
 } from '@angular/core'
@@ -211,7 +206,7 @@ registerIlamyCalendarElement()
 
     <ilamy-calendar
       style="display: block; height: 600px"
-      [options]="options()"
+      [controller]="cal.controller"
       [events]="events"
     ></ilamy-calendar>
   `,
@@ -222,10 +217,6 @@ export class SignalsCalendarComponent {
     timezone: 'America/New_York',
   })
 
-  readonly options = computed(() => ({
-    controller: this.cal.controller,
-  }))
-
   events = [/* ... */]
 
   constructor() {
@@ -235,7 +226,7 @@ export class SignalsCalendarComponent {
 ```
 
 :::tip[Shared controller options]
-When passing `controller: cal.controller` inside `[options]`, set `initialView`, `initialDate`, `timezone`, `onDateChange`, and `onViewChange` on `createAngularCalendar(...)`. To mutate events on a mounted `<ilamy-calendar>`, update your bound `[events]` signal/array rather than calling `cal.addEvent()` directly, so plugin normalization and UI rows stay in sync.
+When passing `[controller]="cal.controller"`, set `initialView`, `initialDate`, `timezone`, `onDateChange`, and `onViewChange` on `createAngularCalendar(...)`. To mutate events on a mounted `<ilamy-calendar>`, update your bound `[events]` signal/array rather than calling `cal.addEvent()` directly, so plugin normalization and UI rows stay in sync.
 :::
 
 ## Live Example

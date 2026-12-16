@@ -300,7 +300,7 @@ See the [Solid 2.0 Guide](/docs/frameworks/solid) for `ref` and `createIlamyCale
 
 ## Angular 22 `SlotMount`
 
-In `@ilamy/calendar/angular`, pass a framework-agnostic `SlotMount<P>` object (`mount(host, initialProps)` returning `{ update(nextProps), destroy() }`) inside `[options].slots` or `[slots]`:
+In `@ilamy/calendar/angular`, pass a framework-agnostic `SlotMount<P>` object (`mount(host, initialProps)` returning `{ update(nextProps), destroy() }`) inside `[slots]`:
 
 ```ts title="event-chip-slot.ts"
 import type { EventSlotContext, SlotMount } from '@ilamy/calendar'
@@ -326,6 +326,6 @@ See the [Angular 22 Guide](/docs/frameworks/angular) for full `<ilamy-calendar>`
 
 ---
 
-## React Render Props
+## All Available `slots` Keys
 
-In `@ilamy/calendar/react`, `renderEvent`, `headerComponent`, `renderResource`, `renderEventForm`, `renderHour`, `renderCurrentTimeIndicator`, and `onMoreEventsClick` continue to work alongside [`useIlamyCalendarContext()`](/docs/components/use-ilamy-calendar-context). For custom `moreEventsDialog` or `recurrenceScopeDialog` overrides — or cross-framework code — prefer `slots`.
+Every adapter supports the same 8 slot regions: `header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, and `currentTimeIndicator`. In React, read live calendar state or actions anywhere inside a custom slot via [`useIlamyCalendarContext()`](/docs/components/use-ilamy-calendar-context).

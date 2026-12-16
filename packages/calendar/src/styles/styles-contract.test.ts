@@ -40,8 +40,12 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 			/--ilamy-(?:bg|fg|surface|muted-fg|primary-fg|danger|font|selection-bg)(?:[^a-z0-9-]|$)/
 		)
 		expect(baseCss).not.toContain('--ilamy-header-gap')
-		expect(baseCss).toContain('@supports (color: light-dark(white, black))')
+		expect(baseCss).toContain('--ilamy-border-dark: #3f3f46')
+		expect(baseCss).toContain("[data-theme='dark']")
+		expect(baseCss).toContain("[data-theme='light']")
+		expect(baseCss).toContain("[data-theme='system']")
 		expect(baseCss).toContain('@media (prefers-color-scheme: dark)')
+		expect(themeCss).toContain("[data-slot-divider='true']")
 	})
 
 	it('hides scrollbar gutters on grid-scroll while preserving scrolling', () => {

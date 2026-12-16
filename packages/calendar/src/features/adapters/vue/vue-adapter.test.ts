@@ -96,7 +96,7 @@ describe('@ilamy/adapter-vue', () => {
 		expect(host.querySelector('[data-testid="ilamy-calendar"]')).toBeNull()
 	})
 
-	it('forwards render props and clears them cleanly when toggled off', async () => {
+	it('renders Vue scoped slots (#event, #hour, #current-time-indicator) and slotProps.cellDisabled, clearing them when toggled off', async () => {
 		const host = document.createElement('div')
 		document.body.appendChild(host)
 
@@ -108,56 +108,57 @@ describe('@ilamy/adapter-vue', () => {
 		const Root = {
 			setup() {
 				return () =>
-					h(IlamyCalendar, {
-						initialDate: todayIso,
-						initialView: 'week',
-						timezone: 'UTC',
-						nowIndicator: true,
-						events: [
-							{
-								id: 'v-render-1',
-								title: 'Vue Render Event',
-								start: `${todayDatePart}T09:00:00Z`,
-								end: `${todayDatePart}T10:00:00Z`,
+					h(
+						IlamyCalendar,
+						{
+							initialDate: todayIso,
+							initialView: 'week',
+							timezone: 'UTC',
+							nowIndicator: true,
+							events: [
+								{
+									id: 'v-render-1',
+									title: 'Vue Render Event',
+									start: `${todayDatePart}T09:00:00Z`,
+									end: `${todayDatePart}T10:00:00Z`,
+								},
+							],
+							slotProps: customOn.value
+								? { cellDisabled: { className: 'vue-disabled-cell' } }
+								: undefined,
+							isCellDisabled: customOn.value
+								? (cell) => cell.start.startsWith(todayDatePart)
+								: undefined,
+							onMoreEventsClick: (_day, evs) => {
+								moreClicks.push(evs.length)
 							},
-						],
-						renderEvent: customOn.value
-							? (container, ctx) => {
-									const span = document.createElement('span')
-									span.dataset.testid = 'vue-custom-ev'
-									span.textContent = `Custom:${ctx.event.title}`
-									container.appendChild(span)
-									return undefined
-								}
-							: undefined,
-						renderHour: customOn.value
-							? (container, iso) => {
-									const span = document.createElement('span')
-									span.dataset.testid = 'vue-custom-hour'
-									span.textContent = `HR:${iso.slice(11, 13)}`
-									container.appendChild(span)
-									return undefined
-								}
-							: undefined,
-						renderCurrentTimeIndicator: customOn.value
-							? (container) => {
-									const span = document.createElement('span')
-									span.dataset.testid = 'vue-custom-now'
-									span.textContent = 'NOW-MARKER'
-									container.appendChild(span)
-									return undefined
-								}
-							: undefined,
-						classesOverride: customOn.value
-							? { disabledCell: 'vue-disabled-cell' }
-							: undefined,
-						isCellDisabled: customOn.value
-							? (cell) => cell.start.startsWith(todayDatePart)
-							: undefined,
-						onMoreEventsClick: (_day, evs) => {
-							moreClicks.push(evs.length)
 						},
-					})
+						customOn.value
+							? {
+									event: ({ event }: { event: { title: string } }) => [
+										h(
+											'span',
+											{ 'data-testid': 'vue-custom-ev' },
+											`Custom:${event.title}`
+										),
+									],
+									hour: ({ date }: { date: string }) => [
+										h(
+											'span',
+											{ 'data-testid': 'vue-custom-hour' },
+											`HR:${date.slice(11, 13)}`
+										),
+									],
+									'current-time-indicator': ({ axis }: { axis?: string }) => [
+										h(
+											'span',
+											{ 'data-testid': 'vue-custom-now' },
+											`NOW:${axis}`
+										),
+									],
+								}
+							: undefined
+					)
 			},
 		}
 
@@ -172,7 +173,7 @@ describe('@ilamy/adapter-vue', () => {
 		).toBeGreaterThan(0)
 		expect(
 			host.querySelector('[data-testid="vue-custom-now"]')?.textContent
-		).toBe('NOW-MARKER')
+		).toBe('NOW:vertical')
 		expect(host.querySelectorAll('.vue-disabled-cell').length).toBeGreaterThan(
 			0
 		)
@@ -195,7 +196,7 @@ describe('@ilamy/adapter-vue', () => {
 		app.unmount()
 	})
 
-	it('clears omitted keys when :options object is replaced', async () => {
+	it('forwards className, theme, disableNonBusinessHours, and function translations as direct Vue props and clears omitted props', async () => {
 		const host = document.createElement('div')
 		document.body.appendChild(host)
 
@@ -205,41 +206,141 @@ describe('@ilamy/adapter-vue', () => {
 		const Root = {
 			setup() {
 				return () =>
-					h(IlamyCalendar, {
-						options: withCustom.value
+					h(
+						IlamyCalendar,
+						withCustom.value
 							? {
 									initialDate: todayIso,
 									initialView: 'week',
 									timezone: 'UTC',
-									renderHour: (container, iso) => {
-										const span = document.createElement('span')
-										span.dataset.testid = 'vue-opts-hour'
-										span.textContent = `OPT:${iso.slice(11, 13)}`
-										container.appendChild(span)
-										return undefined
-									},
+									className: 'vue-direct-root',
+									theme: 'dark',
+									disableNonBusinessHours: true,
+									translations: (key: string) => `vue:${key}`,
+									isCellDisabled: () => true,
 								}
 							: {
 									initialDate: todayIso,
 									initialView: 'week',
 									timezone: 'UTC',
-								},
-					})
+								}
+					)
 			},
 		}
 
 		const app = createApp(Root)
 		app.mount(host)
+		const rootEl = host.querySelector('[data-ilamy-root]')
+		expect(rootEl?.classList.contains('vue-direct-root')).toBe(true)
+		expect(rootEl?.getAttribute('data-theme')).toBe('dark')
+		expect(rootEl?.textContent).toContain('vue:today')
 		expect(
-			host.querySelectorAll('[data-testid="vue-opts-hour"]').length
+			host.querySelectorAll('[data-disabled="true"]').length
 		).toBeGreaterThan(0)
 
 		withCustom.value = false
 		await nextTick()
-		expect(host.querySelectorAll('[data-testid="vue-opts-hour"]').length).toBe(
-			0
-		)
+		expect(rootEl?.classList.contains('vue-direct-root')).toBe(false)
+		expect(rootEl?.hasAttribute('data-theme')).toBe(false)
+		expect(host.querySelectorAll('[data-disabled="true"]').length).toBe(0)
 
+		app.unmount()
+	})
+
+	it('opens default form when no click listener is bound, and suppresses form + fires once when @event-click/@cell-click is bound (A1)', async () => {
+		const host1 = document.createElement('div')
+		document.body.appendChild(host1)
+		const app1 = createApp({
+			render: () =>
+				h(IlamyCalendar, {
+					initialDate: '2026-11-19T09:00:00Z',
+					initialView: 'month',
+					timezone: 'UTC',
+					events: [
+						{
+							id: 'v-1',
+							title: 'Vue Default Dialog',
+							start: '2026-11-19T10:00:00Z',
+							end: '2026-11-19T11:00:00Z',
+						},
+					],
+				}),
+		})
+		app1.mount(host1)
+		await nextTick()
+		host1
+			.querySelector<HTMLElement>('[data-testid="calendar-event-v-1"]')
+			?.click()
+		await nextTick()
+		expect(
+			host1.querySelector('[data-testid="dom-event-dialog"]')
+		).not.toBeNull()
+		app1.unmount()
+
+		const host2 = document.createElement('div')
+		document.body.appendChild(host2)
+		const eventClicks: string[] = []
+		const cellClicks: string[] = []
+		const app2 = createApp({
+			render: () =>
+				h(IlamyCalendar, {
+					initialDate: '2026-11-19T09:00:00Z',
+					initialView: 'month',
+					timezone: 'UTC',
+					events: [
+						{
+							id: 'v-2',
+							title: 'Vue Listener Event',
+							start: '2026-11-19T10:00:00Z',
+							end: '2026-11-19T11:00:00Z',
+						},
+					],
+					onEventClick: (ev: { id: string | number }) => {
+						eventClicks.push(String(ev.id))
+					},
+					onCellClick: (cell: { start: string }) => {
+						cellClicks.push(cell.start)
+					},
+				}),
+		})
+		app2.mount(host2)
+		await nextTick()
+		host2
+			.querySelector<HTMLElement>('[data-testid="calendar-event-v-2"]')
+			?.click()
+		await nextTick()
+		host2
+			.querySelector<HTMLElement>('[data-testid="day-cell-2026-11-20"]')
+			?.click()
+		await nextTick()
+		expect(eventClicks).toEqual(['v-2'])
+		expect(cellClicks).toHaveLength(1)
+		expect(host2.querySelector('[data-testid="dom-event-dialog"]')).toBeNull()
+		app2.unmount()
+	})
+
+	it('forwards second date argument on exposed setView(view, date) (C2)', async () => {
+		const host = document.createElement('div')
+		document.body.appendChild(host)
+		const calRef = ref<InstanceType<typeof IlamyCalendar> | null>(null)
+		const dateChanges: string[] = []
+		const app = createApp({
+			render: () =>
+				h(IlamyCalendar, {
+					ref: calRef,
+					initialDate: '2026-11-19T09:00:00Z',
+					initialView: 'month',
+					timezone: 'UTC',
+					onDateChange: (d: string) => dateChanges.push(d),
+				}),
+		})
+		app.mount(host)
+		await nextTick()
+		;(
+			calRef.value as unknown as { setView: (v: string, d?: string) => void }
+		)?.setView('day', '2026-11-25T10:00:00Z')
+		await nextTick()
+		expect(dateChanges.at(-1)).toBe('2026-11-25T10:00:00+00:00')
 		app.unmount()
 	})
 })

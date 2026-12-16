@@ -56,8 +56,8 @@ test.describe('Custom render props & theme customization parity across all 5 fra
 			const calendar = page.getByTestId('ilamy-calendar')
 			await expect(calendar).toBeVisible()
 
-			// 1. Custom event renderer (renderEvent)
-			const eventToggle = page.getByLabel('Custom event renderer (renderEvent)')
+			// 1. Custom event slot (slots.event)
+			const eventToggle = page.getByLabel('Custom event slot (slots.event)')
 			await eventToggle.click()
 			await expect(
 				calendar.locator('[data-ilamy-slot="event-bar"]').first()
@@ -67,8 +67,8 @@ test.describe('Custom render props & theme customization parity across all 5 fra
 				calendar.locator('[data-ilamy-slot="event-bar"]', { hasText: '★' })
 			).toHaveCount(0)
 
-			// 2. Custom header (headerComponent)
-			const headerToggle = page.getByLabel('Custom header (headerComponent)')
+			// 2. Custom header slot (slots.header)
+			const headerToggle = page.getByLabel('Custom header slot (slots.header)')
 			await headerToggle.click()
 			await expect(calendar.getByTestId('today-btn')).toHaveCount(0)
 			const headerMonth = calendar.locator('.text-amber-500').first()
@@ -81,8 +81,10 @@ test.describe('Custom render props & theme customization parity across all 5 fra
 			await headerToggle.click()
 			await expect(calendar.getByTestId('today-btn')).toBeVisible()
 
-			// 3. Custom disabled cell classes
-			const disabledToggle = page.getByLabel('Custom disabled cell classes')
+			// 3. Custom disabled cell (slotProps.cellDisabled)
+			const disabledToggle = page.getByLabel(
+				'Custom disabled cell (slotProps.cellDisabled)'
+			)
 			await disabledToggle.click()
 			await expect(calendar.getByTestId(SAMPLE_WEEKEND_CELL)).toHaveAttribute(
 				'data-disabled',
@@ -94,10 +96,10 @@ test.describe('Custom render props & theme customization parity across all 5 fra
 				'false'
 			)
 
-			// 4. Custom hour labels (renderHour) & Custom now indicator in Week view
+			// 4. Custom hour labels (slots.hour) & Custom now indicator (slots.currentTimeIndicator) in Week view
 			await selectView(page, 'week')
 
-			const hourToggle = page.getByLabel('Custom hour labels (renderHour)')
+			const hourToggle = page.getByLabel('Custom hour labels (slots.hour)')
 			await hourToggle.click()
 			await expect(
 				calendar
@@ -109,7 +111,9 @@ test.describe('Custom render props & theme customization parity across all 5 fra
 				calendar.locator('[data-ilamy-part="time-axis-hour"] .font-bold')
 			).toHaveCount(0)
 
-			const nowToggle = page.getByLabel('Custom now indicator')
+			const nowToggle = page.getByLabel(
+				'Custom now indicator (slots.currentTimeIndicator)'
+			)
 			await nowToggle.click()
 			await expect(
 				calendar
@@ -121,8 +125,10 @@ test.describe('Custom render props & theme customization parity across all 5 fra
 				calendar.locator('[data-testid="current-time-indicator"] .bg-red-500')
 			).toHaveCount(0)
 
-			// 5. Custom event form (renderEventForm)
-			const formToggle = page.getByLabel('Custom event form (renderEventForm)')
+			// 5. Custom event form slot (slots.eventForm)
+			const formToggle = page.getByLabel(
+				'Custom event form slot (slots.eventForm)'
+			)
 			await formToggle.click()
 			await calendar.getByTestId('new-event-btn').click()
 			const customDialog = page.getByRole('dialog')
@@ -141,10 +147,10 @@ test.describe('Custom render props & theme customization parity across all 5 fra
 			await page.keyboard.press('Escape')
 			await expect(page.getByRole('dialog')).toHaveCount(0)
 
-			// 6. Custom resource renderer (renderResource) in Resources preset
+			// 6. Custom resource slot (slots.resource) in Resources preset
 			await page.getByTestId('preset-resource').click()
 			const resourceToggle = page.getByLabel(
-				'Custom resource renderer (renderResource)'
+				'Custom resource slot (slots.resource)'
 			)
 			await expect(resourceToggle).toBeVisible()
 			await resourceToggle.click()

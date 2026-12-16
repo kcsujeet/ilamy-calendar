@@ -174,4 +174,62 @@ describe('headless calendar controller', () => {
 		ctrl.prevPeriod(fakeClickEvent)
 		expect(ctrl.getState().currentDate).toBe('2026-10-04T10:00:00+00:00')
 	})
+
+	it('uses "en" as default locale when omitted (C2)', () => {
+		const ctrl = createCalendarController({
+			timezone: 'UTC',
+			initialDate: '2026-03-04T10:00:00Z',
+		})
+		expect(ctrl.getState().locale).toBe('en')
+	})
+
+	it('fires onDateChange when switching view with or without an explicit date (A3)', () => {
+		const dateChanges: Array<{ iso: string; start: string; end: string }> = []
+		const ctrl = createCalendarController({
+			timezone: 'UTC',
+			initialDate: '2026-03-04T10:00:00Z',
+			initialView: 'month',
+			onDateChange: (iso, range) => {
+				dateChanges.push({ iso, start: range.start, end: range.end })
+			},
+		})
+
+		ctrl.setView('week')
+		expect(dateChanges).toHaveLength(1)
+		expect(dateChanges.at(0)).toEqual({
+			iso: '2026-03-04T10:00:00+00:00',
+			start: '2026-03-01T00:00:00+00:00',
+			end: '2026-03-07T23:59:59.999+00:00',
+		})
+
+		ctrl.setView('day', '2026-03-05T08:00:00Z')
+		expect(dateChanges).toHaveLength(2)
+		expect(dateChanges.at(1)).toEqual({
+			iso: '2026-03-05T08:00:00+00:00',
+			start: '2026-03-05T00:00:00+00:00',
+			end: '2026-03-05T23:59:59.999+00:00',
+		})
+	})
+
+	it('skips hiddenDays in setCurrentDate and selectDate when view is day (C2)', () => {
+		const dateChanges: string[] = []
+		const ctrl = createCalendarController({
+			timezone: 'UTC',
+			initialDate: '2026-03-04T10:00:00Z',
+			initialView: 'day',
+			hiddenDays: ['saturday', 'sunday'],
+			onDateChange: (iso) => {
+				dateChanges.push(iso)
+			},
+		})
+
+		ctrl.setCurrentDate('2026-03-07T10:00:00Z') // Saturday -> Monday 2026-03-09
+		expect(ctrl.getState().currentDate).toBe('2026-03-09T10:00:00+00:00')
+		expect(ctrl.getState().visibleRange.start).toBe('2026-03-09T00:00:00+00:00')
+		expect(dateChanges).toHaveLength(0)
+
+		ctrl.selectDate('2026-03-08T09:00:00Z') // Sunday -> Monday 2026-03-09
+		expect(ctrl.getState().currentDate).toBe('2026-03-09T09:00:00+00:00')
+		expect(dateChanges).toEqual(['2026-03-09T09:00:00+00:00'])
+	})
 })

@@ -32,6 +32,7 @@ import {
 	formatCalendarHeaderTitle,
 } from './date-time-formatters.utils'
 import { fromFields, getFields, toOffsetIso } from './temporal'
+import { createTranslator } from './i18n/core-translations'
 
 describe('core-date-grid', () => {
 	it('builds hiddenDays sets and returns undefined when empty or all 7 hidden', () => {
@@ -261,5 +262,13 @@ describe('core-resource-filter', () => {
 		expect(
 			formatCalendarHeaderTitle({ ...baseParams, hasResources: true })
 		).toBe('Mar 10 – 14')
+	})
+
+	it('createTranslator accepts a TranslatorFunction directly in translations (Phase 2)', () => {
+		const fnTranslator = createTranslator((key) => `custom:${key}`)
+		expect(fnTranslator('today')).toBe('custom:today')
+
+		const dictTranslator = createTranslator({ today: 'Heute' })
+		expect(dictTranslator('today')).toBe('Heute')
 	})
 })

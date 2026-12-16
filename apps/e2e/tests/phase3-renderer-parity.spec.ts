@@ -267,16 +267,35 @@ test.describe('Phase 3 QA Protocol: Cross-Framework Renderer Parity & Defect Cla
 			expect(axisText).not.toContain('2 PM')
 		}
 
-		// Dark colorScheme respects prefers-color-scheme on standalone @ilamy/calendar/styles.css
+		// Theme prop contract on standalone @ilamy/calendar/styles.css:
+		// 1. Omitted theme stays light even under OS prefers-color-scheme: dark
 		await page.emulateMedia({ colorScheme: 'dark' })
 		await page.goto('/zero-tailwind.html?view=month')
 		await page.waitForSelector('[data-ilamy-root]')
-		const darkBg = await page.evaluate(
-			() =>
-				getComputedStyle(document.querySelector('[data-ilamy-root]')!)
-					.backgroundColor
-		)
-		expect(darkBg).toBe('rgb(9, 9, 11)')
+		const omittedThemeBg = await page.evaluate(() => {
+			const root = document.querySelector('[data-ilamy-root]')
+			return root ? getComputedStyle(root).backgroundColor : null
+		})
+		expect(omittedThemeBg).toBe('rgb(255, 255, 255)')
+
+		// 2. theme="system" follows OS prefers-color-scheme: dark
+		await page.goto('/zero-tailwind.html?view=month&theme=system')
+		await page.waitForSelector('[data-ilamy-root]')
+		const systemDarkBg = await page.evaluate(() => {
+			const root = document.querySelector('[data-ilamy-root]')
+			return root ? getComputedStyle(root).backgroundColor : null
+		})
+		expect(systemDarkBg).toBe('rgb(9, 9, 11)')
+
+		// 3. theme="dark" applies dark even under light OS preference
+		await page.emulateMedia({ colorScheme: 'light' })
+		await page.goto('/zero-tailwind.html?view=month&theme=dark')
+		await page.waitForSelector('[data-ilamy-root]')
+		const explicitDarkBg = await page.evaluate(() => {
+			const root = document.querySelector('[data-ilamy-root]')
+			return root ? getComputedStyle(root).backgroundColor : null
+		})
+		expect(explicitDarkBg).toBe('rgb(9, 9, 11)')
 	})
 
 	test('Checks D & F: region slots mount once without focus loss and produce identical mutation payloads across frameworks', async ({

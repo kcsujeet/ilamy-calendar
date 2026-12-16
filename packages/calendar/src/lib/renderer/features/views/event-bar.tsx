@@ -8,13 +8,13 @@ import type {
 	HeadlessCalendarController,
 } from '../../../../index'
 import { ResizeHandle } from '../../components/resize-handle'
-import { LegacyRenderHost, SlotHost } from '../../components/slot-host'
+import { SlotHost } from '../../components/slot-host'
 import type {
 	DomCalendarEvent,
 	DomCalendarOptions,
-	DomEventRenderContext,
 	RendererActions,
 } from '../../types/renderer.types'
+import { handleCalendarEventClick } from '../../utils/constraints.utils'
 import {
 	type ResolvedEventSurface,
 	resolveEventBarSurface,
@@ -143,7 +143,7 @@ const DefaultEventBarLabel = ({
 				)}
 				<span data-ilamy-part="event-label">
 					{inlineTime && <span data-ilamy-part="event-time">{inlineTime}</span>}
-					{title}
+					<span data-ilamy-part="event-title">{title}</span>
 				</span>
 			</div>
 			<ContinuationStripe edge="end" show={showEndStripe} />
@@ -159,7 +159,6 @@ const EventBarContent = ({
 	isPreview,
 	options,
 	slotContext,
-	legacyContext,
 }: {
 	event: DomCalendarEvent
 	axis: 'horizontal' | 'vertical'
@@ -168,7 +167,6 @@ const EventBarContent = ({
 	isPreview: boolean
 	options: DomCalendarOptions
 	slotContext: EventSlotContext
-	legacyContext: DomEventRenderContext
 }) => {
 	if (options.slots?.event) {
 		return (
@@ -181,16 +179,6 @@ const EventBarContent = ({
 					segment.isStart,
 					segment.isEnd
 				)}
-			/>
-		)
-	}
-	if (options.renderEvent) {
-		return (
-			<LegacyRenderHost
-				context={legacyContext}
-				pointerEventsNone
-				renderFn={options.renderEvent}
-				slotKey={rendererKeys.key.slot(axis, event.id)}
 			/>
 		)
 	}
@@ -436,9 +424,7 @@ const useEventBarProps = ({
 				onPillClick()
 				return
 			}
-			if (options.disableEventClick) return
-			options.onEventClick?.(event)
-			actions.openEditDialog(event)
+			handleCalendarEventClick(options, actions, event)
 		},
 		[onPillClick, options, event, actions]
 	)
@@ -461,17 +447,6 @@ const useEventBarProps = ({
 			timeFormat,
 			openFromKeyboard,
 		]
-	)
-
-	const legacyContext = useMemo<DomEventRenderContext>(
-		() => ({
-			event,
-			segment,
-			view: state.view,
-			timezone: state.timezone,
-			timeFormat,
-		}),
-		[event, segment, state.view, state.timezone, timeFormat]
 	)
 
 	const interaction = actions.pluginRuntime.getInteraction()
@@ -505,13 +480,12 @@ const useEventBarProps = ({
 		divProps,
 		segmentValue,
 		slotContext,
-		legacyContext,
 		resizeEdges,
 	}
 }
 
 export const EventBar = (props: EventBarProps) => {
-	const { divProps, segmentValue, slotContext, legacyContext, resizeEdges } =
+	const { divProps, segmentValue, slotContext, resizeEdges } =
 		useEventBarProps(props)
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: interactive bar supports custom event slot content & pointer drag handles
@@ -520,7 +494,6 @@ export const EventBar = (props: EventBarProps) => {
 				axis={props.axis}
 				event={props.event}
 				isPreview={Boolean(props.isPreview)}
-				legacyContext={legacyContext}
 				options={props.options}
 				segment={segmentValue}
 				slotContext={slotContext}

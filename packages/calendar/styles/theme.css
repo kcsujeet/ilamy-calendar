@@ -144,6 +144,11 @@
 		font-weight: 600;
 	}
 
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='day-banner'][data-today='true']) {
+		background-color: color-mix(in srgb, var(--ilamy-primary) 8%, var(--ilamy-background));
+		color: var(--ilamy-primary);
+	}
+
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-grid-lines='true']) {
 		background-color: var(--ilamy-border);
 	}
@@ -193,6 +198,11 @@
 
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='time-col-header'][data-today='true']) {
 		color: var(--ilamy-primary);
+	}
+
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='time-col-header']:not([data-today='true']) [data-ilamy-part='col-header-label'][data-day-num='true']) {
+		color: var(--ilamy-foreground);
+		font-weight: 600;
 	}
 
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='time-axis']) {
@@ -278,6 +288,10 @@
 
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='time-col'] > [data-ilamy-slot='cell']:not(:last-child):not([data-last-row='true'])) {
 		border-block-end: 1px solid color-mix(in srgb, var(--ilamy-border) 35%, transparent);
+	}
+
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='time-col'] > [data-ilamy-slot='cell'][data-slot-divider='true']:not(:last-child):not([data-last-row='true'])) {
+		border-block-end: 1px dashed color-mix(in srgb, var(--ilamy-border) 50%, transparent);
 	}
 
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='time-col'] > [data-ilamy-slot='cell'][data-hour-end='true']:not(:last-child):not([data-last-row='true'])) {
@@ -833,6 +847,14 @@
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='color-swatch'][data-selected='true']) {
 		outline: 2px solid var(--ilamy-primary);
 		outline-offset: 2px;
+	}
+
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='color-picker-input']),
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='color-hex-input']) {
+		border: 1px solid var(--ilamy-border);
+		border-radius: calc(var(--ilamy-radius) - 0.125rem);
+		background-color: var(--ilamy-background);
+		color: var(--ilamy-foreground);
 	}
 
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='repeat-card']),

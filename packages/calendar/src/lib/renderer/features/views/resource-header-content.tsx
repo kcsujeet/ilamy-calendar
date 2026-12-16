@@ -5,11 +5,8 @@ import type {
 	Resource,
 	ResourceSlotContext,
 } from '../../../../index'
-import { LegacyRenderHost, SlotHost } from '../../components/slot-host'
-import type {
-	DomCalendarOptions,
-	DomResourceRenderContext,
-} from '../../types/renderer.types'
+import { SlotHost } from '../../components/slot-host'
+import type { DomCalendarOptions } from '../../types/renderer.types'
 import { rendererKeys } from '../../utils/keys.utils'
 
 interface ResourceHeaderContentProps {
@@ -34,10 +31,6 @@ export const ResourceHeaderContent = ({
 		}),
 		[resource, state.view, options.orientation]
 	)
-	const legacyCtx = useMemo<DomResourceRenderContext>(
-		() => ({ resource, view: state.view }),
-		[resource, state.view]
-	)
 	const slotKey = rendererKeys.key.slot('resource', resource.id)
 
 	if (options.slots?.resource) {
@@ -45,15 +38,6 @@ export const ResourceHeaderContent = ({
 			<SlotHost
 				context={slotCtx}
 				slot={options.slots.resource}
-				slotKey={slotKey}
-			/>
-		)
-	}
-	if (options.renderResource) {
-		return (
-			<LegacyRenderHost
-				context={legacyCtx}
-				renderFn={options.renderResource}
 				slotKey={slotKey}
 			/>
 		)

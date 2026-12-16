@@ -45,7 +45,7 @@ describe('core-translations', () => {
 		expect(partial('month')).toBe('Month')
 		expect(partial('customKey', 'Custom Fallback')).toBe('Custom Fallback')
 
-		const custom = createTranslator({ today: 'Ignored' }, (key) => `fn:${key}`)
+		const custom = createTranslator((key) => `fn:${key}`)
 		expect(custom('today')).toBe('fn:today')
 	})
 })

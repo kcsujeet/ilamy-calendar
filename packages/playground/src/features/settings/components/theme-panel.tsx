@@ -19,32 +19,32 @@ interface RenderPropToggle {
 const RENDER_PROP_TOGGLES: RenderPropToggle[] = [
 	{
 		name: 'useCustomEventRenderer',
-		label: 'Custom event renderer (renderEvent)',
+		label: 'Custom event slot (slots.event)',
 	},
 	{
 		name: 'useCustomResourceRenderer',
-		label: 'Custom resource renderer (renderResource)',
+		label: 'Custom resource slot (slots.resource)',
 		resourceOnly: true,
 	},
 	{
 		name: 'useCustomCalendarHeader',
-		label: 'Custom header (headerComponent)',
+		label: 'Custom header slot (slots.header)',
 	},
 	{
 		name: 'useCustomEventForm',
-		label: 'Custom event form (renderEventForm)',
+		label: 'Custom event form slot (slots.eventForm)',
 	},
 	{
 		name: 'useCustomCurrentTimeIndicator',
-		label: 'Custom now indicator',
+		label: 'Custom now indicator (slots.currentTimeIndicator)',
 	},
 	{
 		name: 'useCustomHourRenderer',
-		label: 'Custom hour labels (renderHour)',
+		label: 'Custom hour labels (slots.hour)',
 	},
 	{
 		name: 'useCustomClasses',
-		label: 'Custom disabled cell classes',
+		label: 'Custom disabled cell (slotProps.cellDisabled)',
 	},
 ]
 

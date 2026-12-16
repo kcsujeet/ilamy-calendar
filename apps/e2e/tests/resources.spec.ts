@@ -885,6 +885,49 @@ test.describe('editing a cross-resource event', () => {
 		expect(row.resourceIds).toEqual(['v1', 'v3', 'v28'])
 		expect(row.resourceId).toBeNull()
 	})
+
+	test('dragging one lane of a resourceIds event swaps only that lane (A8)', async ({
+		page,
+	}) => {
+		await gotoScenario(page, {
+			scenario: 'venue-rooms',
+			view: 'day',
+			orientation: 'horizontal',
+			plugins: ['interaction'],
+			settings: { height: '700px' },
+		})
+		const calendar = new CalendarPage(page)
+		await settleAnimations(page)
+		const source = page.getByTestId('calendar-event-q-multi').first()
+		const target = page.locator(lane('v2', '2025-03-12T13:00:00.000Z')).first()
+		const srcBox = await source.boundingBox()
+		const dstBox = await target.boundingBox()
+		if (!(srcBox && dstBox)) {
+			throw new Error('multi-resource source or target lane is not laid out')
+		}
+		await page.mouse.move(srcBox.x + 12, srcBox.y + srcBox.height / 2)
+		await page.mouse.down()
+		for (let step = 1; step <= 8; step += 1) {
+			await page.mouse.move(
+				srcBox.x + 12 + ((dstBox.x + 12 - (srcBox.x + 12)) * step) / 8,
+				srcBox.y +
+					srcBox.height / 2 +
+					((dstBox.y + dstBox.height / 2 - (srcBox.y + srcBox.height / 2)) *
+						step) /
+						8
+			)
+		}
+		await releasePointer(page)
+
+		await expect
+			.poll(async () => (await calendar.eventChanges()).length)
+			.toBe(1)
+		const row = await calendar.eventNamed('Multi')
+		expect(row.resourceIds).toEqual(['v3', 'v28', 'v2'])
+		expect(row.resourceId).toBeNull()
+		const [change] = await calendar.eventChanges()
+		expect(change.scope).toBeNull()
+	})
 })
 
 /*

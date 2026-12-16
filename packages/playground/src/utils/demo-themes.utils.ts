@@ -160,6 +160,9 @@ const CUSTOM_SLOT_ALL_DAY_ROW_CLASS = [
 const CUSTOM_SLOT_EVENT_BAR_CLASS =
 	"[&:not([data-custom-color='true'])]:bg-blue-500 [&:not([data-custom-color='true'])]:text-white"
 
+const CUSTOM_SLOT_CELL_CLASS =
+	"[&:not([data-last-col='true'])]:border-r [&:not([data-ilamy-part='all-day-cell'])]:border-b"
+
 const CUSTOM_SLOT_PROPS_LIGHT: Partial<
 	Record<CalendarSlotName, SlotStyleProps>
 > = {
@@ -250,27 +253,30 @@ const CUSTOM_SLOT_PROPS_LIGHT: Partial<
 		},
 	},
 	cell: {
+		className: CUSTOM_SLOT_CELL_CLASS,
 		style: {
 			backgroundColor: '#ffffff',
-			borderRight: '1px solid #d6d3d1',
-			borderBottom: '1px solid #d6d3d1',
+			borderColor: '#d6d3d1',
+			borderStyle: 'solid',
 			padding: '6px',
 		},
 	},
 	cellToday: {
+		className: CUSTOM_SLOT_CELL_CLASS,
 		style: {
 			backgroundColor: '#fef3c7',
-			borderRight: '1px solid #d6d3d1',
-			borderBottom: '1px solid #d6d3d1',
+			borderColor: '#d6d3d1',
+			borderStyle: 'solid',
 			padding: '6px',
 		},
 	},
 	cellNonBusiness: {
+		className: CUSTOM_SLOT_CELL_CLASS,
 		style: {
 			backgroundColor: '#f5f5f4',
 			color: '#78716c',
-			borderRight: '1px solid #d6d3d1',
-			borderBottom: '1px solid #d6d3d1',
+			borderColor: '#d6d3d1',
+			borderStyle: 'solid',
 			padding: '6px',
 		},
 	},
@@ -383,27 +389,30 @@ const CUSTOM_SLOT_PROPS_DARK: Partial<
 		},
 	},
 	cell: {
+		className: CUSTOM_SLOT_CELL_CLASS,
 		style: {
 			backgroundColor: '#1c1917',
-			borderRight: '1px solid #44403c',
-			borderBottom: '1px solid #44403c',
+			borderColor: '#44403c',
+			borderStyle: 'solid',
 			padding: '6px',
 		},
 	},
 	cellToday: {
+		className: CUSTOM_SLOT_CELL_CLASS,
 		style: {
 			backgroundColor: '#451a03',
-			borderRight: '1px solid #44403c',
-			borderBottom: '1px solid #44403c',
+			borderColor: '#44403c',
+			borderStyle: 'solid',
 			padding: '6px',
 		},
 	},
 	cellNonBusiness: {
+		className: CUSTOM_SLOT_CELL_CLASS,
 		style: {
 			backgroundColor: '#292524',
 			color: '#a8a29e',
-			borderRight: '1px solid #44403c',
-			borderBottom: '1px solid #44403c',
+			borderColor: '#44403c',
+			borderStyle: 'solid',
 			padding: '6px',
 		},
 	},

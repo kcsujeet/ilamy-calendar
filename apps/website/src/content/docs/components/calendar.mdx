@@ -94,19 +94,17 @@ Valid package entry points are `@ilamy/calendar` (headless core), `@ilamy/calend
 | `resourcesSet` | `(resources: Resource[]) => void` | - | Called once the resource list is set and after every change |
 | `onResourcesError` | `(error: unknown) => void` | `console.error` | With a `resources` function: called when a fetch fails. The resources on screen stay. Navigating does not retry it unless `refetchResourcesOnNavigate` is set |
 | `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | Resource axis arrangement. Only applies when `resources` is set. |
-| `renderResource` | `(resource: Resource) => ReactNode` | - | Custom renderer for resource header cells. |
 | `weekViewGranularity` | `'hourly' \| 'daily'` | `'hourly'` | Week-view slot granularity when `resources` is set. |
 | `initialView` | `CalendarView` (`'month' \| 'week' \| 'day'`, or a plugin view name such as `'year'` / `'agenda'`) | `'month'` | Sets the initial view when the calendar loads. `CalendarView` is `string` so plugins can register extra views. |
 | `views` | `CalendarView[]` | Active core + plugin views | Restricts or reorders the view buttons shown in the default header switcher. |
 | `initialDate` | `PublicDateInput` (`string \| Date \| undefined`) | `undefined` (today's date) | Sets the initial date displayed when the calendar loads. When undefined, defaults to today's date |
 | `firstDayOfWeek` | `'sunday' \| 'monday' \| 'tuesday' \| 'wednesday' \| 'thursday' \| 'friday' \| 'saturday'` | `'sunday'` | The first day of the week to display. It decides the week start whatever the `locale` (fr and de weeks start on Monday, ar on Saturday), so set it to match your locale's convention |
 | `dayMaxEvents` | `number` | `4` | Maximum number of events to display in a day cell |
-| `renderEvent` | `(event: CalendarEvent, segment: EventSegment) => ReactNode` | - | Custom function to render individual events. `segment` says which slice of the event this bar is drawing. The agenda plugin calls it once per listed day, for the row's title |
 | `locale` | `string` | `'en'` | BCP 47 locale tag for `Intl.DateTimeFormat` formatting (e.g., `"en"`, `"fr"`, `"de"`, `"ja"`) |
-| `timezone` | `string` | Whatever your local timezone is | IANA timezone for date handling (e.g., `"UTC"`, `"America/New_York"`) |
+| `timezone` | `string` | Resolved local IANA timezone | IANA timezone for date handling (e.g., `"UTC"`, `"America/New_York"`) |
 | `timeFormat` | `'12-hour' \| '24-hour'` | `'12-hour'` | Time format for times in week and day views. `'12-hour'` shows '1:00 PM' (and '1 PM' in the hour gutter); `'24-hour'` shows '13:00' on event bars and in the form, but only the hour ('13') in the gutter |
-| `slotHeaderFormat` | `Intl.DateTimeFormatOptions` | - | How the time-gutter labels are written, in your `locale` and `timezone`, e.g. `{ hour: '2-digit', minute: '2-digit', hour12: false }`. When the options leave out `hour12` and `hourCycle`, a `timeFormat` you passed decides; without one, the locale does. `renderHour` takes precedence. Format strings and functions are not supported. |
-| `eventTimeFormat` | `Intl.DateTimeFormatOptions` | - | How the time on an event bar is written. `renderEvent` takes precedence. |
+| `slotHeaderFormat` | `Intl.DateTimeFormatOptions` | - | How the time-gutter labels are written, in your `locale` and `timezone`, e.g. `{ hour: '2-digit', minute: '2-digit', hour12: false }`. When the options leave out `hour12` and `hourCycle`, a `timeFormat` you passed decides; without one, the locale does. `slots.hour` takes precedence. Format strings and functions are not supported. |
+| `eventTimeFormat` | `Intl.DateTimeFormatOptions` | - | How the time on an event bar is written. `slots.event` takes precedence. |
 | `displayEventTime` | `boolean` | `true` | Whether the built-in event bar shows the event's time. All-day events never show one. |
 | `displayEventEnd` | `boolean` | `false` in month, `true` in time-grid | Whether the time on an event bar runs to the end, e.g. `9:30 – 10:30 AM`. |
 | `dayHeaderFormat` | `Intl.DateTimeFormatOptions` | Weekday over day number | How a day header is written, e.g. `{ weekday: 'long' }` gives "Wednesday". When set, the formatted text is the whole header, with no day number added. Applies to week, day, month and resource headers. |
@@ -124,34 +122,27 @@ Valid package entry points are `@ilamy/calendar` (headless core), `@ilamy/calend
 | `weekNumbers` | `boolean` | - | Unset keeps the default: the week number sits in the corner of the week and resource week headers (the number of the week's first drawn day), and month view shows none. `true` also shows a number at the start of each month row, counted from the row's first day. `false` hides week numbers everywhere. Resource month grids show no week numbers. |
 | `weekNumberCalculation` | `'local' \| 'ISO'` | `'local'` | How a week is counted: the locale's own count, ISO 8601 (week 1 holds the first Thursday; it only changes the number, set `firstDayOfWeek` for Monday weeks). |
 | `stickyViewHeader` | `boolean` | `true` | Whether to stick the view header to the top |
-| `viewHeaderClassName` | `string` | `''` | Custom class name for the view header |
-| `headerComponent` | `ReactNode` | `null` | Custom header component to render above the calendar |
-| `headerClassName` | `string` | `undefined` | Custom class name applied to the calendar header (the toolbar with navigation and view controls). |
-| `renderCurrentTimeIndicator` | `(context: RenderCurrentTimeIndicatorProps) => ReactNode` | - | Custom function to render the current time indicator (line). |
-| `renderHour` | `(date: IsoDateString) => ReactNode` | - | Custom function to render hour labels in the time gutter of day and week views. Receives an ISO 8601 string for the hour. |
 | `disableCellClick` | `boolean` | `false` | Disable cell click interactions |
 | `disableEventClick` | `boolean` | `false` | Disable event click interactions |
 | `eventAllow` | `(dropInfo: EventDropInfo, draggedEvent: CalendarEvent) => boolean` | - | Veto a candidate placement while an event is dragged or resized with `interactionPlugin`. `dropInfo` is `{ start, end, allDay, resourceId? }`; `draggedEvent` is the event before the drag. Returning `false` shows the not-allowed cursor and a release there changes nothing |
-| `eventConstraint` | `'businessHours'` | `undefined` | Constrains event moves, resizes, and event-form edits to fit inside `businessHours`. |
-| `selectConstraint` | `'businessHours'` | `undefined` | Constrains drag-to-create selections and new-event form bounds to fit inside `businessHours`. |
+| `disableNonBusinessHours` | `boolean` | `false` | Constrains event moves, resizes, range selections, and event-form edits to fit inside `businessHours`. |
 | `eventSpacing` | `number` | `1` | Spacing (in pixels) between events in calendar views. Allows customizable gaps between events for better visual clarity. |
 | `eventHeight` | `number` | `24` | Height (in pixels) of event bars in horizontal grid views (month, resource month, resource week horizontal). Increase to show multi-line content like title + time. Does not affect day/week views which scale with event duration. |
-| `businessHours` | `BusinessHours \| BusinessHours[]` | `undefined` | Shades non-business days and hours (and hides them when `hideNonBusinessHours` is set). Pair with `eventConstraint="businessHours"` and/or `selectConstraint="businessHours"` to enforce them. |
-| `renderEventForm` | `(props: EventFormProps) => ReactNode` | `undefined` | Custom function to render the event form for creating and editing events. When provided, replaces the default event form. |
+| `businessHours` | `BusinessHours \| BusinessHours[]` | `undefined` | Shades non-business days and hours (and hides them when `hideNonBusinessHours` is set). Pass `disableNonBusinessHours` to enforce them. |
+| `controller` | `HeadlessCalendarController` | `undefined` | External headless controller created with `createCalendarController` for sharing state with controls outside `<IlamyCalendar>`. |
+| `theme` | `'light' \| 'dark' \| 'system'` | `undefined` (light, or `.dark` ancestor) | Controls light/dark color tokens (`data-theme`). Pass `'system'` to follow OS `prefers-color-scheme: dark`. |
 | `unstyled` | `boolean` | `false` | Disables the default `@layer ilamy.theme` visual styles while preserving structural layout geometry. See [Styling & Themes](/docs/customization/styling). |
-| `slotProps` | `CalendarSlotProps` | `undefined` | Per-slot `{ className, style }` overrides for every semantic calendar part. See [Styling & Themes](/docs/customization/styling). |
-| `slots` | `ReactCalendarSlots` | `undefined` | Replace full calendar regions (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`). See [Components & Region Slots](/docs/customization/components). |
+| `slotProps` | `CalendarSlotProps` | `undefined` | Per-slot `{ className, style }` overrides for every semantic calendar part (including `header`, `viewHeader`, `cellDisabled`, `cellNonBusiness`). See [Styling & Themes](/docs/customization/styling). |
+| `slots` | `ReactCalendarSlots` | `undefined` | Replace full calendar regions (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, `currentTimeIndicator`). See [Components & Region Slots](/docs/customization/components). |
 | `className` | `string` | `undefined` | Custom class name applied to the root calendar element. |
-| `classesOverride` | `CalendarClassesOverride` | `undefined` | Custom class names to override default styling for disabled cells. |
-| `translations` | `Partial<Translations> \| Record<string, string>` | - | Partial translations object for internationalization (missing keys fall back to English). If both `translations` and `translator` are provided, `translator` takes priority. |
-| `translator` | `TranslatorFunction` | - | Translator function for internationalization. Takes priority over translations object if both are provided. |
+| `translations` | `TranslationsInput` (`Partial<Translations> \| Record<string, string> \| TranslatorFunction`) | - | Partial translations object (missing keys fall back to English) or a custom lookup function. |
 
 ### Event Handlers
 
 | Prop | Type | Description |
 |------|------|-------------|
 | `onEventClick` | `(event: CalendarEvent) => void` | Called when an event is clicked |
-| `onCellClick` | `(info: CellInfo) => void` | Called when a date cell is clicked. Receives a `CellInfo` object with `start`, `end` (`IsoDateString`), `allDay`, and optional `resource`. |
+| `onCellClick` | `(info: CellInfo) => void` | Called when a date cell is clicked. Receives a `CellInfo` object with `start`, `end` (`IsoDateString`), `allDay`, `isOutsideMonth`, and optional `resource`. |
 | `onRangeSelect` | `(selection: CellInfo, openEventForm: (input: OpenEventFormInput) => void) => void` | Called when a `dragToCreate` range selection completes in `interactionPlugin`. Omit to open the built-in event form prefilled with `selection`. |
 | `isCellDisabled` | `(info: CellInfo) => boolean` | Return `true` to disable a cell: blocks event-creation clicks, rejects drops onto the cell, and grays it out. |
 | `getCellClassName` | `(info: CellInfo) => string` | Return extra CSS classes for a cell from custom logic (unavailability styling, on-call windows, etc.). Receives the same `CellInfo` as `onCellClick`. Unlike `isCellDisabled`, this is purely visual: cells stay clickable and keep accepting drops. Return `''` for cells you do not want to style. |
@@ -201,7 +192,7 @@ function MyCalendar() {
 
 ### Internationalization
 
-The calendar supports comprehensive internationalization including locale-based formatting, custom translations, and translator functions. For detailed documentation and examples, see the [Internationalization guide](/docs/features/internationalization).
+The calendar supports comprehensive internationalization including locale-based formatting, partial translation objects, and custom `translations` functions. For detailed documentation and examples, see the [Internationalization guide](/docs/features/internationalization).
 
 ### Time Format Configuration
 
@@ -233,23 +224,24 @@ function MyCalendar() {
 
 ### Custom Event Rendering
 
-```tsx title="Custom Event Renderer"
+```tsx title="Custom Event Slot"
+import type { EventSlotContext } from '@ilamy/calendar';
 import { IlamyCalendar } from '@ilamy/calendar/react';
 
-function CustomCalendar() {
-  // `segment` says which slice of the event this bar draws; see
-  // "Drawing a cut event" below.
-  const renderEvent = (event, segment) => (
+function CustomEvent({ event }: EventSlotContext) {
+  return (
     <div className="px-2 py-1 rounded bg-blue-100 text-blue-800">
       <div className="font-semibold">{event.title}</div>
       <div className="text-xs">{event.description}</div>
     </div>
   );
+}
 
+function CustomCalendar() {
   return (
     <IlamyCalendar
       events={events}
-      renderEvent={renderEvent}
+      slots={{ event: CustomEvent }}
       onEventClick={(event) => alert(`Clicked: ${event.title}`)}
       onCellClick={(info) => console.log('Selected date:', info.start, info.end)}
     />
@@ -260,23 +252,25 @@ function CustomCalendar() {
 ### Drawing a cut event
 
 A booking longer than the row it starts in is drawn as one bar per row, and
-`renderEvent` runs once for each. The second argument says which slice you have,
+`slots.event` runs once for each. `segment` says which slice you have,
 so you can square the cut edge and round the real one:
 
 ```tsx
 <IlamyCalendar
   events={events}
-  renderEvent={(event, segment) => (
-    <div
-      className={cn(
-        'px-2 py-1 bg-blue-100 text-blue-800',
-        segment.isStart ? 'rounded-l' : 'rounded-l-none',
-        segment.isEnd ? 'rounded-r' : 'rounded-r-none'
-      )}
-    >
-      {event.title}
-    </div>
-  )}
+  slots={{
+    event: ({ event, segment }) => (
+      <div
+        className={cn(
+          'px-2 py-1 bg-blue-100 text-blue-800',
+          segment.isStart ? 'rounded-l' : 'rounded-l-none',
+          segment.isEnd ? 'rounded-r' : 'rounded-r-none'
+        )}
+      >
+        {event.title}
+      </div>
+    ),
+  }}
 />
 ```
 
@@ -297,7 +291,7 @@ stays in view when a calendar taller than the window scrolls with the page,
 below the view header if `stickyViewHeader` pins it there. FullCalendar only
 does that with `height: 'auto'`, where it has no scroller of its own.
 
-A custom `renderEvent` owns its markup, so nothing in it sticks unless you ask.
+A custom `slots.event` owns its markup, so nothing in it sticks unless you ask.
 Each grid publishes, as two CSS custom properties on its scroll viewport, how
 far into it the reader cannot see: past its own sticky resource column and
 header, and past whatever hides it from outside (the top of the window, or a
@@ -317,13 +311,15 @@ resource column instead of beside it:
 ```tsx
 <IlamyCalendar
   events={events}
-  renderEvent={(event) => (
-    <div className="h-full px-1 bg-blue-100 text-blue-800">
-      <span className="sticky left-(--ilamy-sticky-left) top-(--ilamy-sticky-top) inline-block max-w-full">
-        {event.title}
-      </span>
-    </div>
-  )}
+  slots={{
+    event: ({ event }) => (
+      <div className="h-full px-1 bg-blue-100 text-blue-800">
+        <span className="sticky left-(--ilamy-sticky-left) top-(--ilamy-sticky-top) inline-block max-w-full">
+          {event.title}
+        </span>
+      </div>
+    ),
+  }}
 />
 ```
 
@@ -338,7 +334,7 @@ resource column instead of beside it:
 
 ### Custom Event Bar Height
 
-By default, event bars in month view are 24px tall — enough for a single line of text. Use `eventHeight` to increase the height and show more content, such as a title and time range on separate lines. Pair with `renderEvent` for full control over what's displayed.
+By default, event bars in month view are 24px tall — enough for a single line of text. Use `eventHeight` to increase the height and show more content, such as a title and time range on separate lines. Pair with `slots.event` for full control over what's displayed.
 
 ```tsx title="Multi-Line Event Bars"
 import { IlamyCalendar } from '@ilamy/calendar/react';
@@ -348,15 +344,17 @@ function MyCalendar() {
     <IlamyCalendar
       events={events}
       eventHeight={48}
-      renderEvent={(event) => (
-        <div className="h-full w-full bg-blue-500 text-white px-1 rounded-md overflow-clip">
-          <p className="text-xs font-semibold">{event.title}</p>
-          <p className="text-[10px] opacity-80">
-            {new Date(event.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} –{' '}
-            {new Date(event.end).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-          </p>
-        </div>
-      )}
+      slots={{
+        event: ({ event }) => (
+          <div className="h-full w-full bg-blue-500 text-white px-1 rounded-md overflow-clip">
+            <p className="text-xs font-semibold">{event.title}</p>
+            <p className="text-[10px] opacity-80">
+              {new Date(event.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} –{' '}
+              {new Date(event.end).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+            </p>
+          </div>
+        ),
+      }}
     />
   );
 }
@@ -540,7 +538,7 @@ const plugins = [yearPlugin()];
 
 ## Business Hours
 
-Shade working days and hours on the calendar grid (and optionally hide closed hours with `hideNonBusinessHours`). Matching FullCalendar, `businessHours` provides visual shading only by default — opt into hard enforcement with `eventConstraint="businessHours"` and/or `selectConstraint="businessHours"`.
+Shade working days and hours on the calendar grid (and optionally hide closed hours with `hideNonBusinessHours`). Matching FullCalendar, `businessHours` provides visual shading only by default — opt into hard enforcement with `disableNonBusinessHours`.
 
 ```tsx title="Configuring Business Hours"
 import { IlamyCalendar } from '@ilamy/calendar/react';
@@ -554,8 +552,7 @@ function BusinessCalendar() {
         startTime: 9,  // 9 AM
         endTime: 17,   // 5 PM
       }}
-      eventConstraint="businessHours"
-      selectConstraint="businessHours"
+      disableNonBusinessHours
     />
   );
 }
@@ -596,7 +593,7 @@ When passing an **array** of `BusinessHours` objects, each entry must include `d
 
 ### startTime
 
-Inclusive start boundary. Use a whole number (`0`–`24`) for on-the-hour boundaries or an `'HH:mm'` string for sub-hour boundaries such as `'09:15'`. Fractional numbers are not supported and round to the nearest whole hour. Outside hours are shaded, and blocked when `eventConstraint="businessHours"` or `selectConstraint="businessHours"` is set.
+Inclusive start boundary. Use a whole number (`0`–`24`) for on-the-hour boundaries or an `'HH:mm'` string for sub-hour boundaries such as `'09:15'`. Fractional numbers are not supported and round to the nearest whole hour. Outside hours are shaded, and blocked when `disableNonBusinessHours` is set.
 
 **Type:** `number (0-24) | string ('HH:mm')`
 **Default:** `9`
@@ -691,7 +688,7 @@ function BusinessWeekCalendar() {
 <IlamyCalendar events={events} initialView="month" weekends={false} />
 ```
 
-An event that runs across a hidden day is drawn as one bar over the days that are drawn. One that starts or ends on a hidden day is cut at the nearest day that is drawn (`isStart` or `isEnd` in the `renderEvent` segment is `false` there), and one that lies wholly on hidden days is not drawn.
+An event that runs across a hidden day is drawn as one bar over the days that are drawn. One that starts or ends on a hidden day is cut at the nearest day that is drawn (`isStart` or `isEnd` in `slots.event`'s `segment` is `false` there), and one that lies wholly on hidden days is not drawn.
 
 :::note
 Events that fall on hidden days are not deleted — they simply aren't visible while those days are hidden. They are still returned by your callbacks and shown by the year view and the agenda view.
@@ -773,9 +770,9 @@ What a drop does:
 - **A timed event dropped on the all-day row becomes all-day** and covers that one day, ending at the next midnight.
 - **A multi-day all-day event keeps its whole days** when it moves.
 - **Dropping an event where it already is changes nothing.** No callback fires and the recurring scope dialog does not open.
-- **A disabled cell or constraint refuses the drop**: a cell `isCellDisabled` returns `true` for, or outside `businessHours` when `eventConstraint="businessHours"` is set.
+- **A disabled cell or constraint refuses the drop**: a cell `isCellDisabled` returns `true` for, or outside `businessHours` when `disableNonBusinessHours` is set.
 
-An event bar can be focused with the keyboard, and Enter or Space opens it, the same as a click (`onEventClick` runs, and `disableEventClick` is honoured). A key pressed inside your own `renderEvent` content is left to that content. Moving and resizing need a pointer for now.
+An event bar can be focused with the keyboard, and Enter or Space opens it, the same as a click (`onEventClick` runs, and `disableEventClick` is honoured). A key pressed inside your own `slots.event` content is left to that content. Moving and resizing need a pointer for now.
 
 ## Formatting times and dates
 
@@ -802,7 +799,7 @@ Six props change how the calendar writes times and dates. Each takes `Intl.DateT
 />
 ```
 
-Only the options object is supported: no format strings or functions. Use `renderHour` or `renderEvent` for anything else.
+Only the options object is supported: no format strings or functions. Use `slots.hour` or `slots.event` for anything else.
 
 `weekNumbers` and `weekNumberCalculation` control week numbers. By default the week and resource-week headers show one and the month view shows none; `weekNumbers` adds a number to each month row and `weekNumbers={false}` removes them all. A week is numbered by its first drawn day, so the header, the month row and a `hiddenDays` week agree. `weekNumberCalculation="ISO"` counts ISO 8601 weeks; it does not make weeks start on Monday, `firstDayOfWeek` does.
 
@@ -812,29 +809,32 @@ Only the options object is supported: no format strings or functions. Use `rende
 
 ## Custom Hour Labels
 
-Customize how hour labels are displayed in the time gutter of day and week views using the `renderHour` prop.
+Customize how hour labels are displayed in the time gutter of day and week views using `slots.hour`:
 
 ```tsx title="Custom Hour Labels"
+import type { HourSlotContext } from '@ilamy/calendar';
 import { IlamyCalendar } from '@ilamy/calendar/react';
+
+function CustomHour({ date }: HourSlotContext) {
+  const d = new Date(date);
+  return (
+    <div className="flex flex-col items-center">
+      <span className="text-sm font-medium">
+        {d.toLocaleTimeString([], { hour: 'numeric', hour12: true })}
+      </span>
+      <span className="text-xs text-muted-foreground">
+        {d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
+      </span>
+    </div>
+  );
+}
 
 function MyCalendar() {
   return (
     <IlamyCalendar
       events={events}
       initialView="week"
-      renderHour={(dateIso) => {
-        const d = new Date(dateIso);
-        return (
-          <div className="flex flex-col items-center">
-            <span className="text-sm font-medium">
-              {d.toLocaleTimeString([], { hour: 'numeric', hour12: true })}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
-            </span>
-          </div>
-        );
-      }}
+      slots={{ hour: CustomHour }}
     />
   );
 }
@@ -842,14 +842,15 @@ function MyCalendar() {
 
 ## Custom Current Time Indicator
 
-You can fully customize the "current time" line that appears in day and week views using the `renderCurrentTimeIndicator` prop.
+You can fully customize the "current time" line that appears in day and week views using `slots.currentTimeIndicator`.
 
 Branch on `axis`: horizontal resource hour grids (resource day/week horizontal) pass `axis === 'horizontal'` and expect a **vertical** line positioned with `left`; vertical day/week grids pass `axis === 'vertical'` and expect a **horizontal** line positioned with `top`. Ignoring `axis` draws a horizontal line in every view, which renders incorrectly in horizontal resource grids.
 
 ```tsx title="Resource-Aware Custom Current Time Indicator"
-import type { RenderCurrentTimeIndicatorProps } from '@ilamy/calendar';
+import type { CurrentTimeIndicatorSlotContext } from '@ilamy/calendar';
+import { IlamyCalendar } from '@ilamy/calendar/react';
 
-const CustomIndicator = ({ currentTime, progress, resource, axis }: RenderCurrentTimeIndicatorProps) => {
+const CustomIndicator = ({ currentTime, resource, axis }: CurrentTimeIndicatorSlotContext) => {
   const label = new Date(currentTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   // The indicator renders once per resource row, so show the badge only for the
   // first resource to avoid repeating identical time badges. Non-resource
@@ -857,87 +858,81 @@ const CustomIndicator = ({ currentTime, progress, resource, axis }: RenderCurren
   const showBadge = !resource || resource.id === 'primary';
 
   if (axis === 'horizontal') {
-    // Vertical line for horizontal resource hour grids — position with `left`
+    // Vertical line for horizontal resource hour grids
     return (
-      <div
-        className="absolute top-0 bottom-0 z-50 pointer-events-none w-0.5 flex flex-col"
-        style={{ left: `${progress}%` }}
-      >
+      <div className="relative h-full w-0.5 pointer-events-none flex flex-col items-center">
         {showBadge && (
           <div className="absolute top-0 left-1/2 -translate-x-1/2 bg-red-500 text-white text-xs px-1.5 py-0.5 rounded-b-md">
             {label}
           </div>
         )}
-        <div className="flex-1 bg-red-500" />
+        <div className="flex-1 w-0.5 bg-red-500" />
       </div>
     );
   }
 
-  // Horizontal line for vertical day/week grids — position with `top`
+  // Horizontal line for vertical day/week grids
   return (
-    <div
-      className="absolute left-0 right-0 z-50 pointer-events-none h-0.5 flex"
-      style={{ top: `${progress}%` }}
-    >
+    <div className="relative w-full h-0.5 pointer-events-none flex items-center">
       {showBadge && (
         <div className="absolute left-0 top-1/2 -translate-y-1/2 bg-red-500 text-white text-xs px-1.5 py-0.5 rounded-r-md">
           {label}
         </div>
       )}
-      <div className="flex-1 bg-red-500" />
+      <div className="flex-1 h-0.5 bg-red-500" />
     </div>
   );
 };
 
 <IlamyCalendar
   nowIndicator
-  renderCurrentTimeIndicator={(props) => <CustomIndicator {...props} />}
+  slots={{ currentTimeIndicator: CustomIndicator }}
 />
 ```
 
-### RenderCurrentTimeIndicatorProps
+### CurrentTimeIndicatorSlotContext
 
-The renderer receives a context object with the following properties:
+The slot receives a context object with the following properties:
 
 - `currentTime` - Current date/time as an `IsoDateString`
 - `rangeStart` - Start of the current view range (`IsoDateString`)
 - `rangeEnd` - End of the current view range (`IsoDateString`)
-- `progress` - Percentage (0-100) representing the current time's position within the day
+- `progress` - Percentage (0-100) representing the current time's position within the grid
 - `resource` - The current resource (in resource calendars)
 - `view` - The active view name ('day' or 'week')
-- `axis` - `'vertical' | 'horizontal'`. Vertical maps `progress` to a `top` offset (day/week vertical grids); horizontal maps it to a `left` offset (horizontal resource hour grids). The library always populates this, so consumers can treat it as defined inside their render function.
+- `axis` - `'vertical' | 'horizontal'`. Vertical draws across vertical day/week grids; horizontal draws vertically inside horizontal resource hour grids. The positioning wrapper (`top: ${progress}%` or `left: ${progress}%`) is applied automatically.
 
 ## Custom Event Form
 
-Replace the default event form with your own custom implementation using the `renderEventForm` prop. This gives you full control over the event creation and editing experience.
+Replace the default event form with your own custom implementation using `slots.eventForm`. This gives you full control over the event creation and editing experience.
 
 ```tsx title="Custom Event Form Implementation"
-import { IlamyCalendar, type EventFormProps } from '@ilamy/calendar/react';
-import type { CalendarEvent } from '@ilamy/calendar';
+import type { CalendarEvent, EventFormSlotContext } from '@ilamy/calendar';
+import { IlamyCalendar } from '@ilamy/calendar/react';
 
 const CustomEventForm = ({
   open,
-  selectedEvent,
+  event,
+  initialStart,
+  initialEnd,
   onAdd,
   onUpdate,
   onDelete,
   onClose,
-}: EventFormProps) => {
+}: EventFormSlotContext) => {
   if (!open) return null;
 
   const handleSubmit = (formData: FormData) => {
-    const nowIso = new Date().toISOString();
-    const eventData: CalendarEvent = {
-      id: selectedEvent?.id || `event-${Date.now()}`,
-      title: formData.get('title') as string,
-      start: selectedEvent?.start || nowIso,
-      end: selectedEvent?.end || nowIso,
+    const payload = {
+      title: String(formData.get('title') ?? ''),
+      start: initialStart,
+      end: initialEnd,
     };
 
-    if (selectedEvent?.id) {
-      onUpdate?.(eventData);
+    if (event) {
+      onUpdate(event.id, payload);
     } else {
-      onAdd?.(eventData);
+      onAdd(payload);
     }
     onClose();
   };
@@ -950,19 +945,19 @@ const CustomEventForm = ({
       }}>
         <input
           name="title"
-          defaultValue={selectedEvent?.title}
+          defaultValue={event?.title}
           placeholder="Event title"
         />
         <div className="actions">
-          {selectedEvent?.id && (
+          {event && onDelete && (
             <button type="button" onClick={() => {
-              onDelete?.(selectedEvent);
+              onDelete(event.id);
               onClose();
             }}>Delete</button>
           )}
           <button type="button" onClick={onClose}>Cancel</button>
           <button type="submit">
-            {selectedEvent?.id ? 'Update' : 'Create'}
+            {event ? 'Update' : 'Create'}
           </button>
         </div>
       </form>
@@ -974,19 +969,20 @@ function MyCalendar() {
   return (
     <IlamyCalendar
       events={events}
-      renderEventForm={(props) => <CustomEventForm {...props} />}
+      slots={{ eventForm: CustomEventForm }}
     />
   );
 }
 ```
 
-### EventFormProps Properties
+### EventFormSlotContext Properties
 
 - `open` - Boolean indicating if the form should be visible
-- `selectedEvent` - The event being edited (null for new events)
+- `event` - The event being edited (`null` for new events)
+- `initialStart` / `initialEnd` / `initialAllDay` / `initialResourceId` - Prefilled bounds for the dialog
 - `onAdd` - Callback to create a new event
-- `onUpdate` - Callback to update an existing event
-- `onDelete` - Callback to delete an event
+- `onUpdate` - Callback to update an existing event `(id, updates) => void`
+- `onDelete` - Callback to delete an event `(id) => void`
 - `onClose` - Callback to close the form (required)
 
 ## Event Lifecycle Callbacks
@@ -1381,6 +1377,9 @@ interface CellInfo {
   // cells, daily resource grids, and the all-day row of week/day views;
   // false for timed hour-grid cells
   allDay?: boolean;
+
+  // True when a month-view cell belongs to the preceding or following month
+  isOutsideMonth?: boolean;
 }
 ```
 
@@ -1457,27 +1456,20 @@ const isWeekend = (dateIso: IsoDateString) => {
 />
 ```
 
-### CalendarClassesOverride Interface
+### Styling Parts with `slotProps`
 
-Custom class names to override default styling for various calendar elements. Used with the `classesOverride` prop to customize the appearance of calendar components.
+Customize disabled cells, headers, grid cells, event bars, dialogs, or theme variables across any framework using [`slotProps` and `--ilamy-*` CSS tokens](/docs/customization/styling):
 
-```typescript title="CalendarClassesOverride Type Definition"
-interface CalendarClassesOverride {
-  // Custom class name for disabled cells
-  // Applied to: cells outside business hours/days, and days from other months in month view
-  disabledCell?: string;
-}
-```
+```tsx
+import type { CalendarSlotProps } from '@ilamy/calendar';
 
-:::tip[Styling any calendar element]
-`CalendarClassesOverride` only overrides disabled cells. To customize headers, grid cells, event bars, dialogs, or theme variables across any framework, use [`slotProps` and `--ilamy-*` CSS tokens](/docs/customization/styling).
-:::
-
-```typescript
-import type { CalendarClassesOverride } from '@ilamy/calendar';
-
-const classesOverride: CalendarClassesOverride = {
-  disabledCell: 'opacity-30 bg-gray-100 cursor-not-allowed',
+const slotProps: CalendarSlotProps = {
+  cellDisabled: {
+    className: 'opacity-30 bg-gray-100 cursor-not-allowed',
+  },
+  viewHeader: {
+    className: 'tracking-tight',
+  },
 };
 
 <IlamyCalendar
@@ -1487,21 +1479,6 @@ const classesOverride: CalendarClassesOverride = {
     startTime: 9,
     endTime: 17,
   }}
-  classesOverride={classesOverride}
+  slotProps={slotProps}
 />
-```
-
-### EventFormProps Interface
-
-Props passed to custom event form components via `renderEventForm` (see [Custom Event Form](#custom-event-form) above for a full example). For cross-framework code, prefer [`slots.eventForm`](/docs/customization/components).
-
-```typescript title="EventFormProps Type Definition"
-interface EventFormProps {
-  open?: boolean;
-  selectedEvent?: CalendarEvent | null;
-  onAdd?: (event: CalendarEvent) => void;
-  onUpdate?: (event: CalendarEvent) => void;
-  onDelete?: (event: CalendarEvent) => void;
-  onClose: () => void;
-}
 ```

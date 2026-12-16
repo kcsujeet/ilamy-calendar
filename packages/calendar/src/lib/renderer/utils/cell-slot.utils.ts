@@ -15,6 +15,37 @@ import type { DomCalendarOptions } from '../types/renderer.types'
 import { buildSlotProps } from './slot-props.utils'
 import { useStickyInsets } from './sticky-insets.utils'
 
+/** Resolves cell slot props & state flags from pre-computed `isDisabled` / `isNonBusiness`. */
+export const resolveSlotMetaFromFlags = ({
+	isDisabled,
+	isNonBusiness,
+	cellInfo,
+	options,
+	ownerState,
+	extraStyle,
+}: {
+	isDisabled: boolean
+	isNonBusiness: boolean
+	cellInfo: CellInfo
+	options: DomCalendarOptions
+	ownerState: CalendarOwnerState
+	extraStyle?: Record<string, string | number | undefined>
+}) => {
+	const slotKey = isDisabled
+		? 'cellDisabled'
+		: isNonBusiness
+			? 'cellNonBusiness'
+			: 'cell'
+	const cellSlot = buildSlotProps(
+		options.slotProps,
+		slotKey,
+		ownerState,
+		options.getCellClassName?.(cellInfo) || undefined,
+		extraStyle
+	)
+	return { isDisabled, isNonBusiness, cellSlot }
+}
+
 /** Builds disabled/business state and merged slot props for a single hourly/timed cell. */
 export const buildTimedCellProps = ({
 	options,
@@ -45,25 +76,14 @@ export const buildTimedCellProps = ({
 			businessHours: effHours,
 		})
 	)
-	const slotKey = isDisabled
-		? 'cellDisabled'
-		: isNonBusiness
-			? 'cellNonBusiness'
-			: 'cell'
-	const extraClass = [
-		options.getCellClassName?.(cellInfo),
-		isDisabled ? options.classesOverride?.disabledCell : undefined,
-	]
-		.filter(Boolean)
-		.join(' ')
-	const cellSlot = buildSlotProps(
-		options.slotProps,
-		slotKey,
+	return resolveSlotMetaFromFlags({
+		isDisabled,
+		isNonBusiness,
+		cellInfo,
+		options,
 		ownerState,
-		extraClass || undefined,
-		extraStyle
-	)
-	return { isDisabled, isNonBusiness, cellSlot }
+		extraStyle,
+	})
 }
 
 /** Sets up scroll viewport ref, sticky insets, and day/resource header slot props. */

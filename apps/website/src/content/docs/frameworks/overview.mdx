@@ -184,12 +184,16 @@ Each example assumes you imported `@ilamy/calendar/styles.css` in your app entry
       template: `
         <ilamy-calendar
           style="display: block; height: 600px"
-          [options]="calendarOptions()"
+          [events]="events()"
+          [plugins]="plugins"
+          timezone="America/New_York"
+          [nowIndicator]="true"
           (eventsChange)="onEventsChange($event)"
         ></ilamy-calendar>
       `,
     })
     export class CalendarDemoComponent {
+      readonly plugins = plugins
       readonly events = signal([
         {
           id: '1',
@@ -198,13 +202,6 @@ Each example assumes you imported `@ilamy/calendar/styles.css` in your app entry
           end: '2026-11-19T11:00:00-05:00',
         },
       ])
-
-      readonly calendarOptions = computed(() => ({
-        events: this.events(),
-        plugins,
-        timezone: 'America/New_York',
-        nowIndicator: true,
-      }))
 
       onEventsChange(event: Event) {
         console.log((event as CustomEvent).detail)

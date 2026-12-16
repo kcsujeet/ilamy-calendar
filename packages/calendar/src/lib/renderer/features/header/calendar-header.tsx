@@ -19,10 +19,9 @@ import {
 	PlusIcon,
 } from '../../components/icons'
 import { PluginSlotHost } from '../../components/plugin-slot-host'
-import { LegacyRenderHost, SlotHost } from '../../components/slot-host'
+import { SlotHost } from '../../components/slot-host'
 import type {
 	DomCalendarOptions,
-	DomHeaderRenderContext,
 	RendererActions,
 } from '../../types/renderer.types'
 import {
@@ -193,20 +192,6 @@ export const CalendarHeader = ({
 		]
 	)
 
-	const legacyHeaderContext = useMemo<DomHeaderRenderContext>(
-		() => ({
-			state,
-			title,
-			views,
-			nextPeriod: () => controller.nextPeriod(),
-			prevPeriod: () => controller.prevPeriod(),
-			today: () => controller.today(),
-			setView: (v) => controller.setView(v),
-			openNewEventForm,
-		}),
-		[state, title, views, controller, openNewEventForm]
-	)
-
 	const toolbarContext = useMemo<PluginToolbarContext>(
 		() => ({
 			placement: 'desktop',
@@ -224,12 +209,7 @@ export const CalendarHeader = ({
 		[actions, state, t, options.slotProps, ownerState]
 	)
 
-	const headerSlot = buildSlotProps(
-		options.slotProps,
-		'header',
-		ownerState,
-		options.headerClassName
-	)
+	const headerSlot = buildSlotProps(options.slotProps, 'header', ownerState)
 
 	if (options.slots?.header) {
 		return (
@@ -242,23 +222,6 @@ export const CalendarHeader = ({
 				<SlotHost
 					context={headerSlotContext}
 					slot={options.slots.header}
-					slotKey="header"
-				/>
-			</header>
-		)
-	}
-
-	if (options.renderHeader) {
-		return (
-			<header
-				className={headerSlot.className}
-				data-ilamy-slot="header"
-				data-testid="calendar-header"
-				style={headerSlot.style}
-			>
-				<LegacyRenderHost
-					context={legacyHeaderContext}
-					renderFn={options.renderHeader}
 					slotKey="header"
 				/>
 			</header>
@@ -377,21 +340,19 @@ export const CalendarHeader = ({
 						slotName={SLOT_TOOLBAR}
 					/>
 
-					{!options.disableCellClick && (
-						<button
-							aria-label={t('new')}
-							className={navBtnSlot.className}
-							data-ilamy-slot="nav-button"
-							data-testid="new-event-btn"
-							data-variant="primary"
-							onClick={openNewEventForm}
-							style={navBtnSlot.style}
-							type="button"
-						>
-							<PlusIcon size={16} />
-							<span data-ilamy-part="new-btn-label">{t('new')}</span>
-						</button>
-					)}
+					<button
+						aria-label={t('new')}
+						className={navBtnSlot.className}
+						data-ilamy-slot="nav-button"
+						data-testid="new-event-btn"
+						data-variant="primary"
+						onClick={openNewEventForm}
+						style={navBtnSlot.style}
+						type="button"
+					>
+						<PlusIcon size={16} />
+						<span data-ilamy-part="new-btn-label">{t('new')}</span>
+					</button>
 				</div>
 			</div>
 		</header>

@@ -2,7 +2,7 @@ import type {
 	CalendarEvent,
 	CalendarSlotProps,
 	CellInfo,
-	EventSegment,
+	EventSlotContext,
 	EventsChange,
 	EventsFetchInfo,
 	HeaderSlotContext,
@@ -17,6 +17,7 @@ import {
 	IlamyCalendar,
 	type IlamyCalendarApi,
 	type IlamyPlugin,
+	type ReactCalendarSlots,
 } from '@ilamy/calendar/react'
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
@@ -456,8 +457,17 @@ const Harness: React.FC<HarnessProps> = ({
 	view,
 }) => {
 	const calendarRef = useRef<IlamyCalendarApi>(null)
-	const customRenderer =
+	const customEventSlot =
 		renderEventVariant && customRenderers[renderEventVariant]
+	const resolvedSlots: ReactCalendarSlots | undefined =
+		themeVariant === 'custom-button' || customEventSlot
+			? {
+					...(themeVariant === 'custom-button'
+						? { header: CustomButtonHeaderSlot }
+						: {}),
+					...(customEventSlot ? { event: customEventSlot } : {}),
+				}
+			: undefined
 	const [events, setEvents] = useState<CalendarEvent[]>(() => [
 		...scenario.events,
 	])
@@ -570,11 +580,7 @@ const Harness: React.FC<HarnessProps> = ({
 			<IlamyCalendar
 				{...config}
 				events={fetchMode ? fetchFromServer : events}
-				slots={
-					themeVariant === 'custom-button'
-						? { header: CustomButtonHeaderSlot }
-						: undefined
-				}
+				slots={resolvedSlots}
 				initialDate={date}
 				initialView={view}
 				loading={(isLoading) =>
@@ -591,7 +597,6 @@ const Harness: React.FC<HarnessProps> = ({
 				orientation={orientation}
 				plugins={plugins}
 				ref={calendarRef}
-				renderEvent={customRenderer}
 				resources={resourcesFetchMode ? fetchResourcesFromServer : resources}
 				resourcesSet={(set) =>
 					setResourceSets((current) => [
@@ -745,11 +750,11 @@ const useServer = <Row,>(
 }
 
 /**
- * The custom-renderer pattern from the docs: the renderer owns its markup, so
+ * The custom-renderer pattern from the docs: the slot owns its markup, so
  * it opts its title into sticking by reading the offsets the grid publishes.
  * Inline styles rather than Tailwind, since a consumer need not use Tailwind.
  */
-const renderStickyTitle = (event: CalendarEvent) => (
+const renderStickyTitle = ({ event }: EventSlotContext) => (
 	<div style={{ height: '100%', background: '#dbeafe', padding: '0 4px' }}>
 		<span
 			style={{
@@ -768,7 +773,7 @@ const renderStickyTitle = (event: CalendarEvent) => (
 )
 
 /** The segment flags as text, so a spec can read which slice each call drew. */
-const renderSegmentFlags = (event: CalendarEvent, segment: EventSegment) => (
+const renderSegmentFlags = ({ event, segment }: EventSlotContext) => (
 	<span data-testid="segment-flags">
 		{`${event.title} start:${segment.isStart} end:${segment.isEnd}`}
 	</span>

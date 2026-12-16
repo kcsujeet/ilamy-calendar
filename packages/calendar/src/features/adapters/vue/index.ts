@@ -3,6 +3,7 @@ import {
 	computed,
 	type DefineComponent,
 	defineComponent,
+	getCurrentInstance,
 	h,
 	onBeforeUnmount,
 	onMounted,
@@ -32,6 +33,7 @@ import {
 } from '../../../index'
 import {
 	buildReplacedOptionsPatch,
+	DOM_CALENDAR_NON_EVENT_KEYS,
 	mountCalendar,
 	shallowEqualOptions,
 } from '../../../lib/renderer/index'
@@ -50,6 +52,49 @@ export interface VueIlamyCalendarHandle extends HeadlessCalendarActions {
  * Vue 3.5+ composable wrapping `@ilamy/calendar`'s headless calendar controller.
  * Automatically unsubscribes when the enclosing component or `effectScope` disposes.
  */
+const hasVueEventListener = (
+	vnodeProps: Record<string, unknown> | null | undefined,
+	camelEvent: string,
+	kebabEvent: string
+): boolean => {
+	if (!vnodeProps) return false
+	return Boolean(
+		vnodeProps[`on${camelEvent}`] ||
+		vnodeProps[`on${kebabEvent}`] ||
+		vnodeProps[`on${camelEvent}Once`] ||
+		vnodeProps[`on${kebabEvent}Once`]
+	)
+}
+
+const attachConditionalVueClickBridges = (
+	resolved: DomCalendarOptions,
+	base: DomCalendarOptions,
+	vnodeProps: Record<string, unknown> | null | undefined,
+	clickBridges: Pick<
+		DomCalendarOptions,
+		'onEventClick' | 'onCellClick' | 'onRangeSelect'
+	>
+) => {
+	if (
+		base.onEventClick ||
+		hasVueEventListener(vnodeProps, 'EventClick', 'Event-click')
+	) {
+		resolved.onEventClick = clickBridges.onEventClick
+	}
+	if (
+		base.onCellClick ||
+		hasVueEventListener(vnodeProps, 'CellClick', 'Cell-click')
+	) {
+		resolved.onCellClick = clickBridges.onCellClick
+	}
+	if (
+		base.onRangeSelect ||
+		hasVueEventListener(vnodeProps, 'RangeSelect', 'Range-select')
+	) {
+		resolved.onRangeSelect = clickBridges.onRangeSelect
+	}
+}
+
 export const useIlamyCalendar = (
 	options: HeadlessCalendarOptions = {}
 ): VueIlamyCalendarHandle => {
@@ -117,18 +162,17 @@ const VUE_SLOT_BINDINGS: ReadonlyArray<{
 	{ region: 'eventForm', vueName: 'event-form' },
 	{ region: 'moreEventsDialog', vueName: 'more-events-dialog' },
 	{ region: 'recurrenceScopeDialog', vueName: 'recurrence-scope-dialog' },
+	{ region: 'hour', vueName: 'hour' },
+	{ region: 'currentTimeIndicator', vueName: 'current-time-indicator' },
 ]
 
-export interface VueIlamyCalendarProps extends DomCalendarOptions {
-	options?: DomCalendarOptions
-	calendarClass?: string
-}
+export type VueIlamyCalendarProps = DomCalendarOptions
 
 export interface VueIlamyCalendarExposed {
 	nextPeriod: () => void
 	prevPeriod: () => void
 	today: () => void
-	setView: (view: string) => void
+	setView: (view: string, date?: string | Date) => void
 	selectDate: (date: string | Date) => void
 	scrollToTime: (time: string) => void
 	refetchEvents: () => void
@@ -136,87 +180,18 @@ export interface VueIlamyCalendarExposed {
 	getController: () => HeadlessCalendarController | undefined
 }
 
-const FORWARDED_DOM_OPTION_KEYS = [
-	'controller',
-	'plugins',
-	'events',
-	'lazyFetching',
-	'loading',
-	'onEventsError',
-	'resources',
-	'refetchResourcesOnNavigate',
-	'resourcesSet',
-	'onResourcesError',
-	'initialView',
-	'initialDate',
-	'views',
-	'firstDayOfWeek',
-	'hiddenDays',
-	'weekends',
-	'timezone',
-	'locale',
-	'translations',
-	'translator',
-	'timeFormat',
-	'slotHeaderFormat',
-	'eventTimeFormat',
-	'dayHeaderFormat',
-	'titleFormat',
-	'dayMaxEvents',
-	'eventHeight',
-	'eventSpacing',
-	'slotDuration',
-	'slotMinTime',
-	'slotMaxTime',
-	'scrollTime',
-	'scrollToNow',
-	'allDaySlot',
-	'businessHours',
-	'hideNonBusinessHours',
-	'eventConstraint',
-	'selectConstraint',
-	'nowIndicator',
-	'displayEventTime',
-	'displayEventEnd',
-	'weekNumbers',
-	'weekNumberCalculation',
-	'orientation',
-	'weekViewGranularity',
-	'stickyViewHeader',
-	'viewHeaderClassName',
-	'headerClassName',
-	'disableCellClick',
-	'disableEventClick',
-	'unstyled',
-	'slotProps',
-	'slots',
-	'classesOverride',
-	'eventAllow',
-	'isCellDisabled',
-	'getCellClassName',
-	'renderEvent',
-	'renderHeader',
-	'renderResource',
-	'renderEventForm',
-	'renderHour',
-	'renderCurrentTimeIndicator',
-	'onMoreEventsClick',
-] as const satisfies ReadonlyArray<keyof DomCalendarOptions>
+const FORWARDED_DOM_OPTION_KEYS = DOM_CALENDAR_NON_EVENT_KEYS
 
 /**
  * Ready-to-use Vue 3.5+ `<IlamyCalendar />` component with full feature parity,
- * reactive props, emits, `unstyled`/`slotProps`/StyleX support, and in-place
+ * reactive props, emits, `unstyled`/`slotProps`/`theme` support, and in-place
  * Vue scoped region slots (`#header`, `#event`, `#resource`, `#event-form`,
- * `#more-events-dialog`, `#recurrence-scope-dialog`).
+ * `#more-events-dialog`, `#recurrence-scope-dialog`, `#hour`, `#current-time-indicator`).
  */
 export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 	defineComponent({
 		name: 'IlamyCalendar',
 		props: {
-			options: {
-				type: Object as PropType<DomCalendarOptions>,
-				default: undefined,
-			},
 			controller: {
 				type: Object as PropType<DomCalendarOptions['controller']>,
 				default: undefined,
@@ -258,7 +233,9 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 				default: undefined,
 			},
 			initialDate: {
-				type: [String, Date] as PropType<DomCalendarOptions['initialDate']>,
+				type: [String, Date, Object] as PropType<
+					DomCalendarOptions['initialDate']
+				>,
 				default: undefined,
 			},
 			views: {
@@ -300,12 +277,8 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 				type: Boolean as PropType<boolean | undefined>,
 				default: undefined,
 			},
-			eventConstraint: {
-				type: String as PropType<DomCalendarOptions['eventConstraint']>,
-				default: undefined,
-			},
-			selectConstraint: {
-				type: String as PropType<DomCalendarOptions['selectConstraint']>,
+			disableNonBusinessHours: {
+				type: Boolean as PropType<boolean | undefined>,
 				default: undefined,
 			},
 			allDaySlot: {
@@ -329,8 +302,6 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 				type: Boolean as PropType<boolean | undefined>,
 				default: undefined,
 			},
-			viewHeaderClassName: { type: String, default: undefined },
-			headerClassName: { type: String, default: undefined },
 			disableCellClick: {
 				type: Boolean as PropType<boolean | undefined>,
 				default: undefined,
@@ -360,11 +331,9 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 				default: undefined,
 			},
 			translations: {
-				type: Object as PropType<DomCalendarOptions['translations']>,
-				default: undefined,
-			},
-			translator: {
-				type: Function as PropType<DomCalendarOptions['translator']>,
+				type: [Object, Function] as PropType<
+					DomCalendarOptions['translations']
+				>,
 				default: undefined,
 			},
 			slots: {
@@ -395,14 +364,15 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 				type: Boolean as PropType<boolean | undefined>,
 				default: undefined,
 			},
+			theme: {
+				type: String as PropType<DomCalendarOptions['theme']>,
+				default: undefined,
+			},
 			slotProps: {
 				type: Object as PropType<DomCalendarOptions['slotProps']>,
 				default: undefined,
 			},
-			classesOverride: {
-				type: Object as PropType<DomCalendarOptions['classesOverride']>,
-				default: undefined,
-			},
+			className: { type: String, default: undefined },
 			eventAllow: {
 				type: Function as PropType<DomCalendarOptions['eventAllow']>,
 				default: undefined,
@@ -415,37 +385,10 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 				type: Function as PropType<DomCalendarOptions['getCellClassName']>,
 				default: undefined,
 			},
-			renderEvent: {
-				type: Function as PropType<DomCalendarOptions['renderEvent']>,
-				default: undefined,
-			},
-			renderHeader: {
-				type: Function as PropType<DomCalendarOptions['renderHeader']>,
-				default: undefined,
-			},
-			renderResource: {
-				type: Function as PropType<DomCalendarOptions['renderResource']>,
-				default: undefined,
-			},
-			renderEventForm: {
-				type: Function as PropType<DomCalendarOptions['renderEventForm']>,
-				default: undefined,
-			},
-			renderHour: {
-				type: Function as PropType<DomCalendarOptions['renderHour']>,
-				default: undefined,
-			},
-			renderCurrentTimeIndicator: {
-				type: Function as PropType<
-					DomCalendarOptions['renderCurrentTimeIndicator']
-				>,
-				default: undefined,
-			},
 			onMoreEventsClick: {
 				type: Function as PropType<DomCalendarOptions['onMoreEventsClick']>,
 				default: undefined,
 			},
-			calendarClass: { type: String, default: undefined },
 		},
 		emits: [
 			'event-add',
@@ -459,6 +402,7 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 			'date-change',
 		],
 		setup(props, { emit, slots, expose }) {
+			const instance = getCurrentInstance()
 			const hostRef = shallowRef<HTMLElement | null>(null)
 			let mounted: MountedCalendar | undefined
 			let lastAppliedOptions: DomCalendarOptions | undefined
@@ -474,9 +418,6 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 				| 'onEventUpdate'
 				| 'onEventDelete'
 				| 'onEventsChange'
-				| 'onEventClick'
-				| 'onCellClick'
-				| 'onRangeSelect'
 				| 'onViewChange'
 				| 'onDateChange'
 			> = {
@@ -496,6 +437,20 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 					latestBase.onEventsChange?.(change)
 					emit('events-change', change)
 				},
+				onViewChange: (view) => {
+					latestBase.onViewChange?.(view)
+					emit('view-change', view)
+				},
+				onDateChange: (date, range) => {
+					latestBase.onDateChange?.(date, range)
+					emit('date-change', date, range)
+				},
+			}
+
+			const clickBridges: Pick<
+				DomCalendarOptions,
+				'onEventClick' | 'onCellClick' | 'onRangeSelect'
+			> = {
 				onEventClick: (ev: DomCalendarEvent) => {
 					latestBase.onEventClick?.(ev)
 					emit('event-click', ev)
@@ -505,25 +460,8 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 					emit('cell-click', cell)
 				},
 				onRangeSelect: (range, openEventForm) => {
-					emit('range-select', range)
-					if (latestBase.onRangeSelect) {
-						latestBase.onRangeSelect(range, openEventForm)
-						return
-					}
-					openEventForm({
-						start: range.start,
-						end: range.end,
-						allDay: range.allDay,
-						resourceId: range.resource?.id,
-					})
-				},
-				onViewChange: (view) => {
-					latestBase.onViewChange?.(view)
-					emit('view-change', view)
-				},
-				onDateChange: (date, range) => {
-					latestBase.onDateChange?.(date, range)
-					emit('date-change', date, range)
+					latestBase.onRangeSelect?.(range, openEventForm)
+					emit('range-select', range, openEventForm)
 				},
 			}
 
@@ -551,7 +489,7 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 			}
 
 			const buildOptions = (): DomCalendarOptions => {
-				const base: DomCalendarOptions = { ...(props.options ?? {}) }
+				const base: DomCalendarOptions = {}
 				const propsRecord = props as unknown as Record<string, unknown>
 				const baseRecord = base as Record<string, unknown>
 				for (const key of FORWARDED_DOM_OPTION_KEYS) {
@@ -559,16 +497,21 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 						baseRecord[key] = propsRecord[key]
 					}
 				}
-				if (props.calendarClass !== undefined) {
-					base.className = props.calendarClass
-				}
 				latestBase = base
 
 				const mergedSlots = resolveMergedSlots(base.slots)
+				const vnodeProps = instance?.vnode.props as
+					Record<string, unknown> | null | undefined
 				const resolved: DomCalendarOptions = {
 					...base,
 					...bridgedCallbacks,
 				}
+				attachConditionalVueClickBridges(
+					resolved,
+					base,
+					vnodeProps,
+					clickBridges
+				)
 				if (mergedSlots) {
 					resolved.slots = mergedSlots
 				} else {
@@ -622,7 +565,7 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 				nextPeriod: () => mounted?.controller.nextPeriod(),
 				prevPeriod: () => mounted?.controller.prevPeriod(),
 				today: () => mounted?.controller.today(),
-				setView: (view) => mounted?.controller.setView(view),
+				setView: (view, date) => mounted?.controller.setView(view, date),
 				selectDate: (date) => mounted?.controller.selectDate(date),
 				scrollToTime: (time) => mounted?.scrollToTime(time),
 				refetchEvents: () => mounted?.refetchEvents(),

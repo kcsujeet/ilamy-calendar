@@ -1,9 +1,15 @@
-import type {
-	CalendarOwnerState,
-	CalendarSlotName,
-	CalendarSlotProps,
-	SlotStyleProps,
-	StyleRecord,
+import {
+	type CalendarOwnerState,
+	type CalendarSlotName,
+	type CalendarSlotProps,
+	type CalendarView,
+	type CurrentTimeIndicatorSlotContext,
+	type IsoDateString,
+	now,
+	type Resource,
+	type SlotStyleProps,
+	type StyleRecord,
+	toOffsetIso,
 } from '../../../index'
 
 export const resolveSlotStyle = (
@@ -55,3 +61,29 @@ export const buildSlotProps = (
 		style: mergeStyles(baseStyle, resolved?.style),
 	}
 }
+
+export const buildCurrentTimeIndicatorContext = ({
+	timezone,
+	rangeStart,
+	rangeEnd,
+	progress,
+	axis,
+	resource,
+	view,
+}: {
+	timezone: string
+	rangeStart: IsoDateString
+	rangeEnd: IsoDateString
+	progress: number
+	axis?: 'vertical' | 'horizontal'
+	resource?: Resource
+	view: CalendarView
+}): CurrentTimeIndicatorSlotContext => ({
+	currentTime: toOffsetIso(now(timezone)),
+	rangeStart,
+	rangeEnd,
+	progress,
+	axis,
+	resource,
+	view,
+})

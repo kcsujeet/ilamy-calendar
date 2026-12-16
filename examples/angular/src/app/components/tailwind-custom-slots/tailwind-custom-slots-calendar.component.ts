@@ -34,7 +34,11 @@ registerIlamyCalendarElement()
 			<div class="h-[600px] w-full">
 				<ilamy-calendar
 					class="block h-full w-full"
-					[options]="calendarOptions()"
+					[dayMaxEvents]="3"
+					[events]="sampleEvents"
+					[nowIndicator]="true"
+					[plugins]="calendarPlugins"
+					[slots]="customSlots()"
 					(eventsChange)="onEventsChange($event)"
 				></ilamy-calendar>
 			</div>
@@ -42,14 +46,12 @@ registerIlamyCalendarElement()
 	`,
 })
 export class TailwindCustomSlotsCalendarComponent {
+	readonly sampleEvents = sampleEvents
+	readonly calendarPlugins = calendarPlugins
 	readonly useCustomSlots = signal(true)
-	readonly calendarOptions = computed(() => ({
-		dayMaxEvents: 3,
-		events: sampleEvents,
-		nowIndicator: true,
-		plugins: calendarPlugins,
-		slots: this.useCustomSlots() ? { eventForm: angularEventFormSlot } : undefined,
-	}))
+	readonly customSlots = computed(() =>
+		this.useCustomSlots() ? { eventForm: angularEventFormSlot } : undefined
+	)
 
 	toggleCustomSlots(): void {
 		this.useCustomSlots.update((v) => !v)

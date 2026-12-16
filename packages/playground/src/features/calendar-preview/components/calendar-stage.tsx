@@ -4,7 +4,11 @@ import type {
 	DomCalendarOptions,
 	Resource,
 } from '@ilamy/calendar'
-import { type CalendarThemeAdapter, IlamyCalendar } from '@ilamy/calendar/react'
+import {
+	type CalendarThemeAdapter,
+	IlamyCalendar,
+	type ReactCalendarSlots,
+} from '@ilamy/calendar/react'
 import { Globe2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type {
@@ -67,7 +71,7 @@ export interface CalendarStageProps {
 	activeResources: Resource[]
 	regularEventClick: EventHandler | undefined
 	resourceEventClick: EventHandler | undefined
-	renderResource: ((resource: Resource) => ReactNode) | undefined
+	resourceSlot: ReactCalendarSlots['resource']
 	buildDomOptions: (
 		override?: Partial<DomCalendarOptions>
 	) => DomCalendarOptions
@@ -110,6 +114,9 @@ function CalendarSurface({
 
 	const effectiveShared = mergeThemeAdapter(stage.shared, stage.overrideAdapter)
 	if (override.isResource) {
+		const resourceSlots: ReactCalendarSlots | undefined = stage.resourceSlot
+			? { ...effectiveShared.slots, resource: stage.resourceSlot }
+			: effectiveShared.slots
 		return (
 			<div
 				className="overflow-clip relative"
@@ -122,8 +129,8 @@ function CalendarSurface({
 					key={override.instanceKey}
 					onEventClick={stage.resourceEventClick}
 					orientation={values.orientation}
-					renderResource={stage.renderResource}
 					resources={stage.activeResources}
+					slots={resourceSlots}
 					weekViewGranularity={values.weekViewGranularity}
 				/>
 			</div>

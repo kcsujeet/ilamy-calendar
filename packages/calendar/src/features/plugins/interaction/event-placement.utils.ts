@@ -1,6 +1,5 @@
 import {
 	add,
-	type CalendarConstraint,
 	type CalendarEvent,
 	type EventDropInfo,
 	type EventResizeEdges,
@@ -63,7 +62,7 @@ export interface PlacementCell {
 
 /** Options evaluated when checking drag/resize/selection constraints. */
 export interface ConstraintCheckOptions extends SelectionConstraintOptions {
-	eventConstraint?: CalendarConstraint
+	disableNonBusinessHours?: boolean
 	eventAllow?: (dropInfo: EventDropInfo, event: CalendarEvent) => boolean
 }
 
@@ -477,7 +476,7 @@ export const isPlacementAllowed = (
 		return false
 	}
 
-	if (options.eventConstraint === 'businessHours') {
+	if (options.disableNonBusinessHours) {
 		const effectiveHours = resource?.businessHours ?? options.businessHours
 		const withinHours = isRangeWithinBusinessHours({
 			start,

@@ -16,7 +16,7 @@
 		--ilamy-muted-foreground-light: #52525b;
 		--ilamy-muted-foreground-dark: #a1a1aa;
 		--ilamy-border-light: #e4e4e7;
-		--ilamy-border-dark: #27272a;
+		--ilamy-border-dark: #3f3f46;
 		--ilamy-primary-light: #18181b;
 		--ilamy-primary-dark: #fafafa;
 		--ilamy-primary-foreground-light: #fafafa;
@@ -38,7 +38,7 @@
 		--ilamy-resource-col-width: 160px;
 		--ilamy-resource-daily-col-width: 176px;
 
-		color-scheme: light dark;
+		color-scheme: light;
 		display: flex;
 		flex-direction: column;
 		width: 100%;
@@ -79,8 +79,76 @@
 		color: inherit;
 	}
 
+	:where([data-ilamy-root][data-theme='light']) {
+		color-scheme: light;
+		--ilamy-background: var(--background, var(--ilamy-background-light));
+		--ilamy-foreground: var(--foreground, var(--ilamy-foreground-light));
+		--ilamy-card: var(--card, var(--ilamy-card-light));
+		--ilamy-muted: var(--muted, var(--ilamy-muted-light));
+		--ilamy-muted-foreground: var(--muted-foreground, var(--ilamy-muted-foreground-light));
+		--ilamy-border: var(--border, var(--ilamy-border-light));
+		--ilamy-primary: var(--primary, var(--ilamy-primary-light));
+		--ilamy-primary-foreground: var(--primary-foreground, var(--ilamy-primary-foreground-light));
+		--ilamy-destructive: var(--destructive, var(--ilamy-destructive-light));
+	}
+
+	:where(.dark [data-ilamy-root][data-theme='light']) {
+		--ilamy-background: var(--ilamy-background-light);
+		--ilamy-foreground: var(--ilamy-foreground-light);
+		--ilamy-card: var(--ilamy-card-light);
+		--ilamy-muted: var(--ilamy-muted-light);
+		--ilamy-muted-foreground: var(--ilamy-muted-foreground-light);
+		--ilamy-border: var(--ilamy-border-light);
+		--ilamy-primary: var(--ilamy-primary-light);
+		--ilamy-primary-foreground: var(--ilamy-primary-foreground-light);
+		--ilamy-destructive: var(--ilamy-destructive-light);
+	}
+
+	:where([data-ilamy-root][data-theme='dark']) {
+		color-scheme: dark;
+		--ilamy-background: var(--ilamy-background-dark);
+		--ilamy-foreground: var(--ilamy-foreground-dark);
+		--ilamy-card: var(--ilamy-card-dark);
+		--ilamy-muted: var(--ilamy-muted-dark);
+		--ilamy-muted-foreground: var(--ilamy-muted-foreground-dark);
+		--ilamy-border: var(--ilamy-border-dark);
+		--ilamy-primary: var(--ilamy-primary-dark);
+		--ilamy-primary-foreground: var(--ilamy-primary-foreground-dark);
+		--ilamy-destructive: var(--ilamy-destructive-dark);
+	}
+
+	:where(.dark [data-ilamy-root]:not([data-theme='light'])),
+	:where(.dark [data-ilamy-root][data-theme='dark']) {
+		color-scheme: dark;
+		--ilamy-background: var(--background, var(--ilamy-background-dark));
+		--ilamy-foreground: var(--foreground, var(--ilamy-foreground-dark));
+		--ilamy-card: var(--card, var(--ilamy-card-dark));
+		--ilamy-muted: var(--muted, var(--ilamy-muted-dark));
+		--ilamy-muted-foreground: var(--muted-foreground, var(--ilamy-muted-foreground-dark));
+		--ilamy-border: var(--border, var(--ilamy-border-dark));
+		--ilamy-primary: var(--primary, var(--ilamy-primary-dark));
+		--ilamy-primary-foreground: var(--primary-foreground, var(--ilamy-primary-foreground-dark));
+		--ilamy-destructive: var(--destructive, var(--ilamy-destructive-dark));
+	}
+
+	:where([data-ilamy-root][data-theme='system']) {
+		color-scheme: light dark;
+	}
+
 	@media (prefers-color-scheme: dark) {
-		:where([data-ilamy-root]:not([data-color-scheme='light'])) {
+		:where([data-ilamy-root][data-theme='system']) {
+			--ilamy-background: var(--ilamy-background-dark);
+			--ilamy-foreground: var(--ilamy-foreground-dark);
+			--ilamy-card: var(--ilamy-card-dark);
+			--ilamy-muted: var(--ilamy-muted-dark);
+			--ilamy-muted-foreground: var(--ilamy-muted-foreground-dark);
+			--ilamy-border: var(--ilamy-border-dark);
+			--ilamy-primary: var(--ilamy-primary-dark);
+			--ilamy-primary-foreground: var(--ilamy-primary-foreground-dark);
+			--ilamy-destructive: var(--ilamy-destructive-dark);
+		}
+
+		:where(.dark [data-ilamy-root][data-theme='system']) {
 			--ilamy-background: var(--background, var(--ilamy-background-dark));
 			--ilamy-foreground: var(--foreground, var(--ilamy-foreground-dark));
 			--ilamy-card: var(--card, var(--ilamy-card-dark));
@@ -90,28 +158,6 @@
 			--ilamy-primary: var(--primary, var(--ilamy-primary-dark));
 			--ilamy-primary-foreground: var(--primary-foreground, var(--ilamy-primary-foreground-dark));
 			--ilamy-destructive: var(--destructive, var(--ilamy-destructive-dark));
-		}
-	}
-
-	:where(.dark [data-ilamy-root], [data-ilamy-root][data-color-scheme='dark']) {
-		color-scheme: dark;
-	}
-
-	:where([data-ilamy-root][data-color-scheme='light']) {
-		color-scheme: light;
-	}
-
-	@supports (color: light-dark(white, black)) {
-		:where([data-ilamy-root]) {
-			--ilamy-background: var(--background, light-dark(var(--ilamy-background-light), var(--ilamy-background-dark)));
-			--ilamy-foreground: var(--foreground, light-dark(var(--ilamy-foreground-light), var(--ilamy-foreground-dark)));
-			--ilamy-card: var(--card, light-dark(var(--ilamy-card-light), var(--ilamy-card-dark)));
-			--ilamy-muted: var(--muted, light-dark(var(--ilamy-muted-light), var(--ilamy-muted-dark)));
-			--ilamy-muted-foreground: var(--muted-foreground, light-dark(var(--ilamy-muted-foreground-light), var(--ilamy-muted-foreground-dark)));
-			--ilamy-border: var(--border, light-dark(var(--ilamy-border-light), var(--ilamy-border-dark)));
-			--ilamy-primary: var(--primary, light-dark(var(--ilamy-primary-light), var(--ilamy-primary-dark)));
-			--ilamy-primary-foreground: var(--primary-foreground, light-dark(var(--ilamy-primary-foreground-light), var(--ilamy-primary-foreground-dark)));
-			--ilamy-destructive: var(--destructive, light-dark(var(--ilamy-destructive-light), var(--ilamy-destructive-dark)));
 		}
 	}
 
@@ -601,12 +647,6 @@
 		pointer-events: auto;
 	}
 
-	:where([data-ilamy-slot='all-day-row']) {
-		display: flex;
-		width: 100%;
-		min-height: 3rem;
-	}
-
 	:where([data-ilamy-part='all-day-row']) {
 		position: relative;
 		display: grid;
@@ -642,7 +682,7 @@
 	}
 
 	:where([data-ilamy-part='all-day-item']) {
-		height: 22px;
+		height: 24px;
 		min-width: 0;
 		max-width: 100%;
 	}
@@ -772,6 +812,8 @@
 
 	:where([data-ilamy-slot='event-bar'][data-compact='true'] [data-ilamy-part='event-label']) {
 		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 
 	:where([data-ilamy-part='event-time']) {
@@ -1186,6 +1228,29 @@
 		width: 1.5rem;
 		height: 1.5rem;
 		cursor: pointer;
+	}
+
+	:where([data-ilamy-part='color-custom-row']) {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-top: 0.5rem;
+		padding: 0 0.25rem;
+	}
+
+	:where([data-ilamy-part='color-picker-input']) {
+		width: 2rem;
+		height: 2rem;
+		padding: 0.125rem;
+		cursor: pointer;
+		flex-shrink: 0;
+	}
+
+	:where([data-ilamy-part='color-hex-input']) {
+		width: 7rem;
+		height: 2rem;
+		padding: 0 0.5rem;
+		font-size: 0.75rem;
 	}
 
 	:where([data-ilamy-part='overflow-list']) {

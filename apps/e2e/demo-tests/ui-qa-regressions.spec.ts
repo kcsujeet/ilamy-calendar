@@ -27,7 +27,7 @@ const switchView = async (
 test.describe('Playground UI/UX QA Regressions', () => {
 	test.use({ viewport: { width: 1440, height: 900 } })
 
-	test('toggling renderHour in Day view renders cleanly with zero page errors', async ({
+	test('toggling slots.hour in Day view renders cleanly with zero page errors', async ({
 		page,
 	}) => {
 		const pageErrors: string[] = []
@@ -37,7 +37,7 @@ test.describe('Playground UI/UX QA Regressions', () => {
 		await switchView(page, 'day')
 		await page.getByTestId('settings-tab-theme').click()
 
-		const toggle = page.getByLabel('Custom hour labels (renderHour)')
+		const toggle = page.getByLabel('Custom hour labels (slots.hour)')
 		await toggle.check()
 		await expect(
 			page.locator('[data-ilamy-part="time-axis-hour"] .font-bold').first()
@@ -48,14 +48,14 @@ test.describe('Playground UI/UX QA Regressions', () => {
 		expect(pageErrors).toEqual([])
 	})
 
-	test('renderEvent and custom now indicator render with proper geometry', async ({
+	test('slots.event and slots.currentTimeIndicator render with proper geometry', async ({
 		page,
 	}) => {
 		await openDemo(page)
 		await switchView(page, 'day')
 		await page.getByTestId('settings-tab-theme').click()
 
-		await page.getByLabel('Custom event renderer (renderEvent)').check()
+		await page.getByLabel('Custom event slot (slots.event)').check()
 		const firstEvent = page.locator('[data-ilamy-slot="event-bar"]').first()
 		await expect(firstEvent).toBeVisible()
 		const radius = await firstEvent
@@ -64,12 +64,17 @@ test.describe('Playground UI/UX QA Regressions', () => {
 			.evaluate((el) => getComputedStyle(el).borderRadius)
 		expect(radius).not.toBe('9999px')
 
-		await page.getByLabel('Custom now indicator').check()
+		await page
+			.getByLabel('Custom now indicator (slots.currentTimeIndicator)')
+			.check()
 		const nowLine = page.getByTestId('current-time-indicator').first()
 		await nowLine.scrollIntoViewIfNeeded()
 		const nowGeometry = await nowLine.evaluate((el) => {
 			const outer = el.getBoundingClientRect()
-			const inner = el.querySelector('div')?.getBoundingClientRect()
+			const inner = (
+				el.querySelector('[data-ilamy-slot-host] > *') ??
+				el.querySelector('div')
+			)?.getBoundingClientRect()
 			return {
 				outerWidth: outer.width,
 				innerLeftOffset: inner ? Math.abs(inner.left - outer.left) : 0,
@@ -153,16 +158,31 @@ test.describe('Playground UI/UX QA Regressions', () => {
 		}
 	})
 
-	test('Read-Only preset disables + New button and event editing dialog', async ({
+	test('Read-Only preset disables cell and event clicks while keeping + New button (A12)', async ({
 		page,
 	}) => {
 		await openDemo(page)
 		await page.getByTestId('preset-read-only').click()
-		await expect(page.getByTestId('new-event-btn')).toHaveCount(0)
+		await expect(page.getByTestId('new-event-btn')).toBeVisible()
 
-		await page.locator('[data-ilamy-slot="event-bar"]').first().click()
+		const emptyAllDayCell = page
+			.locator('[data-ilamy-part="all-day-cell"][data-date="2026-10-31"]')
+			.first()
+		await emptyAllDayCell.click({ timeout: 3000 })
 		await expect(page.locator('[data-ilamy-part="dialog"][open]')).toHaveCount(
 			0
+		)
+
+		await page.locator('[data-ilamy-slot="event-bar"]').first().click({
+			timeout: 3000,
+		})
+		await expect(page.locator('[data-ilamy-part="dialog"][open]')).toHaveCount(
+			0
+		)
+
+		await page.getByTestId('new-event-btn').click({ timeout: 3000 })
+		await expect(page.locator('[data-ilamy-part="dialog"][open]')).toHaveCount(
+			1
 		)
 	})
 
@@ -217,5 +237,65 @@ test.describe('Playground UI/UX QA Regressions', () => {
 			return null
 		})
 		expect(badgeOverlap).toBeNull()
+	})
+
+	test('Event Form shows 14 preset swatches and custom hex color saves matching bar contrast', async ({
+		page,
+	}) => {
+		await openDemo(page)
+		await switchView(page, 'day')
+		await page.getByTestId('new-event-btn').click()
+
+		const dialog = page.getByTestId('dom-event-dialog')
+		await expect(dialog).toBeVisible()
+		await expect(
+			dialog.locator('[data-ilamy-part="color-swatch"]')
+		).toHaveCount(14)
+		await expect(dialog.getByTestId('event-color-picker')).toBeVisible()
+
+		const hexInput = dialog.getByTestId('event-color-hex-input')
+		await expect(hexInput).toBeVisible()
+		await hexInput.fill('#1d4ed8')
+		await dialog.locator('input[name="title"]').fill('Custom Color QA')
+		await dialog.locator('button[type="submit"]').click()
+
+		const createdBar = page
+			.locator('[data-ilamy-slot="event-bar"]', { hasText: 'Custom Color QA' })
+			.first()
+		await expect(createdBar).toBeVisible()
+		const colors = await createdBar.evaluate((el) => ({
+			bg: getComputedStyle(el).backgroundColor,
+			fg: getComputedStyle(el).color,
+		}))
+		expect(colors.bg).toBe('rgb(29, 78, 216)')
+		expect(colors.fg).toBe('rgb(255, 255, 255)')
+	})
+
+	test('Color Mode Dark and Light toggle data-theme and keep grid border distinct from muted surface', async ({
+		page,
+	}) => {
+		await openDemo(page)
+		await page.getByTestId('settings-tab-theme').click()
+
+		await page.getByRole('button', { name: 'Dark', exact: true }).click()
+		const root = page.locator('[data-ilamy-root]')
+		await expect(root).toHaveAttribute('data-theme', 'dark')
+		const darkMetrics = await root.evaluate((el) => {
+			const cs = getComputedStyle(el)
+			return {
+				bg: cs.backgroundColor,
+				border: cs.getPropertyValue('--ilamy-border').trim(),
+				muted: cs.getPropertyValue('--ilamy-muted').trim(),
+			}
+		})
+		expect(darkMetrics.bg).not.toBe('rgb(255, 255, 255)')
+		expect(darkMetrics.border).not.toBe(darkMetrics.muted)
+
+		await page.getByRole('button', { name: 'Light', exact: true }).click()
+		await expect(root).toHaveAttribute('data-theme', 'light')
+		const lightBg = await root.evaluate(
+			(el) => getComputedStyle(el).backgroundColor
+		)
+		expect(lightBg).toBe('rgb(255, 255, 255)')
 	})
 })

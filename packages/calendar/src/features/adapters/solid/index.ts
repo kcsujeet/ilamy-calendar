@@ -22,6 +22,7 @@ import {
 } from '../../../index'
 import {
 	buildReplacedOptionsPatch,
+	DOM_CALENDAR_OPTION_KEYS,
 	mountCalendar,
 } from '../../../lib/renderer/index'
 
@@ -124,6 +125,8 @@ const SOLID_SLOT_NAMES: readonly SlotName[] = [
 	'eventForm',
 	'moreEventsDialog',
 	'recurrenceScopeDialog',
+	'hour',
+	'currentTimeIndicator',
 ]
 
 interface CachedSolidSlot<K extends SlotName = SlotName> {
@@ -250,81 +253,14 @@ export const IlamyCalendar = (
 	host.style.width = '100%'
 	host.style.height = '100%'
 
-	const readSnapshot = (): SolidDomCalendarOptions => ({
-		plugins: props.plugins,
-		events: props.events,
-		resources: props.resources,
-		initialView: props.initialView,
-		initialDate: props.initialDate,
-		views: props.views,
-		firstDayOfWeek: props.firstDayOfWeek,
-		hiddenDays: props.hiddenDays,
-		weekends: props.weekends,
-		timezone: props.timezone,
-		locale: props.locale,
-		timeFormat: props.timeFormat,
-		dayMaxEvents: props.dayMaxEvents,
-		eventHeight: props.eventHeight,
-		eventSpacing: props.eventSpacing,
-		slotDuration: props.slotDuration,
-		slotMinTime: props.slotMinTime,
-		slotMaxTime: props.slotMaxTime,
-		businessHours: props.businessHours,
-		hideNonBusinessHours: props.hideNonBusinessHours,
-		eventConstraint: props.eventConstraint,
-		selectConstraint: props.selectConstraint,
-		allDaySlot: props.allDaySlot,
-		scrollTime: props.scrollTime,
-		scrollToNow: props.scrollToNow,
-		slotHeaderFormat: props.slotHeaderFormat,
-		eventTimeFormat: props.eventTimeFormat,
-		dayHeaderFormat: props.dayHeaderFormat,
-		titleFormat: props.titleFormat,
-		translations: props.translations,
-		translator: props.translator,
-		lazyFetching: props.lazyFetching,
-		loading: props.loading,
-		onEventsError: props.onEventsError,
-		refetchResourcesOnNavigate: props.refetchResourcesOnNavigate,
-		resourcesSet: props.resourcesSet,
-		onResourcesError: props.onResourcesError,
-		onMoreEventsClick: props.onMoreEventsClick,
-		slots: props.slots,
-		nowIndicator: props.nowIndicator,
-		displayEventTime: props.displayEventTime,
-		displayEventEnd: props.displayEventEnd,
-		weekNumbers: props.weekNumbers,
-		weekNumberCalculation: props.weekNumberCalculation,
-		orientation: props.orientation,
-		weekViewGranularity: props.weekViewGranularity,
-		stickyViewHeader: props.stickyViewHeader,
-		viewHeaderClassName: props.viewHeaderClassName,
-		headerClassName: props.headerClassName,
-		disableCellClick: props.disableCellClick,
-		disableEventClick: props.disableEventClick,
-		unstyled: props.unstyled,
-		slotProps: props.slotProps,
-		className: props.className,
-		classesOverride: props.classesOverride,
-		eventAllow: props.eventAllow,
-		isCellDisabled: props.isCellDisabled,
-		getCellClassName: props.getCellClassName,
-		renderEvent: props.renderEvent,
-		renderHeader: props.renderHeader,
-		renderResource: props.renderResource,
-		renderEventForm: props.renderEventForm,
-		renderHour: props.renderHour,
-		renderCurrentTimeIndicator: props.renderCurrentTimeIndicator,
-		onEventClick: props.onEventClick,
-		onCellClick: props.onCellClick,
-		onEventAdd: props.onEventAdd,
-		onEventUpdate: props.onEventUpdate,
-		onEventDelete: props.onEventDelete,
-		onEventsChange: props.onEventsChange,
-		onRangeSelect: props.onRangeSelect,
-		onViewChange: props.onViewChange,
-		onDateChange: props.onDateChange,
-	})
+	const readSnapshot = (): SolidDomCalendarOptions => {
+		const snapshot: Record<string, unknown> = {}
+		const propSource = props as unknown as Record<string, unknown>
+		for (const key of DOM_CALENDAR_OPTION_KEYS) {
+			snapshot[key] = propSource[key]
+		}
+		return snapshot as SolidDomCalendarOptions
+	}
 
 	const mounted = mountSolidCalendar(host, readSnapshot)
 	props.ref?.(mounted)

@@ -17,7 +17,11 @@ import {
 import { resolveDragPreviewEvent } from '../../utils/drag-preview.utils'
 import type { CalendarFormatters } from '../../utils/format.utils'
 import { rendererKeys } from '../../utils/keys.utils'
-import { joinClassNames } from '../../utils/slot-props.utils'
+import {
+	buildSlotProps,
+	joinClassNames,
+	mergeStyles,
+} from '../../utils/slot-props.utils'
 import { MonthCell, MonthEventsOverlay } from './month-grid-cells'
 import { ResourceHorizontalGrid } from './resource-horizontal-grid'
 import { TimeGridView } from './time-grid-view'
@@ -103,6 +107,11 @@ export const MonthView = ({
 
 	const colTemplate = `repeat(${model.colCount}, minmax(0, 1fr))`
 	const firstWeekDays = model.weeks[0]?.days ?? []
+	const viewHeaderSlot = buildSlotProps(
+		options.slotProps,
+		'viewHeader',
+		actions.ownerState
+	)
 
 	return (
 		<div
@@ -114,7 +123,7 @@ export const MonthView = ({
 			role="grid"
 		>
 			<div
-				className={joinClassNames(options.viewHeaderClassName)}
+				className={viewHeaderSlot.className}
 				data-ilamy-grid-lines={!options.unstyled ? 'true' : undefined}
 				data-ilamy-part="month-header-grid"
 				data-ilamy-slot="month-header"
@@ -122,7 +131,10 @@ export const MonthView = ({
 				data-sticky-inset={isSticky ? 'top' : undefined}
 				data-testid="month-header"
 				role="row"
-				style={{ gridTemplateColumns: colTemplate }}
+				style={mergeStyles(
+					{ gridTemplateColumns: colTemplate },
+					viewHeaderSlot.style
+				)}
 				tabIndex={-1}
 			>
 				{model.weekdayHeaders.map((label, idx) => {

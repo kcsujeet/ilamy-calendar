@@ -1,9 +1,4 @@
-import type {
-	BusinessHours,
-	CalendarConstraint,
-	CellInfo,
-	WeekDays,
-} from '../types/calendar.types'
+import type { BusinessHours, CellInfo, WeekDays } from '../types/calendar.types'
 import { WEEK_DAYS_NUMBER_MAP } from './core-date-grid.utils'
 import {
 	add,
@@ -22,14 +17,17 @@ const DEFAULT_END_HOUR = 17
 
 /**
  * Standard Monday–Friday default for a single `BusinessHours` object omitting
- * `daysOfWeek`, matching FullCalendar (`structs/business-hours.ts`, v7.1.1).
+ * Days of the week defaulted when a {@link BusinessHours} entry omits
+ * `daysOfWeek` (all 7 days).
  */
 export const DEFAULT_BUSINESS_DAYS: readonly WeekDays[] = [
+	'sunday',
 	'monday',
 	'tuesday',
 	'wednesday',
 	'thursday',
 	'friday',
+	'saturday',
 ]
 
 const toBoundaryMinutes = (
@@ -68,19 +66,12 @@ const toEndBoundaryMinutes = (
 	return minutes === 0 ? MINUTES_PER_DAY : minutes
 }
 
-const resolveConfigDays = (
-	config: BusinessHours,
-	isArrayForm: boolean
-): readonly WeekDays[] | undefined => {
-	if (config.daysOfWeek) return config.daysOfWeek
-	return isArrayForm ? undefined : DEFAULT_BUSINESS_DAYS
-}
+const resolveConfigDays = (config: BusinessHours): readonly WeekDays[] =>
+	config.daysOfWeek ?? DEFAULT_BUSINESS_DAYS
 
 /**
- * Resolves business-hours entries matching FullCalendar v7.1.1
- * (`core/src/structs/business-hours.ts`):
- * - Object form with omitted `daysOfWeek` defaults to Monday–Friday.
- * - Array form ignores any entry whose `daysOfWeek` is omitted.
+ * Resolves business-hours entries: omitting `daysOfWeek` defaults to all 7 days
+ * in both single-object and array form (matching v3).
  */
 const processBusinessHours = (
 	bh: BusinessHours | BusinessHours[] | undefined,
@@ -92,14 +83,10 @@ const processBusinessHours = (
 	const { date, onMatch } = options
 	if (!bh) return
 
-	const isArrayForm = Array.isArray(bh)
-	const configs = isArrayForm ? bh : [bh]
+	const configs = Array.isArray(bh) ? bh : [bh]
 
 	for (const config of configs) {
-		const resolvedDays = resolveConfigDays(config, isArrayForm)
-		if (!resolvedDays) {
-			continue
-		}
+		const resolvedDays = resolveConfigDays(config)
 
 		if (!date) {
 			onMatch(config)
@@ -361,20 +348,19 @@ export const calculateBusinessHoursRange = (options: {
 /** Options evaluated when checking cell click / drag-to-create selection constraints. */
 export interface SelectionConstraintOptions {
 	businessHours?: BusinessHours | BusinessHours[]
-	selectConstraint?: CalendarConstraint
+	disableNonBusinessHours?: boolean
 	disableCellClick?: boolean
 	isCellDisabled?: (cell: CellInfo) => boolean
 }
 
-/** Evaluates `disableCellClick`, `isCellDisabled`, and `selectConstraint` for a cell range. */
+/** Evaluates `isCellDisabled` and `disableNonBusinessHours` for a cell range. */
 export const isSelectionAllowed = (
 	cell: CellInfo,
 	options: SelectionConstraintOptions,
 	timezone: string
 ): boolean => {
-	if (options.disableCellClick) return false
 	if (options.isCellDisabled?.(cell)) return false
-	if (options.selectConstraint !== 'businessHours') return true
+	if (!options.disableNonBusinessHours) return true
 
 	const start = parseDate(cell.start, timezone)
 	const end = parseDate(cell.end, timezone)

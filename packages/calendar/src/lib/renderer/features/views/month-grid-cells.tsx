@@ -27,7 +27,7 @@ import type {
 } from '../../types/renderer.types'
 import { clipSegmentIsoRange } from '../../utils/cell-slot.utils'
 import {
-	canCommitSelection,
+	handleCalendarCellClick,
 	resolveEffectiveBusinessHours,
 } from '../../utils/constraints.utils'
 import type { CalendarFormatters } from '../../utils/format.utils'
@@ -54,11 +54,13 @@ export const buildFallbackMonthCell = (
 	resource?: Resource
 ): MonthCellViewModel => {
 	const cellStart = startOf(day, 'day')
+	const isOutsideMonth = day.month !== currentMonth
 	const cellInfo: CellInfo = {
 		start: toOffsetIso(cellStart),
 		end: toOffsetIso(add(cellStart, 1, 'day')),
 		allDay: true,
 		resource,
+		isOutsideMonth,
 	}
 	const businessHours = resolveEffectiveBusinessHours(options, resource)
 	return {
@@ -66,7 +68,7 @@ export const buildFallbackMonthCell = (
 		key: dayKey(day),
 		cellInfo,
 		isToday: isToday(day),
-		isOutsideMonth: day.month !== currentMonth,
+		isOutsideMonth,
 		isNonBusiness: Boolean(businessHours && !isBusinessDay(day, businessHours)),
 		isDisabled: Boolean(options.isCellDisabled?.(cellInfo)),
 	}
@@ -76,26 +78,16 @@ const resolveMonthCellSlotProps = (
 	cellModel: MonthCellViewModel,
 	options: DomCalendarOptions,
 	ownerState: RendererActions['ownerState']
-) => {
-	const disabledExtraClass = cellModel.isDisabled
-		? options.classesOverride?.disabledCell
-		: undefined
-	const cellExtraClass = [
-		options.getCellClassName?.(cellModel.cellInfo),
-		disabledExtraClass,
-	]
-		.filter(Boolean)
-		.join(' ')
-	return buildSlotProps(
+) =>
+	buildSlotProps(
 		options.slotProps,
 		resolveCellSlotName(cellModel),
 		ownerState,
-		cellExtraClass || undefined,
+		options.getCellClassName?.(cellModel.cellInfo) || undefined,
 		{
 			minHeight: `${MONTH_CELL_MIN_HEIGHT_PX}px`,
 		}
 	)
-}
 
 const isDayCellClickTarget = (
 	target: HTMLElement | null,
@@ -268,9 +260,7 @@ export const MonthCell = ({
 			!isDayCellClickTarget(evt.target as HTMLElement | null, evt.currentTarget)
 		)
 			return
-		if (!canCommitSelection(cellInfo, options, state.timezone)) return
-		options.onCellClick?.(cellInfo)
-		actions.openCreateDialog(cellInfo)
+		handleCalendarCellClick(options, actions, cellInfo, state.timezone)
 	}
 
 	return (
@@ -432,6 +422,7 @@ export const MonthEventsOverlay = ({
 	return (
 		<div
 			data-ilamy-part="month-events-overlay"
+			data-resource-id={resource ? String(resource.id) : undefined}
 			role={role}
 			style={{ top: `${topOffsetPx}px` }}
 			tabIndex={role ? -1 : undefined}

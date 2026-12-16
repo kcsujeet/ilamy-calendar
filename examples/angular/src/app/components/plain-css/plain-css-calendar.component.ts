@@ -1,7 +1,6 @@
 import {
 	Component,
 	CUSTOM_ELEMENTS_SCHEMA,
-	computed,
 	signal,
 	ViewEncapsulation,
 } from '@angular/core'
@@ -39,7 +38,11 @@ registerIlamyCalendarElement()
 			>
 				<ilamy-calendar
 					class="plain-css-mount"
-					[options]="calendarOptions()"
+					[className]="'plain-css-calendar'"
+					[dayMaxEvents]="3"
+					[events]="sampleEvents"
+					[nowIndicator]="true"
+					[plugins]="calendarPlugins"
 					(eventsChange)="onEventsChange($event)"
 				></ilamy-calendar>
 			</div>
@@ -48,13 +51,8 @@ registerIlamyCalendarElement()
 })
 export class PlainCssCalendarComponent {
 	readonly dark = signal(false)
-	readonly calendarOptions = computed(() => ({
-		className: 'plain-css-calendar',
-		dayMaxEvents: 3,
-		events: sampleEvents,
-		nowIndicator: true,
-		plugins: calendarPlugins,
-	}))
+	readonly sampleEvents = sampleEvents
+	readonly calendarPlugins = calendarPlugins
 
 	toggleDark(): void {
 		this.dark.update((v) => !v)

@@ -34,13 +34,16 @@ import {
 	type LifecycleHandlers,
 	resolveSharedCalendarProps,
 } from '../utils/calendar-display.utils'
-import { createRenderResource } from '../utils/custom-renderers'
 import {
+	CustomResourceSlot,
+	CustomSlotDataContext,
+} from '../utils/custom-renderers'
+import {
+	createDomCurrentTimeIndicatorSlot,
 	createDomEventFormSlot,
 	createDomEventSlot,
 	createDomHeaderSlot,
-	createDomRenderCurrentTimeIndicator,
-	createDomRenderHour,
+	createDomHourSlot,
 	createDomResourceSlot,
 } from '../utils/dom-custom-renderers'
 import {
@@ -270,8 +273,8 @@ export function CalendarDisplay({
 	const resourceEventClick = values.useCustomOnEventClick
 		? handleResourceEventClick
 		: undefined
-	const renderResource = values.useCustomResourceRenderer
-		? createRenderResource(resourceEvents)
+	const resourceSlot = values.useCustomResourceRenderer
+		? CustomResourceSlot
 		: undefined
 
 	const isNonReact = values.framework !== 'react'
@@ -304,26 +307,17 @@ export function CalendarDisplay({
 				: undefined,
 		[isNonReact, values.useCustomEventForm]
 	)
-	const domSlots = useMemo<CalendarSlots | undefined>(() => {
-		const slotsObj: CalendarSlots = {}
-		if (domEventSlot) slotsObj.event = domEventSlot
-		if (domHeaderSlot) slotsObj.header = domHeaderSlot
-		if (domResourceSlot) slotsObj.resource = domResourceSlot
-		if (domEventFormSlot) slotsObj.eventForm = domEventFormSlot
-		return Object.keys(slotsObj).length > 0 ? slotsObj : undefined
-	}, [domEventSlot, domHeaderSlot, domResourceSlot, domEventFormSlot])
-
-	const domRenderHour = useMemo(
+	const domHourSlot = useMemo(
 		() =>
 			isNonReact && values.useCustomHourRenderer
-				? createDomRenderHour(values.timezone)
+				? createDomHourSlot(values.timezone)
 				: undefined,
 		[isNonReact, values.useCustomHourRenderer, values.timezone]
 	)
-	const domRenderCurrentTimeIndicator = useMemo(
+	const domNowIndicatorSlot = useMemo(
 		() =>
 			isNonReact && values.useCustomCurrentTimeIndicator
-				? createDomRenderCurrentTimeIndicator(values.timezone, values.locale)
+				? createDomCurrentTimeIndicatorSlot(values.timezone, values.locale)
 				: undefined,
 		[
 			isNonReact,
@@ -332,6 +326,23 @@ export function CalendarDisplay({
 			values.locale,
 		]
 	)
+	const domSlots = useMemo<CalendarSlots | undefined>(() => {
+		const slotsObj: CalendarSlots = {}
+		if (domEventSlot) slotsObj.event = domEventSlot
+		if (domHeaderSlot) slotsObj.header = domHeaderSlot
+		if (domResourceSlot) slotsObj.resource = domResourceSlot
+		if (domEventFormSlot) slotsObj.eventForm = domEventFormSlot
+		if (domHourSlot) slotsObj.hour = domHourSlot
+		if (domNowIndicatorSlot) slotsObj.currentTimeIndicator = domNowIndicatorSlot
+		return Object.keys(slotsObj).length > 0 ? slotsObj : undefined
+	}, [
+		domEventSlot,
+		domHeaderSlot,
+		domResourceSlot,
+		domEventFormSlot,
+		domHourSlot,
+		domNowIndicatorSlot,
+	])
 
 	const calendarKey = `${values.locale}-${values.useCustomCurrentTimeIndicator}-${values.initialDateRevision}`
 
@@ -342,8 +353,6 @@ export function CalendarDisplay({
 			customEvents,
 			themeAdapter: resolvedCss.adapter,
 			domSlots,
-			domRenderHour,
-			domRenderCurrentTimeIndicator,
 			onDateChange: handleDateChange,
 			onViewChange: handleViewChange,
 			lifecycle,
@@ -405,7 +414,7 @@ export function CalendarDisplay({
 		activeResources,
 		regularEventClick,
 		resourceEventClick,
-		renderResource,
+		resourceSlot,
 		buildDomOptions,
 	}
 
@@ -434,6 +443,7 @@ export function CalendarDisplay({
 							shared={{
 								...stageProps.shared,
 								slots: {
+									...stageProps.shared.slots,
 									...(values.useCustomCalendarHeader
 										? {}
 										: { header: muiSlots.header }),
@@ -479,14 +489,21 @@ export function CalendarDisplay({
 			/>
 
 			<CardContent className="p-2 sm:p-3 relative z-10">
-				<SlotPreviewOptionsContext.Provider
+				<CustomSlotDataContext.Provider
 					value={{
-						cssMode: values.cssMode,
-						hideNewButton: values.disableCellClick,
+						eventHeight: values.eventHeight,
+						resourceEvents,
 					}}
 				>
-					{stageContent}
-				</SlotPreviewOptionsContext.Provider>
+					<SlotPreviewOptionsContext.Provider
+						value={{
+							cssMode: values.cssMode,
+							hideNewButton: values.disableCellClick,
+						}}
+					>
+						{stageContent}
+					</SlotPreviewOptionsContext.Provider>
+				</CustomSlotDataContext.Provider>
 			</CardContent>
 
 			<div

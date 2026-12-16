@@ -68,12 +68,8 @@ export function SchedulePanel() {
 						name="hideNonBusinessHours"
 					/>
 					<FormCheckbox
-						label="Constrain drops/resizes to business hours"
-						name="constrainEventsToBusinessHours"
-					/>
-					<FormCheckbox
-						label="Constrain selection/creation to business hours"
-						name="constrainSelectToBusinessHours"
+						label="Disable non-business hours"
+						name="disableNonBusinessHours"
 					/>
 				</div>
 			)}

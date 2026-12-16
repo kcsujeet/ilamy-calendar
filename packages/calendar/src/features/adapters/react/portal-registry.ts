@@ -1,26 +1,10 @@
 /** @jsxImportSource react */
 import { type ComponentType, createElement, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import type {
-	CalendarEvent,
-	CalendarSlots,
-	EventFormSlotContext,
-	IsoDateString,
-	RenderCurrentTimeIndicatorProps,
-	SlotContextMap,
-	SlotMount,
-	SlotName,
-} from '../../../index'
-import type { IlamyCalendarProps, ReactCalendarSlots } from './types'
+import type { CalendarSlots, SlotMount, SlotName } from '../../../index'
+import type { ReactCalendarSlots } from './types'
 
-export type PortalKind =
-	| SlotName
-	| 'legacyHeader'
-	| 'legacyEvent'
-	| 'legacyResource'
-	| 'legacyEventForm'
-	| 'legacyHour'
-	| 'legacyNowIndicator'
+export type PortalKind = SlotName
 
 export interface PortalEntry {
 	id: string
@@ -91,6 +75,8 @@ const SLOT_NAMES: readonly SlotName[] = [
 	'eventForm',
 	'moreEventsDialog',
 	'recurrenceScopeDialog',
+	'hour',
+	'currentTimeIndicator',
 ]
 
 export type SlotMountCache = Partial<{
@@ -120,25 +106,15 @@ const getOrCreateSlotMount = <K extends PortalKind>(
 }
 
 /**
- * Resolves stable `SlotMount` objects for declarative React region `slots` and
- * React legacy element/render callbacks (`headerComponent`, `renderEvent`,
- * `renderResource`, `renderEventForm`).
+ * Resolves stable `SlotMount` objects for declarative React region `slots`.
  */
 export const resolveReactCalendarSlots = ({
 	slots,
-	hasHeaderComponent,
-	hasRenderEvent,
-	hasRenderResource,
-	hasRenderEventForm,
 	cache,
 	registry,
 	counter,
 }: {
 	slots: ReactCalendarSlots | undefined
-	hasHeaderComponent: boolean
-	hasRenderEvent: boolean
-	hasRenderResource: boolean
-	hasRenderEventForm: boolean
 	cache: SlotMountCache
 	registry: PortalRegistry
 	counter: { current: number }
@@ -150,147 +126,54 @@ export const resolveReactCalendarSlots = ({
 			[name]: getOrCreateSlotMount(cache, registry, counter, name),
 		})
 	}
-	if (!mapped.header && hasHeaderComponent) {
-		mapped.header = getOrCreateSlotMount(
-			cache,
-			registry,
-			counter,
-			'legacyHeader'
-		) as CalendarSlots['header']
-	}
-	if (!mapped.event && hasRenderEvent) {
-		mapped.event = getOrCreateSlotMount(
-			cache,
-			registry,
-			counter,
-			'legacyEvent'
-		) as CalendarSlots['event']
-	}
-	if (!mapped.resource && hasRenderResource) {
-		mapped.resource = getOrCreateSlotMount(
-			cache,
-			registry,
-			counter,
-			'legacyResource'
-		) as CalendarSlots['resource']
-	}
-	if (!mapped.eventForm && hasRenderEventForm) {
-		mapped.eventForm = getOrCreateSlotMount(
-			cache,
-			registry,
-			counter,
-			'legacyEventForm'
-		) as CalendarSlots['eventForm']
-	}
 	return mapped
 }
 
 /**
- * Creates a stable `renderHost(container, ctx)` bridge backed by the portal
- * registry so legacy `renderHour` and `renderCurrentTimeIndicator` preserve React Context.
+ * Invokes function components/inline arrows directly inside one stable React fiber
+ * so changing inline arrows never unmount children or drop input focus, while class
+ * components and `memo`/`forwardRef` exotic objects fall back to `createElement`.
  */
-export const createCallbackPortalBridge = <Ctx>(
-	registry: PortalRegistry,
-	counter: { current: number },
-	kind: 'legacyHour' | 'legacyNowIndicator'
-) => {
-	return (container: HTMLElement, ctx: Ctx): (() => void) => {
-		counter.current += 1
-		const id = `${kind}-${counter.current}`
-		registry.upsert({ id, kind, host: container, context: ctx })
-		return () => {
-			registry.remove(id)
-		}
+const StableSlotBridge = ({
+	slotComponent,
+	context,
+}: {
+	slotComponent: ComponentType<Record<string, unknown>>
+	context: unknown
+}): ReactNode => {
+	const isClass =
+		typeof slotComponent === 'function' &&
+		Boolean(slotComponent.prototype?.isReactComponent)
+	if (typeof slotComponent === 'function' && !isClass) {
+		return (slotComponent as (props: Record<string, unknown>) => ReactNode)(
+			context as Record<string, unknown>
+		)
 	}
+	return createElement(slotComponent, context as Record<string, unknown>)
 }
 
-const renderLegacyFormPortal = (
-	ctx: EventFormSlotContext,
-	renderEventForm: NonNullable<IlamyCalendarProps['renderEventForm']>
-): ReactNode =>
-	renderEventForm({
-		open: ctx.open,
-		selectedEvent: ctx.event,
-		onAdd: (evt) => ctx.onAdd(evt),
-		onUpdate: (evt) => {
-			const targetId = evt.id ?? ctx.event?.id
-			if (targetId !== undefined) {
-				ctx.onUpdate(targetId, evt)
-			}
-		},
-		onDelete: ctx.onDelete
-			? (evt: CalendarEvent) => ctx.onDelete?.(evt.id)
-			: undefined,
-		onClose: ctx.onClose,
-	})
-
-type LegacyPortalProps = Pick<
-	IlamyCalendarProps,
-	| 'headerComponent'
-	| 'renderEvent'
-	| 'renderResource'
-	| 'renderEventForm'
-	| 'renderHour'
-	| 'renderCurrentTimeIndicator'
->
-
-const LEGACY_PORTAL_RENDERERS: Record<
-	string,
-	((entry: PortalEntry, props: LegacyPortalProps) => ReactNode) | undefined
-> = {
-	legacyHeader: (_entry, props) => props.headerComponent ?? null,
-	legacyEvent: (entry, props) => {
-		const ctx = entry.context as SlotContextMap['event']
-		return props.renderEvent?.(ctx.event, ctx.segment) ?? null
-	},
-	legacyResource: (entry, props) => {
-		const ctx = entry.context as SlotContextMap['resource']
-		return props.renderResource?.(ctx.resource) ?? null
-	},
-	legacyEventForm: (entry, props) =>
-		props.renderEventForm
-			? renderLegacyFormPortal(
-					entry.context as EventFormSlotContext,
-					props.renderEventForm
-				)
-			: null,
-	legacyHour: (entry, props) =>
-		props.renderHour?.(entry.context as IsoDateString) ?? null,
-	legacyNowIndicator: (entry, props) =>
-		props.renderCurrentTimeIndicator?.(
-			entry.context as RenderCurrentTimeIndicatorProps
-		) ?? null,
-}
-
-const renderLegacyPortal = (
-	entry: PortalEntry,
-	props: LegacyPortalProps
-): ReactNode => LEGACY_PORTAL_RENDERERS[entry.kind]?.(entry, props) ?? null
-
-/** Renders one registered portal entry purely from current React props (never from refs). */
+/** Renders one registered portal entry purely from current React `slots` props. */
 export const renderPortalEntry = (
 	entry: PortalEntry,
-	props: Pick<
-		IlamyCalendarProps,
-		| 'slots'
-		| 'headerComponent'
-		| 'renderEvent'
-		| 'renderResource'
-		| 'renderEventForm'
-		| 'renderHour'
-		| 'renderCurrentTimeIndicator'
-	>
+	slots: ReactCalendarSlots | undefined
 ): ReactNode => {
-	if (entry.kind.startsWith('legacy')) {
-		const content = renderLegacyPortal(entry, props)
-		return content === null ? null : createPortal(content, entry.host, entry.id)
-	}
-	const slotName = entry.kind as SlotName
-	const SlotComponent = props.slots?.[slotName] as
+	const slotName = entry.kind
+	const SlotComponent = slots?.[slotName] as
 		ComponentType<Record<string, unknown>> | undefined
 	if (!SlotComponent) return null
+	const componentName =
+		(SlotComponent as { displayName?: string; name?: string }).displayName ||
+		SlotComponent.name
+	const slotTypeKey =
+		componentName && componentName !== slotName
+			? `${entry.id}:${componentName}`
+			: entry.id
 	return createPortal(
-		createElement(SlotComponent, entry.context as Record<string, unknown>),
+		createElement(StableSlotBridge, {
+			context: entry.context,
+			key: slotTypeKey,
+			slotComponent: SlotComponent,
+		}),
 		entry.host,
 		entry.id
 	)

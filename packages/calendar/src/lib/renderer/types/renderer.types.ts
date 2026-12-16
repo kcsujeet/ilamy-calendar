@@ -15,14 +15,8 @@ export type {
 	DomCalendarEvent,
 	DomCalendarEventInput,
 	DomCalendarOptions,
-	DomEventFormRenderContext,
-	DomEventRenderContext,
-	DomHeaderRenderContext,
 	DomMutationScope,
-	DomRenderCleanup,
-	DomResourceRenderContext,
 	MountedCalendar,
-	RenderCurrentTimeIndicatorProps,
 } from '../../../index'
 
 export interface RendererActions {

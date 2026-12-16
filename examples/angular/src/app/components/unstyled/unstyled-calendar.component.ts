@@ -22,7 +22,11 @@ registerIlamyCalendarElement()
 			<div class="unstyled-stage">
 				<ilamy-calendar
 					class="unstyled-mount"
-					[options]="calendarOptions"
+					[dayMaxEvents]="3"
+					[events]="sampleEvents"
+					[nowIndicator]="true"
+					[plugins]="calendarPlugins"
+					[unstyled]="true"
 					(eventsChange)="onEventsChange($event)"
 				></ilamy-calendar>
 			</div>
@@ -30,13 +34,8 @@ registerIlamyCalendarElement()
 	`,
 })
 export class UnstyledCalendarComponent {
-	readonly calendarOptions = {
-		dayMaxEvents: 3,
-		events: sampleEvents,
-		nowIndicator: true,
-		plugins: calendarPlugins,
-		unstyled: true,
-	}
+	readonly sampleEvents = sampleEvents
+	readonly calendarPlugins = calendarPlugins
 
 	onEventsChange(event: Event): void {
 		console.log((event as CustomEvent).detail)

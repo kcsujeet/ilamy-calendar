@@ -1,28 +1,22 @@
 import type {
-	CalendarClassesOverride,
 	CalendarEvent,
 	CalendarSlotProps,
 	CalendarSlots,
+	CalendarTheme,
 	CalendarView,
 	CellInfo,
 	DateRange,
 	DomCalendarOptions,
 	EventsChange,
 	IsoDateString,
-	RenderCurrentTimeIndicatorProps,
 	SlotDuration,
+	SlotStyleProps,
 	TimeFormat,
 	Translations,
 	WeekDays,
 	WeekNumberCalculation,
 } from '@ilamy/calendar'
-import type {
-	EventFormProps,
-	IlamyPlugin,
-	ReactCalendarSlots,
-} from '@ilamy/calendar/react'
-import type { ReactNode } from 'react'
-import { createElement } from 'react'
+import type { IlamyPlugin, ReactCalendarSlots } from '@ilamy/calendar/react'
 import type { PlaygroundSettings } from '../../../types/settings-form.types'
 import {
 	handleDateClick,
@@ -31,10 +25,10 @@ import {
 } from '../../../utils/demo-data.utils'
 import {
 	CustomCalendarHeader,
+	CustomCurrentTimeIndicatorSlot,
 	CustomEventForm,
-	createRenderEvent,
-	renderCurrentTimeIndicator,
-	renderHour,
+	CustomEventSlot,
+	CustomHourSlot,
 } from './custom-renderers'
 import { createWeekendCellDisabled } from './dom-custom-renderers'
 
@@ -56,9 +50,7 @@ export type LifecycleHandlers = {
 
 export interface SharedCalendarProps {
 	businessHours: BusinessHours | undefined
-	eventConstraint: 'businessHours' | undefined
-	selectConstraint: 'businessHours' | undefined
-	classesOverride: CalendarClassesOverride | undefined
+	disableNonBusinessHours: boolean
 	isCellDisabled: ((cell: CellInfo) => boolean) | undefined
 	dayMaxEvents: number
 	eventHeight: number
@@ -87,10 +79,10 @@ export interface SharedCalendarProps {
 	timeFormat: TimeFormat
 	timezone: string
 	translations: Translations
+	theme: CalendarTheme | undefined
 	unstyled: boolean
 	slotProps: CalendarSlotProps | undefined
 	slots: ReactCalendarSlots | undefined
-	headerComponent: ReactNode
 	onCellClick: ((info: CellInfo) => void) | undefined
 	onMoreEventsClick:
 		((day: IsoDateString, events: CalendarEvent[]) => void) | undefined
@@ -100,16 +92,22 @@ export interface SharedCalendarProps {
 	onEventUpdate: EventHandler | undefined
 	onEventDelete: EventHandler | undefined
 	onEventsChange: (change: EventsChange) => void
-	renderEvent: ((event: CalendarEvent) => ReactNode) | undefined
-	renderEventForm: ((props: EventFormProps) => ReactNode) | undefined
-	renderHour: ((date: IsoDateString) => ReactNode) | undefined
-	renderCurrentTimeIndicator:
-		((props: RenderCurrentTimeIndicatorProps) => ReactNode) | undefined
 }
 
-const CUSTOM_CALENDAR_CLASSES_OVERRIDE: CalendarClassesOverride = {
-	disabledCell:
+const DISABLED_CELL_SLOT_STYLE: SlotStyleProps = {
+	className:
 		'bg-red-50 dark:bg-red-950 text-red-400 dark:text-red-600 pointer-events-none opacity-50',
+}
+
+const mergeDisabledCellSlotProps = (
+	base: CalendarSlotProps | undefined,
+	useCustomClasses: boolean
+): CalendarSlotProps | undefined => {
+	if (!useCustomClasses) return base
+	return {
+		...base,
+		cellDisabled: DISABLED_CELL_SLOT_STYLE,
+	}
 }
 
 const WEEK_NUMBERS_PROP = {
@@ -133,8 +131,6 @@ export function resolveSharedCalendarProps(
 ): SharedCalendarProps {
 	const lifecycleOn = values.useEventLifecycleCallbacks
 	let businessHours: BusinessHours | undefined
-	let eventConstraint: 'businessHours' | undefined
-	let selectConstraint: 'businessHours' | undefined
 	if (values.enableBusinessHours) {
 		businessHours = [
 			{
@@ -143,45 +139,30 @@ export function resolveSharedCalendarProps(
 				endTime: values.businessHoursEnd,
 			},
 		]
-		if (values.constrainEventsToBusinessHours) {
-			eventConstraint = 'businessHours'
-		}
-		if (values.constrainSelectToBusinessHours) {
-			selectConstraint = 'businessHours'
-		}
 	}
 
-	let headerComponent: ReactNode
-	if (values.useCustomCalendarHeader) {
-		headerComponent = createElement(CustomCalendarHeader)
-	}
-	let classesOverride: CalendarClassesOverride | undefined
-	let isCellDisabled: ((cell: CellInfo) => boolean) | undefined
-	if (values.useCustomClasses) {
-		classesOverride = CUSTOM_CALENDAR_CLASSES_OVERRIDE
-		isCellDisabled = createWeekendCellDisabled(values.timezone)
-	}
-	let onMoreEventsClick: SharedCalendarProps['onMoreEventsClick']
-	if (values.useCustomOnMoreEventsClick) {
-		onMoreEventsClick = handleMoreEventsClick
-	}
-	let renderEvent: SharedCalendarProps['renderEvent']
-	if (values.useCustomEventRenderer) {
-		renderEvent = createRenderEvent(values.eventHeight)
-	}
-	let renderEventForm: SharedCalendarProps['renderEventForm']
-	if (values.useCustomEventForm) {
-		renderEventForm = (props) => createElement(CustomEventForm, props)
-	}
-	let renderCurrentTimeIndicatorProp: SharedCalendarProps['renderCurrentTimeIndicator']
-	if (values.useCustomCurrentTimeIndicator) {
-		renderCurrentTimeIndicatorProp = renderCurrentTimeIndicator
+	const isCellDisabled = values.useCustomClasses
+		? createWeekendCellDisabled(values.timezone)
+		: undefined
+	const onMoreEventsClick = values.useCustomOnMoreEventsClick
+		? handleMoreEventsClick
+		: undefined
+	const mergedSlots: ReactCalendarSlots = {
+		...slots,
+		...(values.useCustomCalendarHeader ? { header: CustomCalendarHeader } : {}),
+		...(values.useCustomEventForm ? { eventForm: CustomEventForm } : {}),
+		...(values.useCustomEventRenderer ? { event: CustomEventSlot } : {}),
+		...(values.useCustomHourRenderer ? { hour: CustomHourSlot } : {}),
+		...(values.useCustomCurrentTimeIndicator
+			? { currentTimeIndicator: CustomCurrentTimeIndicatorSlot }
+			: {}),
 	}
 
 	return {
 		businessHours,
-		eventConstraint,
-		selectConstraint,
+		disableNonBusinessHours: Boolean(
+			values.enableBusinessHours && values.disableNonBusinessHours
+		),
 		dayMaxEvents: values.dayMaxEvents,
 		eventHeight: values.eventHeight,
 		eventSpacing: values.eventSpacing,
@@ -209,13 +190,15 @@ export function resolveSharedCalendarProps(
 		timeFormat: values.timeFormat,
 		timezone: values.timezone,
 		translations,
+		theme: values.themeMode === 'auto' ? undefined : values.themeMode,
 		unstyled: Boolean(themeAdapter.unstyled),
-		slotProps: themeAdapter.slotProps,
-		slots,
+		slotProps: mergeDisabledCellSlotProps(
+			themeAdapter.slotProps,
+			values.useCustomClasses
+		),
+		slots: Object.keys(mergedSlots).length > 0 ? mergedSlots : undefined,
 		onDateChange,
 		onViewChange,
-		headerComponent,
-		classesOverride,
 		isCellDisabled,
 		onCellClick: values.useCustomOnDateClick ? handleDateClick : undefined,
 		onMoreEventsClick,
@@ -223,10 +206,6 @@ export function resolveSharedCalendarProps(
 		onEventUpdate: lifecycleOn ? lifecycle.onEventUpdate : undefined,
 		onEventDelete: lifecycleOn ? lifecycle.onEventDelete : undefined,
 		onEventsChange: lifecycle.onEventsChange,
-		renderEvent,
-		renderEventForm,
-		renderHour: values.useCustomHourRenderer ? renderHour : undefined,
-		renderCurrentTimeIndicator: renderCurrentTimeIndicatorProp,
 	}
 }
 
@@ -237,8 +216,6 @@ export function buildDomCalendarOptions(params: {
 	themeAdapter:
 		{ unstyled?: boolean; slotProps?: CalendarSlotProps } | undefined
 	domSlots?: CalendarSlots
-	domRenderHour?: DomCalendarOptions['renderHour']
-	domRenderCurrentTimeIndicator?: DomCalendarOptions['renderCurrentTimeIndicator']
 	onDateChange: (date: IsoDateString, range: DateRange) => void
 	onViewChange: (view: CalendarView) => void
 	lifecycle: Pick<
@@ -253,8 +230,6 @@ export function buildDomCalendarOptions(params: {
 		customEvents,
 		themeAdapter,
 		domSlots,
-		domRenderHour,
-		domRenderCurrentTimeIndicator,
 		onDateChange,
 		onViewChange,
 		lifecycle,
@@ -284,8 +259,7 @@ export function buildDomCalendarOptions(params: {
 		allDaySlot: values.allDaySlot,
 		businessHours: shared.businessHours,
 		hideNonBusinessHours: values.hideNonBusinessHours,
-		eventConstraint: shared.eventConstraint,
-		selectConstraint: shared.selectConstraint,
+		disableNonBusinessHours: shared.disableNonBusinessHours,
 		nowIndicator: values.nowIndicator,
 		displayEventTime: values.showEventTimes,
 		displayEventEnd: values.showEventEnd,
@@ -297,13 +271,14 @@ export function buildDomCalendarOptions(params: {
 		stickyViewHeader: values.stickyViewHeader,
 		disableCellClick: values.disableCellClick,
 		disableEventClick: values.disableEventClick,
+		theme: shared.theme,
 		unstyled: Boolean(themeAdapter?.unstyled),
-		slotProps: themeAdapter?.slotProps,
+		slotProps: mergeDisabledCellSlotProps(
+			themeAdapter?.slotProps,
+			values.useCustomClasses
+		),
 		slots: domSlots,
-		classesOverride: shared.classesOverride,
 		isCellDisabled: shared.isCellDisabled,
-		renderHour: domRenderHour,
-		renderCurrentTimeIndicator: domRenderCurrentTimeIndicator,
 		onMoreEventsClick: shared.onMoreEventsClick,
 		onDateChange,
 		onViewChange,

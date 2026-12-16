@@ -36,21 +36,21 @@ import {
 } from '../../../../index'
 import { formatSubCellSnapMinutes } from '../../../../utils/helpers'
 import { MoreEventsButton } from '../../components/more-events-button'
-import { LegacyRenderHost } from '../../components/slot-host'
+import { SlotHost } from '../../components/slot-host'
 import type {
 	DomCalendarEvent,
 	DomCalendarOptions,
-	RenderCurrentTimeIndicatorProps,
 	RendererActions,
 } from '../../types/renderer.types'
 import {
 	buildTimedCellProps,
 	clipSegmentIsoRange,
 	resolveAnchorDate,
+	resolveSlotMetaFromFlags,
 	useMonthViewportSetup,
 } from '../../utils/cell-slot.utils'
 import {
-	canCommitSelection,
+	handleCalendarCellClick,
 	resolveEffectiveBusinessHours,
 } from '../../utils/constraints.utils'
 import { resolveDragPreviewEvent } from '../../utils/drag-preview.utils'
@@ -60,7 +60,10 @@ import {
 	type ScrollRequest,
 	useScrollToTime,
 } from '../../utils/scroll-to-time.utils'
-import { buildSlotProps, joinClassNames } from '../../utils/slot-props.utils'
+import {
+	buildCurrentTimeIndicatorContext,
+	buildSlotProps,
+} from '../../utils/slot-props.utils'
 import { useStickyInsets } from '../../utils/sticky-insets.utils'
 import { EventBar } from './event-bar'
 import { HorizontalCellContent } from './month-grid-cells'
@@ -68,6 +71,44 @@ import { ResourceHeaderContent } from './resource-header-content'
 import { ResourceHorizontalGrid } from './resource-horizontal-grid'
 
 const HOUR_ROW_HEIGHT_PX = 60
+
+const buildVerticalNowSlotContext = ({
+	day,
+	hours,
+	timezone,
+	percent,
+	view,
+	resource,
+}: {
+	day: ZonedDate
+	hours: ZonedDate[]
+	timezone: string
+	percent: number
+	view: 'day' | 'week' | 'month'
+	resource?: Resource
+}) => {
+	const firstHour = hours.at(0)
+	const lastHour = hours.at(-1)
+	const rangeStart = toOffsetIso(
+		withTime(day, { hour: firstHour?.hour ?? 0, minute: 0, second: 0 })
+	)
+	const rangeEnd = toOffsetIso(
+		add(
+			withTime(day, { hour: lastHour?.hour ?? 23, minute: 0, second: 0 }),
+			1,
+			'hour'
+		)
+	)
+	return buildCurrentTimeIndicatorContext({
+		timezone,
+		rangeStart,
+		rangeEnd,
+		progress: percent,
+		axis: 'vertical',
+		resource,
+		view,
+	})
+}
 
 const NowLine = ({
 	percent,
@@ -98,44 +139,9 @@ const NowLine = ({
 		undefined,
 		{ left: '0', right: '0', top: `${percent}%`, transform: 'translateY(-50%)' }
 	)
-	const customFn = options.renderCurrentTimeIndicator
-	if (customFn && hours.length > 0) {
-		const firstHour = hours.at(0)
-		const lastHour = hours.at(-1)
-		const rangeStart = toOffsetIso(
-			withTime(day, { hour: firstHour?.hour ?? 0, minute: 0, second: 0 })
-		)
-		const rangeEnd = toOffsetIso(
-			add(
-				withTime(day, { hour: lastHour?.hour ?? 23, minute: 0, second: 0 }),
-				1,
-				'hour'
-			)
-		)
-		const props: RenderCurrentTimeIndicatorProps = {
-			currentTime: toOffsetIso(now(timezone)),
-			rangeStart,
-			rangeEnd,
-			progress: percent,
-			axis: 'vertical',
-			resource,
-			view,
-		}
-		return (
-			<div
-				className={nowSlot.className}
-				data-ilamy-slot="now-indicator"
-				data-testid="current-time-indicator"
-				style={nowSlot.style}
-			>
-				<LegacyRenderHost
-					context={props}
-					renderFn={customFn}
-					slotKey="now-indicator"
-				/>
-			</div>
-		)
-	}
+	const customSlot = options.slots?.currentTimeIndicator
+	const showCustom = Boolean(customSlot && hours.length > 0)
+
 	return (
 		<div
 			className={nowSlot.className}
@@ -143,10 +149,30 @@ const NowLine = ({
 			data-testid="current-time-indicator"
 			style={nowSlot.style}
 		>
-			{showDot && (
-				<span data-ilamy-part="now-line-dot" data-testid="current-time-dot" />
+			{showCustom && customSlot ? (
+				<SlotHost
+					context={buildVerticalNowSlotContext({
+						day,
+						hours,
+						timezone,
+						percent,
+						view,
+						resource,
+					})}
+					slot={customSlot}
+					slotKey="now-indicator"
+				/>
+			) : (
+				<>
+					{showDot && (
+						<span
+							data-ilamy-part="now-line-dot"
+							data-testid="current-time-dot"
+						/>
+					)}
+					<span data-ilamy-part="now-line-bar" />
+				</>
 			)}
-			<span data-ilamy-part="now-line-bar" />
 		</div>
 	)
 }
@@ -199,14 +225,20 @@ const VerticalResourceDayGrid = ({
 	const days = withoutHiddenDays(rawDays, state.hiddenDays)
 	const firstDay = days.at(0)
 	const colTemplate = `64px repeat(${state.resources.length}, minmax(80px, 1fr))`
+	const viewHeaderSlot = buildSlotProps(
+		options.slotProps,
+		'viewHeader',
+		actions.ownerState
+	)
 
 	return (
 		<div data-ilamy-slot="grid-scroll" data-testid={testId} ref={viewportRef}>
 			<div
-				className={joinClassNames(options.viewHeaderClassName)}
+				className={viewHeaderSlot.className}
 				data-ilamy-slot="grid-header"
 				data-sticky={isSticky ? 'true' : undefined}
 				data-sticky-inset={isSticky ? 'top' : undefined}
+				style={viewHeaderSlot.style}
 			>
 				<div
 					data-ilamy-part="time-grid-header-row"
@@ -270,6 +302,8 @@ const VerticalResourceDayGrid = ({
 				>
 					{days.map((day) => {
 						const todayDay = isToday(day)
+						const hasCustomFormat = Boolean(options.dayHeaderFormat)
+						const formattedDay = formatters.formatDayHeader(day)
 						return (
 							<div
 								data-ilamy-part="time-axis-hour"
@@ -285,22 +319,34 @@ const VerticalResourceDayGrid = ({
 									textAlign: 'center',
 								}}
 							>
-								<span
-									data-ilamy-today-badge={todayDay ? '' : undefined}
-									data-testid={todayDay ? 'day-number-today' : undefined}
-								>
-									{day.day}
-								</span>
-								<span
-									data-ilamy-part="col-header-label"
-									style={{
-										lineHeight: '1.1',
-										marginTop: '0.125rem',
-										color: todayDay ? 'var(--ilamy-primary)' : undefined,
-									}}
-								>
-									{formatDate(day, { weekday: 'short' }, state.locale)}
-								</span>
+								{hasCustomFormat ? (
+									<span
+										data-ilamy-part="col-header-label"
+										data-ilamy-today-badge={todayDay ? '' : undefined}
+										data-testid={todayDay ? 'day-number-today' : undefined}
+									>
+										{formattedDay}
+									</span>
+								) : (
+									<>
+										<span
+											data-ilamy-today-badge={todayDay ? '' : undefined}
+											data-testid={todayDay ? 'day-number-today' : undefined}
+										>
+											{day.day}
+										</span>
+										<span
+											data-ilamy-part="col-header-label"
+											style={{
+												lineHeight: '1.1',
+												marginTop: '0.125rem',
+												color: todayDay ? 'var(--ilamy-primary)' : undefined,
+											}}
+										>
+											{formatDate(day, { weekday: 'short' }, state.locale)}
+										</span>
+									</>
+								)}
 							</div>
 						)
 					})}
@@ -324,6 +370,30 @@ const VerticalResourceDayGrid = ({
 	)
 }
 
+const resolveDayGridCellSlotMeta = ({
+	day,
+	cellInfo,
+	effHours,
+	options,
+	ownerState,
+	extraStyle,
+}: {
+	day: ZonedDate
+	cellInfo: CellInfo
+	effHours: BusinessHours | BusinessHours[] | undefined
+	options: DomCalendarOptions
+	ownerState: RendererActions['ownerState']
+	extraStyle: Record<string, string | number | undefined>
+}) =>
+	resolveSlotMetaFromFlags({
+		isDisabled: Boolean(options.isCellDisabled?.(cellInfo)),
+		isNonBusiness: Boolean(effHours && !isBusinessDay(day, effHours)),
+		cellInfo,
+		options,
+		ownerState,
+		extraStyle,
+	})
+
 const resolveDailyResourceCellMeta = ({
 	day,
 	resource,
@@ -345,20 +415,14 @@ const resolveDailyResourceCellMeta = ({
 		allDay: true,
 		resource,
 	}
-	const isDisabled = Boolean(options.isCellDisabled?.(cellInfo))
-	const isNonBusiness = Boolean(effHours && !isBusinessDay(day, effHours))
-	const slotKey = isDisabled
-		? 'cellDisabled'
-		: isNonBusiness
-			? 'cellNonBusiness'
-			: 'cell'
-	const cellSlot = buildSlotProps(
-		options.slotProps,
-		slotKey,
-		actions.ownerState,
-		isDisabled ? options.classesOverride?.disabledCell : undefined,
-		{ height: `${HOUR_ROW_HEIGHT_PX}px` }
-	)
+	const { isDisabled, isNonBusiness, cellSlot } = resolveDayGridCellSlotMeta({
+		day,
+		cellInfo,
+		effHours,
+		options,
+		ownerState: actions.ownerState,
+		extraStyle: { height: `${HOUR_ROW_HEIGHT_PX}px` },
+	})
 	return { cellStart, cellEnd, cellInfo, isDisabled, isNonBusiness, cellSlot }
 }
 
@@ -403,9 +467,7 @@ const DailyResourceDayCell = ({
 			data-start={toUtcIso(cellStart)}
 			data-testid={rendererKeys.testId.dayCell(dayKey(day))}
 			onClick={() => {
-				if (!canCommitSelection(cellInfo, options, timezone)) return
-				options.onCellClick?.(cellInfo)
-				actions.openCreateDialog(cellInfo)
+				handleCalendarCellClick(options, actions, cellInfo, timezone)
 			}}
 			style={cellSlot.style}
 		/>
@@ -481,6 +543,10 @@ const VerticalResourceDayColumn = ({
 							event={item.event as DomCalendarEvent}
 							formatters={formatters}
 							options={options}
+							segment={{
+								isStart: !item.isTruncatedStart,
+								isEnd: !item.isTruncatedEnd,
+							}}
 						/>
 					</div>
 				))}
@@ -536,6 +602,7 @@ const HeaderDayLabel = ({
 	marginTop?: string
 }) => (
 	<span
+		data-day-num={useBadge ? 'true' : undefined}
 		data-ilamy-part="col-header-label"
 		data-ilamy-today-badge={isTodayCol && useBadge ? '' : undefined}
 		data-testid={isTodayCol && useBadge ? 'day-number-today' : undefined}
@@ -829,6 +896,7 @@ const TimeGridSingleDayBanner = ({
 			data-ilamy-slot="day-header"
 			data-last-col="true"
 			data-testid="day-view-header"
+			data-today={firstCol.isToday ? 'true' : undefined}
 			style={dayHeaderSlot.style}
 		>
 			<span>{label}</span>
@@ -969,8 +1037,8 @@ const TimeGridHeaderRow = ({
 	)
 }
 
-const ALL_DAY_BAR_HEIGHT_PX = 22
-const ALL_DAY_BAR_GAP_PX = 2
+const ALL_DAY_BAR_HEIGHT_PX = 24
+const ALL_DAY_BAR_GAP_PX = 1
 const ALL_DAY_PADDING_PX = 4
 const DEFAULT_ALL_DAY_MAX_EVENTS = 4
 
@@ -1173,6 +1241,16 @@ const TimeGridAllDayRow = ({
 					allDay: true,
 					resource: col.resource,
 				}
+				const effHours = resolveEffectiveBusinessHours(options, col.resource)
+				const { isDisabled, isNonBusiness, cellSlot } =
+					resolveDayGridCellSlotMeta({
+						day: col.day,
+						cellInfo,
+						effHours,
+						options,
+						ownerState: actions.ownerState,
+						extraStyle: { gridRow: '1', gridColumn: String(idx + 2) },
+					})
 				const cellLayout = colLayouts.at(idx)
 				const moreLink = (
 					<MoreEventsButton
@@ -1186,12 +1264,16 @@ const TimeGridAllDayRow = ({
 				return (
 					// biome-ignore lint/a11y/useKeyWithClickEvents: all-day cell creation paired with New button
 					<div
+						className={cellSlot.className}
 						data-all-day="true"
 						data-cell="true"
 						data-date={dayKey(col.day)}
+						data-disabled={isDisabled ? 'true' : 'false'}
 						data-end={toUtcIso(dayEnd)}
 						data-ilamy-part="all-day-cell"
+						data-ilamy-slot="cell"
 						data-last-col={idx === columns.length - 1 ? 'true' : undefined}
+						data-non-business={isNonBusiness ? 'true' : undefined}
 						data-resource-id={
 							col.resource ? String(col.resource.id) : undefined
 						}
@@ -1207,11 +1289,14 @@ const TimeGridAllDayRow = ({
 							) {
 								return
 							}
-							if (!canCommitSelection(cellInfo, options, state.timezone)) return
-							options.onCellClick?.(cellInfo)
-							actions.openCreateDialog(cellInfo)
+							handleCalendarCellClick(
+								options,
+								actions,
+								cellInfo,
+								state.timezone
+							)
 						}}
-						style={{ gridRow: '1', gridColumn: String(idx + 2) }}
+						style={cellSlot.style}
 					>
 						<HorizontalCellContent
 							cellLayout={cellLayout}
@@ -1238,6 +1323,9 @@ const TimeGridAllDayRow = ({
 				return (
 					<div
 						data-ilamy-part="all-day-events-overlay"
+						data-resource-id={
+							group.resource ? String(group.resource.id) : undefined
+						}
 						key={rendererKeys.key.weekdayCol('all-day-overlay', groupIdx)}
 						style={{
 							position: 'relative',
@@ -1282,12 +1370,16 @@ const TimeGridAllDayRow = ({
 	)
 }
 
+const flagAttr = (on: boolean): 'true' | undefined => (on ? 'true' : undefined)
+
 const resolveTimeSlotMeta = ({
 	col,
 	hourNum,
 	minute,
 	slotMinutes,
 	slotHeightPx,
+	isHourEnd,
+	isLastRow,
 	effHours,
 	options,
 	actions,
@@ -1297,6 +1389,8 @@ const resolveTimeSlotMeta = ({
 	minute: number
 	slotMinutes: number
 	slotHeightPx: number
+	isHourEnd: boolean
+	isLastRow: boolean
 	effHours: BusinessHours | BusinessHours[] | undefined
 	options: DomCalendarOptions
 	actions: RendererActions
@@ -1319,12 +1413,20 @@ const resolveTimeSlotMeta = ({
 		minute,
 		extraStyle: { height: `${slotHeightPx}px` },
 	})
+	const snapDuration = actions.pluginRuntime.getInteraction()?.snapDuration
+	const snapMinutes = formatSubCellSnapMinutes(snapDuration, slotMinutes)
 	return {
 		cellInfo,
 		dataStart: toUtcIso(slotStart),
 		dataEnd: toUtcIso(slotEnd),
-		isDisabled,
-		isNonBusiness,
+		isDisabled: String(isDisabled),
+		nonBusiness: flagAttr(isNonBusiness),
+		hourEnd: flagAttr(isHourEnd),
+		lastRow: flagAttr(isLastRow),
+		slotDivider: flagAttr(slotMinutes < 60 && !isHourEnd),
+		resourceId: col.resource ? String(col.resource.id) : undefined,
+		snapMinutes,
+		timeAxis: snapMinutes !== undefined ? 'vertical' : undefined,
 		cellSlot,
 	}
 }
@@ -1354,52 +1456,49 @@ const TimeGridSlotCell = ({
 	options: DomCalendarOptions
 	actions: RendererActions
 }) => {
-	const { cellInfo, dataStart, dataEnd, isDisabled, isNonBusiness, cellSlot } =
-		resolveTimeSlotMeta({
-			col,
-			hourNum,
-			minute,
-			slotMinutes,
-			slotHeightPx,
-			effHours,
-			options,
-			actions,
-		})
-	const resourceId = col.resource ? String(col.resource.id) : undefined
-	const snapDuration = actions.pluginRuntime.getInteraction()?.snapDuration
-	const snapMinutes = formatSubCellSnapMinutes(snapDuration, slotMinutes)
+	const meta = resolveTimeSlotMeta({
+		col,
+		hourNum,
+		minute,
+		slotMinutes,
+		slotHeightPx,
+		isHourEnd,
+		isLastRow,
+		effHours,
+		options,
+		actions,
+	})
 
 	return (
 		// biome-ignore lint/a11y/useKeyWithClickEvents: cell selection triggers create dialog
 		<div
-			className={cellSlot.className}
+			className={meta.cellSlot.className}
 			data-all-day="false"
 			data-cell="true"
 			data-date={dayKey(col.day)}
-			data-disabled={isDisabled ? 'true' : 'false'}
-			data-end={dataEnd}
+			data-disabled={meta.isDisabled}
+			data-end={meta.dataEnd}
 			data-hour={String(hourNum).padStart(2, '0')}
-			data-hour-end={isHourEnd ? 'true' : undefined}
+			data-hour-end={meta.hourEnd}
 			data-ilamy-part="time-slot"
 			data-ilamy-slot="cell"
-			data-last-row={isLastRow ? 'true' : undefined}
+			data-last-row={meta.lastRow}
 			data-minute={String(minute)}
-			data-non-business={isNonBusiness ? 'true' : undefined}
-			data-resource-id={resourceId}
-			data-snap-minutes={snapMinutes}
-			data-start={dataStart}
+			data-non-business={meta.nonBusiness}
+			data-resource-id={meta.resourceId}
+			data-slot-divider={meta.slotDivider}
+			data-snap-minutes={meta.snapMinutes}
+			data-start={meta.dataStart}
 			data-testid={rendererKeys.testId.timeSlot(
 				dayKey(col.day),
 				hourNum,
 				minute
 			)}
-			data-time-axis={snapMinutes !== undefined ? 'vertical' : undefined}
+			data-time-axis={meta.timeAxis}
 			onClick={() => {
-				if (!canCommitSelection(cellInfo, options, timezone)) return
-				options.onCellClick?.(cellInfo)
-				actions.openCreateDialog(cellInfo)
+				handleCalendarCellClick(options, actions, meta.cellInfo, timezone)
 			}}
-			style={cellSlot.style}
+			style={meta.cellSlot.style}
 		/>
 	)
 }
@@ -1570,12 +1669,14 @@ const TimeAxisColumn = ({
 	hasToday,
 	currentHour,
 	options,
+	actions,
 	formatters,
 }: {
 	hours: ZonedDate[]
 	hasToday: boolean
 	currentHour: number
 	options: DomCalendarOptions
+	actions: RendererActions
 	formatters: CalendarFormatters
 }) => (
 	<div
@@ -1593,10 +1694,14 @@ const TimeAxisColumn = ({
 				key={rendererKeys.key.timeAxisHour(hour.hour, index)}
 				style={{ height: `${HOUR_ROW_HEIGHT_PX}px` }}
 			>
-				{options.renderHour ? (
-					<LegacyRenderHost
-						context={toOffsetIso(hour)}
-						renderFn={options.renderHour}
+				{options.slots?.hour ? (
+					<SlotHost
+						context={{
+							date: toOffsetIso(hour),
+							view: actions.ownerState.view,
+							orientation: actions.ownerState.orientation,
+						}}
+						slot={options.slots.hour}
 						slotKey={`hour-${hour.hour}-${index}`}
 					/>
 				) : (
@@ -1710,12 +1815,19 @@ const VerticalTimeGrid = ({
 		axis: 'vertical',
 	})
 
+	const viewHeaderSlot = buildSlotProps(
+		options.slotProps,
+		'viewHeader',
+		actions.ownerState
+	)
+
 	const gridHeader = (
 		<div
-			className={joinClassNames(options.viewHeaderClassName)}
+			className={viewHeaderSlot.className}
 			data-ilamy-slot="grid-header"
 			data-sticky={isSticky ? 'true' : undefined}
 			data-sticky-inset={isSticky ? 'top' : undefined}
+			style={viewHeaderSlot.style}
 		>
 			<TimeGridHeaderRow
 				actions={actions}
@@ -1746,6 +1858,7 @@ const VerticalTimeGrid = ({
 			style={{ gridTemplateColumns: colTemplate }}
 		>
 			<TimeAxisColumn
+				actions={actions}
 				currentHour={currentHour}
 				formatters={formatters}
 				hasToday={hasToday}

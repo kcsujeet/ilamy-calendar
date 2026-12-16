@@ -2,7 +2,6 @@ import type { TranslatorFunction } from '../utils/i18n/core-translations'
 import type { ZonedDate } from '../utils/temporal'
 import type {
 	BusinessHours,
-	CalendarConstraint,
 	CalendarEvent,
 	CalendarEventInput,
 	CalendarOwnerState,
@@ -11,7 +10,6 @@ import type {
 	CellInfo,
 	EventDelta,
 	EventDropInfo,
-	EventSegment,
 	HeadlessCalendarController,
 	HeadlessCalendarState,
 	IsoDateString,
@@ -26,7 +24,13 @@ import type {
 	TimeFormat,
 	ViewConfig,
 } from './calendar.types'
-import type { EventSlotContext, SlotMount, SlotMountHandle } from './slot.types'
+import type {
+	CurrentTimeIndicatorSlotContext,
+	EventSlotContext,
+	HourSlotContext,
+	SlotMount,
+	SlotMountHandle,
+} from './slot.types'
 
 export const SLOT_EVENT_FORM = 'event-form'
 export const SLOT_EVENT_MUTATION_SCOPE = 'event-mutation-scope'
@@ -54,14 +58,12 @@ export interface PluginViewContext {
 	disableEventClick?: boolean
 	unstyled?: boolean
 	openEventForm: (input?: OpenEventFormInput) => void
-	onEventClick: (event: CalendarEvent) => void
-	onCellClick: (cell: CellInfo) => void
+	onEventClick?: (event: CalendarEvent) => void
+	onCellClick?: (cell: CellInfo) => void
 	onMoreEventsClick?: (day: IsoDateString, events: CalendarEvent[]) => void
 	eventSlot?: SlotMount<EventSlotContext>
-	renderEvent?: (
-		container: HTMLElement,
-		context: { event: CalendarEvent; segment: EventSegment }
-	) => (() => void) | undefined
+	hourSlot?: SlotMount<HourSlotContext>
+	currentTimeIndicatorSlot?: SlotMount<CurrentTimeIndicatorSlotContext>
 	getEventClassName?: (event: CalendarEvent) => string | undefined
 	getEventStyle?: (event: CalendarEvent) => StyleRecord | undefined
 }
@@ -131,8 +133,7 @@ export interface PluginInteractionHostState {
 	timezone: string
 	hiddenDays?: Set<number>
 	businessHours?: BusinessHours | BusinessHours[]
-	eventConstraint?: CalendarConstraint
-	selectConstraint?: CalendarConstraint
+	disableNonBusinessHours?: boolean
 	disableCellClick?: boolean
 	isCellDisabled?: (cell: CellInfo) => boolean
 	eventAllow?: (dropInfo: EventDropInfo, event: CalendarEvent) => boolean

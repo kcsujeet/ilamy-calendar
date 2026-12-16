@@ -1,21 +1,27 @@
 import {
 	add,
 	type CalendarEvent,
+	type CurrentTimeIndicatorSlotContext,
+	type EventFormSlotContext,
+	type EventSlotContext,
+	type HeaderSlotContext,
+	type HourSlotContext,
 	type IsoDateString,
 	now,
-	parseDate,
-	type RenderCurrentTimeIndicatorProps,
 	type Resource,
+	type ResourceSlotContext,
 	toOffsetIso,
 } from '@ilamy/calendar'
-import {
-	type EventFormProps,
-	useIlamyCalendarContext,
-} from '@ilamy/calendar/react'
+import { useIlamyCalendarContext } from '@ilamy/calendar/react'
 import { countResourceEvents } from '../../../utils/demo-data.utils'
 import { Button } from '../../../components/ui/button'
 import { cn } from '../../../lib/utils'
-import { useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
+
+export const CustomSlotDataContext = createContext<{
+	eventHeight: number
+	resourceEvents: CalendarEvent[]
+}>({ eventHeight: 24, resourceEvents: [] })
 
 const formatTime = (iso: IsoDateString, locale?: string, timezone?: string) =>
 	new Intl.DateTimeFormat(locale, {
@@ -29,13 +35,10 @@ const parseIsoHour = (iso: IsoDateString): number => {
 	return match ? Number(match[1]) : new Date(iso).getHours()
 }
 
-// Custom event renderer — adapts its typography to the configured eventHeight.
-// Returned as a factory so the demo can vary the renderer with the current
-// eventHeight without recreating an inline closure inside the page component.
-export function createRenderEvent(eventHeight: number) {
-	return function renderEvent(event: CalendarEvent) {
-		return <CustomEvent event={event} eventHeight={eventHeight} />
-	}
+// Custom event slot — adapts its typography to the configured eventHeight.
+export function CustomEventSlot({ event }: EventSlotContext) {
+	const { eventHeight } = useContext(CustomSlotDataContext)
+	return <CustomEvent event={event} eventHeight={eventHeight} />
 }
 
 // A component (not part of renderEvent itself) so it can read the calendar's
@@ -76,50 +79,61 @@ function CustomEvent({
 	)
 }
 
-// Custom resource renderer — counts the events on each resource. Returned as a
-// factory closing over the current resource events.
-export function createRenderResource(resourceEvents: CalendarEvent[]) {
-	return function renderResource(resource: Resource) {
-		const { recurringCount, totalCount } = countResourceEvents(
-			resourceEvents,
-			resource.id
-		)
-
-		return (
-			<div className="flex items-center justify-between p-2 h-full">
-				<div className="flex flex-col">
-					<span
-						className="font-semibold text-sm"
-						style={{ color: resource.color }}
-					>
-						{resource.title}
-					</span>
-					<span className="text-xs text-muted-foreground">
-						{totalCount} {totalCount === 1 ? 'event' : 'events'}
-						{recurringCount > 0 && (
-							<span className="ml-1">({recurringCount} recurring)</span>
-						)}
-					</span>
-				</div>
-				<div
-					className="w-2 h-2 rounded-full"
-					style={{ backgroundColor: resource.color }}
-				/>
-			</div>
-		)
-	}
+// Custom resource slot — counts the events on each resource.
+export function CustomResourceSlot({ resource }: ResourceSlotContext) {
+	const { resourceEvents } = useContext(CustomSlotDataContext)
+	return (
+		<CustomResourceContent
+			resource={resource}
+			resourceEvents={resourceEvents}
+		/>
+	)
 }
 
-// Custom current time indicator renderer.
-// Demonstrates branching on the `axis` prop so a single consumer-supplied
-// render function can position correctly across vertical day/week grids
-// (axis === 'vertical') and horizontal resource hour grids (axis === 'horizontal').
-export function renderCurrentTimeIndicator({
+function CustomResourceContent({
+	resource,
+	resourceEvents,
+}: {
+	resource: Resource
+	resourceEvents: CalendarEvent[]
+}) {
+	const { recurringCount, totalCount } = countResourceEvents(
+		resourceEvents,
+		resource.id
+	)
+
+	return (
+		<div className="flex items-center justify-between p-2 h-full">
+			<div className="flex flex-col">
+				<span
+					className="font-semibold text-sm"
+					style={{ color: resource.color }}
+				>
+					{resource.title}
+				</span>
+				<span className="text-xs text-muted-foreground">
+					{totalCount} {totalCount === 1 ? 'event' : 'events'}
+					{recurringCount > 0 && (
+						<span className="ml-1">({recurringCount} recurring)</span>
+					)}
+				</span>
+			</div>
+			<div
+				className="w-2 h-2 rounded-full"
+				style={{ backgroundColor: resource.color }}
+			/>
+		</div>
+	)
+}
+
+// Custom current time indicator slot.
+// Branches on `axis` across vertical day/week grids and horizontal resource grids.
+export function CustomCurrentTimeIndicatorSlot({
 	currentTime,
 	resource,
 	view,
 	axis,
-}: RenderCurrentTimeIndicatorProps) {
+}: CurrentTimeIndicatorSlotContext) {
 	// In resource day view, ONLY show the badge for the first resource to avoid
 	// cluttering the indicator with multiple identical time badges per row/column.
 	const isPrimaryResource = !resource || resource.id === 'room-a'
@@ -153,8 +167,8 @@ export function renderCurrentTimeIndicator({
 	)
 }
 
-// Custom hour renderer — stacks the hour number above its AM/PM marker.
-export function renderHour(date: IsoDateString) {
+// Custom hour slot — stacks the hour number above its AM/PM marker.
+export function CustomHourSlot({ date }: HourSlotContext) {
 	const hour24 = parseIsoHour(date)
 	const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12
 	const period = hour24 < 12 ? 'AM' : 'PM'
@@ -168,9 +182,8 @@ export function renderHour(date: IsoDateString) {
 	)
 }
 
-// Custom calendar header — reads the live date/view from context to show a
-// bespoke header (demonstrates the headerComponent prop + useIlamyCalendarContext).
-export function CustomCalendarHeader() {
+// Custom calendar header — reads live state from context via slots.header.
+export function CustomCalendarHeader(_ctx: HeaderSlotContext) {
 	const {
 		currentDate,
 		timezone,
@@ -229,21 +242,25 @@ export function CustomCalendarHeader() {
 	)
 }
 
-// Custom event form — a bespoke modal passed via the renderEventForm prop.
+// Custom event form — a bespoke modal passed via slots.eventForm.
 export function CustomEventForm({
 	open,
-	selectedEvent,
+	event,
+	initialStart,
+	initialEnd,
+	initialAllDay,
+	initialResourceId,
 	onAdd,
 	onUpdate,
 	onDelete,
 	onClose,
-}: EventFormProps) {
-	const { selectedDate, timezone } = useIlamyCalendarContext()
-	const [title, setTitle] = useState(selectedEvent?.title || '')
+}: EventFormSlotContext) {
+	const { timezone } = useIlamyCalendarContext()
+	const [title, setTitle] = useState(event?.title || '')
 
 	useEffect(() => {
-		setTitle(selectedEvent?.title || '')
-	}, [selectedEvent])
+		setTitle(event?.title || '')
+	}, [event])
 
 	useEffect(() => {
 		if (!open) return
@@ -261,23 +278,23 @@ export function CustomEventForm({
 		return null
 	}
 
-	const handleSubmit = (event: React.FormEvent) => {
-		event.preventDefault()
+	const handleSubmit = (submitEvt: React.FormEvent) => {
+		submitEvt.preventDefault()
 		const tz = timezone ?? 'UTC'
-		const startZoned = (selectedDate && parseDate(selectedDate, tz)) || now(tz)
-		const defaultStart = toOffsetIso(startZoned)
-		const defaultEnd = toOffsetIso(add(startZoned, 1, 'hour'))
-		const base: CalendarEvent = {
-			id: selectedEvent?.id || `event-${Date.now()}`,
-			title: title || 'New Event',
-			start: selectedEvent?.start || defaultStart,
-			end: selectedEvent?.end || defaultEnd,
-			...selectedEvent,
-		}
-		if (selectedEvent?.id && onUpdate) {
-			onUpdate({ ...base, title })
-		} else if (onAdd) {
-			onAdd({ ...base, title })
+		const startZoned = now(tz)
+		const defaultStart = initialStart || toOffsetIso(startZoned)
+		const defaultEnd = initialEnd || toOffsetIso(add(startZoned, 1, 'hour'))
+		if (event?.id) {
+			onUpdate(event.id, { ...event, title: title || 'New Event' })
+		} else {
+			onAdd({
+				id: `event-${Date.now()}`,
+				title: title || 'New Event',
+				start: defaultStart,
+				end: defaultEnd,
+				allDay: initialAllDay,
+				resourceId: initialResourceId,
+			})
 		}
 		onClose()
 	}
@@ -293,7 +310,7 @@ export function CustomEventForm({
 					Custom Event Form
 				</h3>
 				<p className="text-xs text-muted-foreground mb-4">
-					This is a custom form rendered via the renderEventForm prop
+					This is a custom form rendered via slots.eventForm
 				</p>
 				<form className="space-y-4" onSubmit={handleSubmit}>
 					<div>
@@ -306,17 +323,17 @@ export function CustomEventForm({
 						<input
 							className="w-full px-3 py-2 border border-border rounded-md bg-background"
 							id="playground-event-form-title"
-							onChange={(event) => setTitle(event.target.value)}
+							onChange={(e) => setTitle(e.target.value)}
 							placeholder="Enter event title"
 							type="text"
 							value={title}
 						/>
 					</div>
 					<div className="flex gap-2 justify-end">
-						{selectedEvent?.id && onDelete && (
+						{event?.id && onDelete && (
 							<Button
 								onClick={() => {
-									onDelete(selectedEvent)
+									onDelete(event.id)
 									onClose()
 								}}
 								size="sm"
@@ -330,7 +347,7 @@ export function CustomEventForm({
 							Cancel
 						</Button>
 						<Button size="sm" type="submit">
-							{selectedEvent?.id ? 'Update' : 'Create'}
+							{event?.id ? 'Update' : 'Create'}
 						</Button>
 					</div>
 				</form>

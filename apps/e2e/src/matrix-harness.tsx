@@ -439,7 +439,7 @@ async function mountFrameworkRuntime(
 		const optsRef = shallowRef<DomCalendarOptions>(getLatestOptions())
 		const app = createApp({
 			setup() {
-				return () => h(IlamyCalendar, { options: optsRef.value })
+				return () => h(IlamyCalendar, optsRef.value)
 			},
 		})
 		app.mount(container)
@@ -500,14 +500,28 @@ async function mountFrameworkRuntime(
 		await import('@ilamy/calendar/angular')
 	if (isCancelled()) return null
 	registerIlamyCalendarElement()
-	const el = document.createElement('ilamy-calendar') as HTMLElement & {
-		options: DomCalendarOptions
+	const el = document.createElement('ilamy-calendar')
+	const elRecord = el as unknown as Record<string, unknown>
+	let prevOpts: DomCalendarOptions = {}
+	const syncAngularProps = (nextOpts: DomCalendarOptions) => {
+		const keys = new Set([...Object.keys(prevOpts), ...Object.keys(nextOpts)])
+		for (const key of keys) {
+			const nextVal = (nextOpts as Record<string, unknown>)[key]
+			if (
+				key in prevOpts &&
+				Object.is((prevOpts as Record<string, unknown>)[key], nextVal)
+			) {
+				continue
+			}
+			elRecord[key] = nextVal
+		}
+		prevOpts = nextOpts
 	}
-	el.options = getLatestOptions()
+	syncAngularProps(getLatestOptions())
 	container.appendChild(el)
 	return {
 		update: (next) => {
-			el.options = next
+			syncAngularProps(next)
 		},
 		destroy: () => {
 			el.remove()
@@ -612,8 +626,7 @@ export function MatrixFrameworkHarness({
 			weekViewGranularity: config?.weekViewGranularity,
 			businessHours: config?.businessHours,
 			hideNonBusinessHours: config?.hideNonBusinessHours,
-			eventConstraint: config?.eventConstraint,
-			selectConstraint: config?.selectConstraint,
+			disableNonBusinessHours: config?.disableNonBusinessHours,
 			eventAllow: config?.eventAllow,
 			onRangeSelect: logsSelections ? onRecordSelection : undefined,
 			timeFormat: config?.timeFormat,

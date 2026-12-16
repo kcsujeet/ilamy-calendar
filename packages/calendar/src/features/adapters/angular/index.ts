@@ -1,5 +1,6 @@
 import { computed, type Signal, signal } from '@angular/core'
 import {
+	type CalendarView,
 	createCalendarController,
 	type DomCalendarOptions,
 	type HeadlessCalendarActions,
@@ -7,10 +8,12 @@ import {
 	type HeadlessCalendarOptions,
 	type HeadlessCalendarState,
 	type MountedCalendar,
+	type PublicDateInput,
 	pickControllerActions,
 } from '../../../index'
 import {
 	buildReplacedOptionsPatch,
+	DOM_CALENDAR_OPTION_KEYS,
 	mountCalendar,
 } from '../../../lib/renderer/index'
 
@@ -60,123 +63,90 @@ export const mountAngularCalendar = (
 	return mountCalendar(container, options)
 }
 
-const HtmlElementBase: typeof HTMLElement =
+type IlamyCalendarElementConstructor = new () => HTMLElement &
+	Partial<Omit<DomCalendarOptions, 'className'>>
+
+const HtmlElementBase: IlamyCalendarElementConstructor =
 	typeof HTMLElement === 'undefined'
-		? (class {} as typeof HTMLElement)
-		: HTMLElement
+		? (class {} as IlamyCalendarElementConstructor)
+		: (HTMLElement as unknown as IlamyCalendarElementConstructor)
 
 /**
  * Standards-based `<ilamy-calendar>` Custom Element tailored for Angular 22
  * standalone components (`schemas: [CUSTOM_ELEMENTS_SCHEMA]`):
  *
- * Bind properties directly (`[options]`, `[events]`, `[timezone]`, `[unstyled]`,
- * `[slotProps]`) and listen to typed CustomEvents (`(eventsChange)`, `(eventUpdate)`,
- * `(viewChange)`, `(dateChange)`).
+ * Bind properties directly (`[events]`, `[timezone]`, `[theme]`, `[unstyled]`,
+ * `[slotProps]`, `[disableNonBusinessHours]`, etc.) and listen to typed
+ * CustomEvents (`(eventsChange)`, `(eventUpdate)`, `(viewChange)`, `(dateChange)`).
  */
+const TRACKED_DOM_EVENTS = new Set(['eventClick', 'cellClick', 'rangeSelect'])
+
 export class IlamyCalendarElement extends HtmlElementBase {
 	private calendarOptions: DomCalendarOptions = {}
 	private lastBridgedOptions?: DomCalendarOptions
 	private mounted?: MountedCalendar
+	private domListeners = new Map<
+		string,
+		Set<EventListenerOrEventListenerObject>
+	>()
 
-	// fallow-ignore-next-line unused-class-member
-	get options(): DomCalendarOptions {
-		return this.calendarOptions
+	readOption<K extends keyof DomCalendarOptions>(
+		key: K
+	): DomCalendarOptions[K] {
+		return this.calendarOptions[key]
 	}
 
-	// fallow-ignore-next-line unused-class-member
-	set options(value: DomCalendarOptions) {
-		this.calendarOptions = { ...value }
+	writeOption<K extends keyof DomCalendarOptions>(
+		key: K,
+		value: DomCalendarOptions[K]
+	): void {
+		const next = { ...this.calendarOptions }
+		if (value === undefined) {
+			delete next[key]
+		} else {
+			next[key] = value
+		}
+		this.calendarOptions = next
 		this.syncMounted()
 	}
 
-	// fallow-ignore-next-line unused-class-member
-	set events(value: DomCalendarOptions['events']) {
-		this.calendarOptions = { ...this.calendarOptions, events: value }
-		this.syncMounted()
+	private hasDomListener(name: string): boolean {
+		return (this.domListeners.get(name)?.size ?? 0) > 0
 	}
 
 	// fallow-ignore-next-line unused-class-member
-	set resources(value: DomCalendarOptions['resources']) {
-		this.calendarOptions = { ...this.calendarOptions, resources: value }
-		this.syncMounted()
+	override addEventListener(
+		type: string,
+		listener: EventListenerOrEventListenerObject | null,
+		options?: boolean | AddEventListenerOptions
+	): void {
+		if (typeof super.addEventListener === 'function' && listener) {
+			super.addEventListener(type, listener, options)
+		}
+		if (listener && TRACKED_DOM_EVENTS.has(type)) {
+			const listeners = this.domListeners.get(type) ?? new Set()
+			const wasEmpty = listeners.size === 0
+			listeners.add(listener)
+			this.domListeners.set(type, listeners)
+			if (wasEmpty) this.syncMounted()
+		}
 	}
 
 	// fallow-ignore-next-line unused-class-member
-	set initialView(value: DomCalendarOptions['initialView']) {
-		this.calendarOptions = { ...this.calendarOptions, initialView: value }
-		this.syncMounted()
-	}
-
-	// fallow-ignore-next-line unused-class-member
-	set initialDate(value: DomCalendarOptions['initialDate']) {
-		this.calendarOptions = { ...this.calendarOptions, initialDate: value }
-		this.syncMounted()
-	}
-
-	// fallow-ignore-next-line unused-class-member
-	set timezone(value: DomCalendarOptions['timezone']) {
-		this.calendarOptions = { ...this.calendarOptions, timezone: value }
-		this.syncMounted()
-	}
-
-	// fallow-ignore-next-line unused-class-member
-	set locale(value: DomCalendarOptions['locale']) {
-		this.calendarOptions = { ...this.calendarOptions, locale: value }
-		this.syncMounted()
-	}
-
-	// fallow-ignore-next-line unused-class-member
-	set unstyled(value: DomCalendarOptions['unstyled']) {
-		this.calendarOptions = { ...this.calendarOptions, unstyled: value }
-		this.syncMounted()
-	}
-
-	// fallow-ignore-next-line unused-class-member
-	set slotProps(value: DomCalendarOptions['slotProps']) {
-		this.calendarOptions = { ...this.calendarOptions, slotProps: value }
-		this.syncMounted()
-	}
-
-	// fallow-ignore-next-line unused-class-member
-	set slots(value: DomCalendarOptions['slots']) {
-		this.calendarOptions = { ...this.calendarOptions, slots: value }
-		this.syncMounted()
-	}
-
-	// fallow-ignore-next-line unused-class-member
-	set allDaySlot(value: DomCalendarOptions['allDaySlot']) {
-		this.calendarOptions = { ...this.calendarOptions, allDaySlot: value }
-		this.syncMounted()
-	}
-
-	// fallow-ignore-next-line unused-class-member
-	set scrollTime(value: DomCalendarOptions['scrollTime']) {
-		this.calendarOptions = { ...this.calendarOptions, scrollTime: value }
-		this.syncMounted()
-	}
-
-	// fallow-ignore-next-line unused-class-member
-	set scrollToNow(value: DomCalendarOptions['scrollToNow']) {
-		this.calendarOptions = { ...this.calendarOptions, scrollToNow: value }
-		this.syncMounted()
-	}
-
-	// fallow-ignore-next-line unused-class-member
-	set plugins(value: DomCalendarOptions['plugins']) {
-		this.calendarOptions = { ...this.calendarOptions, plugins: value }
-		this.syncMounted()
-	}
-
-	// fallow-ignore-next-line unused-class-member
-	set eventHeight(value: DomCalendarOptions['eventHeight']) {
-		this.calendarOptions = { ...this.calendarOptions, eventHeight: value }
-		this.syncMounted()
-	}
-
-	// fallow-ignore-next-line unused-class-member
-	set eventSpacing(value: DomCalendarOptions['eventSpacing']) {
-		this.calendarOptions = { ...this.calendarOptions, eventSpacing: value }
-		this.syncMounted()
+	override removeEventListener(
+		type: string,
+		listener: EventListenerOrEventListenerObject | null,
+		options?: boolean | EventListenerOptions
+	): void {
+		if (typeof super.removeEventListener === 'function' && listener) {
+			super.removeEventListener(type, listener, options)
+		}
+		if (listener && TRACKED_DOM_EVENTS.has(type)) {
+			const listeners = this.domListeners.get(type)
+			if (listeners?.delete(listener) && listeners.size === 0) {
+				this.syncMounted()
+			}
+		}
 	}
 
 	// fallow-ignore-next-line unused-class-member
@@ -215,8 +185,13 @@ export class IlamyCalendarElement extends HtmlElementBase {
 	}
 
 	// fallow-ignore-next-line unused-class-member
-	setView(view: string): void {
-		this.mounted?.controller.setView(view)
+	setView(view: CalendarView, date?: PublicDateInput): void {
+		this.mounted?.controller.setView(view, date)
+	}
+
+	// fallow-ignore-next-line unused-class-member
+	selectDate(date: PublicDateInput): void {
+		this.mounted?.controller.selectDate(date)
 	}
 
 	// fallow-ignore-next-line unused-class-member
@@ -254,7 +229,7 @@ export class IlamyCalendarElement extends HtmlElementBase {
 		const emit = (name: string, detail: unknown) => {
 			this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true }))
 		}
-		return {
+		const bridged: DomCalendarOptions = {
 			...opts,
 			onEventAdd: (ev) => {
 				opts.onEventAdd?.(ev)
@@ -272,27 +247,6 @@ export class IlamyCalendarElement extends HtmlElementBase {
 				opts.onEventsChange?.(change)
 				emit('eventsChange', change)
 			},
-			onEventClick: (ev) => {
-				opts.onEventClick?.(ev)
-				emit('eventClick', ev)
-			},
-			onCellClick: (cell) => {
-				opts.onCellClick?.(cell)
-				emit('cellClick', cell)
-			},
-			onRangeSelect: (range, openEventForm) => {
-				emit('rangeSelect', range)
-				if (opts.onRangeSelect) {
-					opts.onRangeSelect(range, openEventForm)
-					return
-				}
-				openEventForm({
-					start: range.start,
-					end: range.end,
-					allDay: range.allDay,
-					resourceId: range.resource?.id,
-				})
-			},
 			onViewChange: (view) => {
 				opts.onViewChange?.(view)
 				emit('viewChange', view)
@@ -302,8 +256,59 @@ export class IlamyCalendarElement extends HtmlElementBase {
 				emit('dateChange', { date, range })
 			},
 		}
+		if (opts.onEventClick || this.hasDomListener('eventClick')) {
+			bridged.onEventClick = (ev) => {
+				opts.onEventClick?.(ev)
+				emit('eventClick', ev)
+			}
+		}
+		if (opts.onCellClick || this.hasDomListener('cellClick')) {
+			bridged.onCellClick = (cell) => {
+				opts.onCellClick?.(cell)
+				emit('cellClick', cell)
+			}
+		}
+		if (opts.onRangeSelect || this.hasDomListener('rangeSelect')) {
+			bridged.onRangeSelect = (range, openEventForm) => {
+				opts.onRangeSelect?.(range, openEventForm)
+				emit('rangeSelect', range)
+			}
+		}
+		return bridged
 	}
 }
+
+const defineDomOptionDescriptors = (): void => {
+	const descriptors: PropertyDescriptorMap = {}
+	for (const key of DOM_CALENDAR_OPTION_KEYS) {
+		if (key === 'className') {
+			descriptors[key] = {
+				configurable: true,
+				enumerable: true,
+				get(this: IlamyCalendarElement): string {
+					return this.readOption('className') ?? ''
+				},
+				set(this: IlamyCalendarElement, value: string) {
+					this.writeOption('className', value || undefined)
+				},
+			}
+			continue
+		}
+		descriptors[key] = {
+			configurable: true,
+			enumerable: true,
+			get(this: IlamyCalendarElement) {
+				return this.readOption(key)
+			},
+			set(this: IlamyCalendarElement, value: DomCalendarOptions[typeof key]) {
+				this.writeOption(key, value)
+			},
+		}
+	}
+	Object.defineProperties(IlamyCalendarElement.prototype, descriptors)
+}
+
+defineDomOptionDescriptors()
 
 /**
  * Registers the `<ilamy-calendar>` Custom Element (idempotent — safe to call

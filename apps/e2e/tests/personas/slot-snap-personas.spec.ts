@@ -1129,7 +1129,7 @@ test.describe('persona 4: pointer on boundaries, eventAllow, upgrader, fallbacks
 			snapDuration: 15,
 			scrollTime: '07:00',
 			businessHours: '9-17',
-			eventConstraint: 'businessHours',
+			disableNonBusinessHours: 'true',
 		}
 		await openSettled(page, { scenario: 'basic', view: 'week', settings })
 		let grid = new TimeGrid(page)

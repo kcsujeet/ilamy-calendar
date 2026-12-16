@@ -186,10 +186,9 @@ export interface PlaygroundSettings {
 	businessHoursStart: number
 	businessHoursEnd: number
 	hideNonBusinessHours: boolean
-	constrainEventsToBusinessHours: boolean
-	constrainSelectToBusinessHours: boolean
+	disableNonBusinessHours: boolean
 
-	// Custom renderers
+	// Custom slots
 	useCustomEventRenderer: boolean
 	useCustomResourceRenderer: boolean
 	useCustomCalendarHeader: boolean
@@ -255,14 +254,13 @@ export const defaultSettings: PlaygroundSettings = {
 	showEventTimes: false,
 	showEventEnd: false,
 	// Off by default; when enabled in v4.0 business hours shade non-business
-	// cells without blocking drops unless eventConstraint/selectConstraint is on.
+	// cells without blocking drops unless disableNonBusinessHours is on.
 	enableBusinessHours: false,
 	businessHoursDays: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
 	businessHoursStart: 9,
 	businessHoursEnd: 17,
 	hideNonBusinessHours: false,
-	constrainEventsToBusinessHours: false,
-	constrainSelectToBusinessHours: false,
+	disableNonBusinessHours: false,
 	useCustomEventRenderer: false,
 	useCustomResourceRenderer: false,
 	useCustomCalendarHeader: false,

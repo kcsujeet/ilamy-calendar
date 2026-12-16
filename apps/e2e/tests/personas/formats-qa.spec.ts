@@ -722,7 +722,7 @@ test.describe('persona 3: upgrader', () => {
 		await expect(grid.bars('short-2')).toContainText(/9:30.*10:00\s?AM/)
 	})
 
-	test('renderEvent still wins over eventTimeFormat', async ({ page }) => {
+	test('slots.event still wins over eventTimeFormat', async ({ page }) => {
 		await open(page, {
 			scenario: 'short-events',
 			view: 'week',

@@ -35,6 +35,7 @@ import {
 	type GrabOffset,
 	getDragSegment,
 	getPressedResizeEdge,
+	getResourceUpdates,
 	isPlacementAllowed,
 	isSelectionAllowed,
 	NO_GRAB_OFFSET,
@@ -103,6 +104,7 @@ type ActivePayload =
 			event: CalendarEvent
 			barEl: HTMLElement
 			grabOffset: GrabOffset
+			fromResourceId: string | number | undefined
 	  }
 	| {
 			mode: 'select'
@@ -235,15 +237,31 @@ const timestampsDiffer = (a: string, b: string, timezone: string): boolean => {
 	return left.epochMilliseconds !== right.epochMilliseconds
 }
 
+const haveDifferentResourceIds = (
+	prev: readonly (string | number)[] | undefined,
+	next: readonly (string | number)[] | undefined
+): boolean => {
+	if (!next) return false
+	if (!prev) return true
+	if (prev.length !== next.length) return true
+	return prev.some((id, idx) => String(id) !== String(next.at(idx)))
+}
+
 const isDropChanged = (
 	event: CalendarEvent,
 	drop: EventDropInfo,
 	timezone: string
-): boolean =>
-	timestampsDiffer(event.start, drop.start, timezone) ||
-	timestampsDiffer(event.end, drop.end, timezone) ||
-	Boolean(drop.allDay) !== Boolean(event.allDay) ||
-	String(drop.resourceId ?? '') !== String(event.resourceId ?? '')
+): boolean => {
+	const resourceChanged = event.resourceIds
+		? haveDifferentResourceIds(event.resourceIds, drop.resourceIds)
+		: String(drop.resourceId ?? '') !== String(event.resourceId ?? '')
+	return (
+		timestampsDiffer(event.start, drop.start, timezone) ||
+		timestampsDiffer(event.end, drop.end, timezone) ||
+		Boolean(drop.allDay) !== Boolean(event.allDay) ||
+		resourceChanged
+	)
+}
 
 /**
  * Attaches a single unified pointer interaction engine (event move, resize, click,
@@ -340,11 +358,19 @@ export const attachCalendarInteractions = (
 			cell,
 			payload.grabOffset
 		)
+		const resourceUpdates = getResourceUpdates(
+			payload.event,
+			payload.fromResourceId,
+			targetResourceId
+		)
 		const dropInfo: EventDropInfo = {
 			start: toOffsetIso(start),
 			end: toOffsetIso(end),
 			allDay,
 			resourceId: targetResourceId ?? payload.event.resourceId,
+			...(resourceUpdates.resourceIds
+				? { resourceIds: resourceUpdates.resourceIds }
+				: undefined),
 		}
 		const targetResource = findResourceById(
 			state.resources,
@@ -500,10 +526,15 @@ export const attachCalendarInteractions = (
 	): ActivePayload | null => {
 		const event = resolveEventById(barEl.dataset.eventId, state)
 		if (!event) return null
+		const rawFromResourceId =
+			barEl.closest<HTMLElement>('[data-resource-id]')?.dataset.resourceId
+		const fromResourceId =
+			resolvePlacementResourceId(rawFromResourceId, state.resources) ??
+			event.resourceId
 		const grabOffset = canDragEvent(event, state.draggableEvents)
 			? buildGrabOffset(event, barEl, downEvent, state)
 			: NO_GRAB_OFFSET
-		return { mode: 'move', event, barEl, grabOffset }
+		return { mode: 'move', event, barEl, grabOffset, fromResourceId }
 	}
 
 	const resolveCellPress = (

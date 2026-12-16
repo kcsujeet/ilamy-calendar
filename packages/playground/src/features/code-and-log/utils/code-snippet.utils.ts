@@ -212,14 +212,7 @@ const buildDomOptionEntries = (
 		[Boolean(values.timezone), `timezone: '${values.timezone}'`],
 		[values.nowIndicator, 'nowIndicator: true'],
 		[bh, `businessHours: [${formatBusinessHoursLiteral(values)}]`],
-		[
-			bh && values.constrainEventsToBusinessHours,
-			"eventConstraint: 'businessHours'",
-		],
-		[
-			bh && values.constrainSelectToBusinessHours,
-			"selectConstraint: 'businessHours'",
-		],
+		[bh && values.disableNonBusinessHours, 'disableNonBusinessHours: true'],
 	])
 }
 
@@ -260,14 +253,7 @@ const buildReactPropLines = (
 			[values.slotDuration !== 60, `slotDuration={${values.slotDuration}}`],
 			[bh, `businessHours={${formatBusinessHoursLiteral(values)}}`],
 			[bh && values.hideNonBusinessHours, 'hideNonBusinessHours'],
-			[
-				bh && values.constrainEventsToBusinessHours,
-				'eventConstraint="businessHours"',
-			],
-			[
-				bh && values.constrainSelectToBusinessHours,
-				'selectConstraint="businessHours"',
-			],
+			[bh && values.disableNonBusinessHours, 'disableNonBusinessHours'],
 		]),
 	]
 }
@@ -444,17 +430,38 @@ const generateAngularSnippet = (values: PlaygroundSettings): string => {
 	const cssDecl = buildCssDecl(values, '  readonly ')
 	const pluginMeta = buildPluginImportsAndList(values)
 	const pluginImportLines = pluginMeta.imports.join('\n')
-	const opts = buildDomOptionEntries(values, pluginMeta.calls)
-		.map(
-			(line) =>
-				`      ${line
-					.replace('stylexSlotProps', 'this.stylexSlotProps')
-					.replace('tailwindSlotProps', 'this.tailwindSlotProps')},`
-		)
-		.join('\n')
+	const isUnstyled =
+		values.cssMode === 'unstyled' || values.cssMode === 'tailwind'
+	const slotPropsBinding =
+		values.cssMode === 'stylex'
+			? '[slotProps]="stylexSlotProps"'
+			: values.cssMode === 'tailwind'
+				? '[slotProps]="tailwindSlotProps"'
+				: values.cssMode === 'unstyled' && values.useCustomSlotProps
+					? '[slotProps]="customSlotProps"'
+					: ''
+	const attrs = collectLines([
+		[true, '[events]="events()"'],
+		[values.calendarType === 'resource', '[resources]="resources"'],
+		[pluginMeta.calls.length > 0, '[plugins]="plugins"'],
+		[Boolean(slotPropsBinding), slotPropsBinding],
+		[isUnstyled, '[unstyled]="true"'],
+		[values.initialView !== 'month', `initialView="${values.initialView}"`],
+		[Boolean(values.timezone), `timezone="${values.timezone}"`],
+		[values.nowIndicator, '[nowIndicator]="true"'],
+		[
+			values.enableBusinessHours && values.disableNonBusinessHours,
+			'[disableNonBusinessHours]="true"',
+		],
+		[true, '(eventsChange)="onEventsChange($event)"'],
+	])
+	const pluginsDecl =
+		pluginMeta.calls.length > 0
+			? `\n  readonly plugins = [${pluginMeta.calls.join(', ')}]`
+			: ''
 
 	return `${cssImportPath(values.cssMode)}
-import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, signal } from '@angular/core'
+import { Component, CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core'
 import { registerIlamyCalendarElement } from '@ilamy/calendar/angular'${pluginImportLines ? `\n${pluginImportLines}` : ''}
 
 registerIlamyCalendarElement()
@@ -466,19 +473,12 @@ registerIlamyCalendarElement()
   template: \`
     <ilamy-calendar
       class="block h-[600px]"
-      [options]="calendarOptions()"
-      (eventsChange)="onEventsChange($event)"
+      ${attrs.join('\n      ')}
     ></ilamy-calendar>
   \`,
 })
 export class CalendarDemoComponent {
-  readonly events = signal(initialEvents)${cssDecl}
-  readonly calendarOptions = computed(() => {
-    const events = this.events()
-    return {
-${opts}
-    }
-  })
+  readonly events = signal(initialEvents)${cssDecl}${pluginsDecl}
 
   onEventsChange(event: Event) {
     console.log((event as CustomEvent).detail)

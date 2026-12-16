@@ -2,17 +2,18 @@ import type { StyleRecord } from '../../../index'
 import { readableTextColor } from '../../../utils/helpers'
 import type { DomCalendarEvent } from '../types/renderer.types'
 
-const TAILWIND_COLOR_RE = /^(bg|text)-/
-const BG_TOKEN_RE = /(?:^|\s)bg-/
-const TEXT_TOKEN_RE = /(?:^|\s)text-/
-const DARK_TW_BG_RE = /\bbg-(?:black|[a-z]+-(?:600|700|800|900|950))\b/
-const LIGHT_TW_BG_RE = /\bbg-(?:white|[a-z]+-(?:50|100|200|300))\b/
+const DEFAULT_EVENT_BG = '#3b82f6'
+const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
+const TAILWIND_COLOR_RE = /(?:^|\s)(?:[a-z0-9-]+:)*(?:bg|text)-/
+const BG_TOKEN_RE = /(?:^|\s)(?:[a-z0-9-]+:)*bg-/
+const TEXT_TOKEN_RE = /(?:^|\s)(?:[a-z0-9-]+:)*text-/
+const LIGHT_TW_BG_RE = /(?:^|\s)bg-(?:white|[a-z]+-(?:50|100|200|300))(?:\s|$)/
 
 const readableTailwindTextColor = (
 	bgClass: string
 ): '#ffffff' | '#000000' | undefined => {
-	if (DARK_TW_BG_RE.test(bgClass)) return '#ffffff'
 	if (LIGHT_TW_BG_RE.test(bgClass)) return '#000000'
+	if (BG_TOKEN_RE.test(bgClass)) return '#ffffff'
 	return undefined
 }
 
@@ -32,6 +33,15 @@ const isTailwindToken = (value: string | undefined): boolean =>
 const hasBgToken = (value: string | undefined): boolean =>
 	Boolean(value && BG_TOKEN_RE.test(value))
 
+const resolveCssBackgroundText = (
+	bg: string,
+	fg: string | undefined
+): string => {
+	if (fg && !isTailwindToken(fg)) return fg
+	const trimmed = bg.trim()
+	return HEX_COLOR_RE.test(trimmed) ? readableTextColor(trimmed) : '#ffffff'
+}
+
 export interface ResolvedEventSurface {
 	className: string | undefined
 	style: StyleRecord | undefined
@@ -44,11 +54,17 @@ const applyFallbackBackground = (
 	hasSlotBg: boolean,
 	style: StyleRecord
 ) => {
-	if (hasBgToken(fg) || hasSlotBg || isTailwindToken(fg)) {
+	if (hasBgToken(fg) || hasSlotBg) {
 		return
 	}
-	style.backgroundColor = '#dbeafe'
-	style.color = fg ?? readableTextColor('#dbeafe')
+	style.backgroundColor = DEFAULT_EVENT_BG
+	if (fg && !isTailwindToken(fg)) {
+		style.color = fg
+		return
+	}
+	if (!fg) {
+		style.color = readableTextColor(DEFAULT_EVENT_BG)
+	}
 }
 
 const applyExplicitBackground = (
@@ -66,7 +82,7 @@ const applyExplicitBackground = (
 	}
 	if (bg) {
 		style.backgroundColor = bg
-		style.color = fg && !isTailwindToken(fg) ? fg : readableTextColor(bg)
+		style.color = resolveCssBackgroundText(bg, fg)
 		return false
 	}
 	applyFallbackBackground(fg, unstyled, hasSlotBg, style)

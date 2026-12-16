@@ -180,25 +180,39 @@ console.log(render(SsrComp).body);
 						}
 					},
 				},
+				hour: {
+					mount: (host, ctx) => {
+						const span = document.createElement('span')
+						span.dataset.testid = 'svelte-custom-hour'
+						span.textContent = `SH:${ctx.date.slice(11, 13)}`
+						host.appendChild(span)
+						return {
+							update: () => undefined,
+							destroy: () => span.remove(),
+						}
+					},
+				},
+				currentTimeIndicator: {
+					mount: (host) => {
+						const span = document.createElement('span')
+						span.dataset.testid = 'svelte-custom-now'
+						span.textContent = 'SV-NOW'
+						host.appendChild(span)
+						return {
+							update: () => undefined,
+							destroy: () => span.remove(),
+						}
+					},
+				},
 			},
-			renderHour: (container, iso) => {
-				const span = document.createElement('span')
-				span.dataset.testid = 'svelte-custom-hour'
-				span.textContent = `SH:${iso.slice(11, 13)}`
-				container.appendChild(span)
-				return undefined
-			},
-			renderCurrentTimeIndicator: (container) => {
-				const span = document.createElement('span')
-				span.dataset.testid = 'svelte-custom-now'
-				span.textContent = 'SV-NOW'
-				container.appendChild(span)
-				return undefined
-			},
-			classesOverride: { disabledCell: 'svelte-disabled-cell' },
+			slotProps: { cellDisabled: { className: 'svelte-disabled-cell' } },
+			theme: 'dark',
 			isCellDisabled: (cell) => cell.start.startsWith(todayDatePart),
 		})
 
+		expect(
+			el.querySelector('[data-ilamy-root]')?.getAttribute('data-theme')
+		).toBe('dark')
 		expect(
 			el.querySelector('[data-testid="svelte-slot-ev"]')?.textContent
 		).toBe('SV:Svelte Custom Event')
@@ -214,9 +228,8 @@ console.log(render(SsrComp).body);
 
 		action?.update?.({
 			slots: undefined,
-			renderHour: undefined,
-			renderCurrentTimeIndicator: undefined,
-			classesOverride: undefined,
+			slotProps: undefined,
+			theme: undefined,
 			isCellDisabled: undefined,
 		})
 
@@ -231,5 +244,54 @@ console.log(render(SsrComp).body);
 		expect(el.textContent).toContain('Svelte Custom Event')
 
 		action?.destroy?.()
+	})
+
+	it('clears omitted properties when action or mounted update receives a smaller options object (A5)', () => {
+		const el = document.createElement('div')
+		document.body.appendChild(el)
+
+		const action = ilamyCalendarAction(el, {
+			initialDate: '2026-11-19T09:00:00Z',
+			initialView: 'month',
+			timezone: 'UTC',
+			isCellDisabled: (cell) => cell.start.startsWith('2026-11-20'),
+		})
+		expect(
+			el
+				.querySelector('[data-testid="day-cell-2026-11-20"]')
+				?.getAttribute('data-disabled')
+		).toBe('true')
+
+		action?.update?.({
+			initialDate: '2026-11-19T09:00:00Z',
+			initialView: 'month',
+			timezone: 'UTC',
+		})
+		expect(
+			el
+				.querySelector('[data-testid="day-cell-2026-11-20"]')
+				?.getAttribute('data-disabled')
+		).toBe('false')
+		action?.destroy?.()
+
+		const el2 = document.createElement('div')
+		document.body.appendChild(el2)
+		const cal = mountIlamyCalendar(el2, {
+			initialDate: '2026-11-19T09:00:00Z',
+			initialView: 'month',
+			timezone: 'UTC',
+			isCellDisabled: (cell) => cell.start.startsWith('2026-11-20'),
+		})
+		cal.update({
+			initialDate: '2026-11-19T09:00:00Z',
+			initialView: 'month',
+			timezone: 'UTC',
+		})
+		expect(
+			el2
+				.querySelector('[data-testid="day-cell-2026-11-20"]')
+				?.getAttribute('data-disabled')
+		).toBe('false')
+		cal.destroy()
 	})
 })

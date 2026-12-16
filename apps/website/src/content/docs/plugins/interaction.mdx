@@ -70,7 +70,7 @@ Constraint and callback props live directly on `<IlamyCalendar />`:
 
 - `onRangeSelect={(selection, openEventForm) => void}`: runs when a `dragToCreate` gesture completes. Omit to open the built-in event form prefilled with `selection` (`start`, `end`, `allDay`, `resource`).
 - `eventAllow={(dropInfo) => boolean}`: validates candidate moves and resizes (`false` vetoes the drop).
-- `businessHours`, `eventConstraint`, `selectConstraint`, `isCellDisabled`: constrain valid drop and selection targets.
+- `businessHours`, `disableNonBusinessHours`, `isCellDisabled`: constrain valid drop and selection targets.
 
 ```tsx
 const plugins = [interactionPlugin({ dragToCreate: true })];

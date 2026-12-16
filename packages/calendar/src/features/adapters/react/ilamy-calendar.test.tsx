@@ -12,14 +12,19 @@ import {
 } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import type { HeaderSlotContext } from '../../../index'
+import { Frequency } from 'rrule'
+import {
+	createCalendarController,
+	type HeaderSlotContext,
+} from '../../../index'
+import { recurrencePlugin } from '../../plugins/recurrence'
 import { IlamyCalendar, useIlamyCalendarContext } from './index'
 import { CalendarTestProvider } from './testing/index'
-import type { EventFormProps, IlamyCalendarApi } from './types'
+import type { IlamyCalendarApi } from './types'
 
 const AppThemeContext = createContext('default')
 let headerMountCalls = 0
-let legacyFormMountCalls = 0
+let formSlotMountCalls = 0
 
 const CustomHeader = ({ title, nextPeriod }: HeaderSlotContext) => {
 	const theme = useContext(AppThemeContext)
@@ -46,56 +51,6 @@ const CustomHeader = ({ title, nextPeriod }: HeaderSlotContext) => {
 				type="button"
 			>
 				Next
-			</button>
-		</div>
-	)
-}
-
-const ContextHeaderElement = () => {
-	const api = useIlamyCalendarContext()
-	return (
-		<div data-testid="legacy-header-element">
-			<span data-testid="legacy-header-view">{api.view}</span>
-			<button
-				data-testid="legacy-header-next"
-				onClick={() => api.nextPeriod()}
-				type="button"
-			>
-				Next
-			</button>
-		</div>
-	)
-}
-
-const LegacyFormComponent = ({
-	open,
-	selectedEvent,
-	onAdd,
-	onClose,
-}: EventFormProps) => {
-	useEffect(() => {
-		legacyFormMountCalls += 1
-	}, [])
-	if (!open) return null
-	return (
-		<div data-testid="legacy-form-modal">
-			<span data-testid="legacy-form-title">
-				{selectedEvent?.title ?? 'new'}
-			</span>
-			<button
-				data-testid="legacy-form-save"
-				onClick={() => {
-					onAdd?.({
-						id: 'added-1',
-						title: 'Added via Legacy Form',
-						start: '2025-03-12T10:00:00+00:00',
-						end: '2025-03-12T11:00:00+00:00',
-					})
-					onClose()
-				}}
-				type="button"
-			>
-				Save
 			</button>
 		</div>
 	)
@@ -217,12 +172,55 @@ describe('Thin React 19 IlamyCalendar adapter', () => {
 		expect(resourceFetches).toBeGreaterThanOrEqual(2)
 	})
 
-	it('bridges v3 headerComponent, renderEvent, renderHour, and renderEventForm through React portals', async () => {
-		legacyFormMountCalls = 0
+	it('mounts slots.header, slots.event, slots.hour, slots.currentTimeIndicator, and slots.eventForm through React portals', async () => {
+		formSlotMountCalls = 0
 		container = document.createElement('div')
 		document.body.appendChild(container)
 		root = createRoot(container)
 		const calRef = createRef<IlamyCalendarApi>()
+		const todayIso = new Date().toISOString().slice(0, 10)
+
+		const SlotFormComponent = ({
+			open,
+			event,
+			onAdd,
+			onClose,
+		}: {
+			open: boolean
+			event: { title?: string } | null
+			onAdd: (evt: {
+				id: string
+				title: string
+				start: string
+				end: string
+			}) => void
+			onClose: () => void
+		}) => {
+			useEffect(() => {
+				formSlotMountCalls += 1
+			}, [])
+			if (!open) return null
+			return (
+				<div data-testid="slot-form-modal">
+					<span data-testid="slot-form-title">{event?.title ?? 'new'}</span>
+					<button
+						data-testid="slot-form-save"
+						onClick={() => {
+							onAdd({
+								id: 'added-1',
+								title: 'Added via Slot Form',
+								start: `${todayIso}T10:00:00+00:00`,
+								end: `${todayIso}T11:00:00+00:00`,
+							})
+							onClose()
+						}}
+						type="button"
+					>
+						Save
+					</button>
+				</div>
+			)
+		}
 
 		act(() => {
 			root?.render(
@@ -230,51 +228,62 @@ describe('Thin React 19 IlamyCalendar adapter', () => {
 					events={[
 						{
 							id: 'e1',
-							title: 'Legacy Portal Event',
-							start: '2025-03-12T10:00:00Z',
-							end: '2025-03-12T11:00:00Z',
+							title: 'Slot Portal Event',
+							start: `${todayIso}T10:00:00Z`,
+							end: `${todayIso}T11:00:00Z`,
 						},
 					]}
-					headerComponent={<ContextHeaderElement />}
-					initialDate="2025-03-12T09:00:00Z"
+					initialDate={`${todayIso}T09:00:00Z`}
 					initialView="week"
+					nowIndicator
 					ref={calRef}
-					renderEvent={(evt) => (
-						<span data-testid={`legacy-evt-${evt.id}`}>{evt.title}</span>
-					)}
-					renderEventForm={(formProps) => (
-						<LegacyFormComponent {...formProps} />
-					)}
-					renderHour={(iso) => (
-						<span data-testid={`hr-${iso.slice(11, 13)}`}>H</span>
-					)}
+					slots={{
+						header: ({ view }) => (
+							<div data-testid="slot-header-element">
+								<span data-testid="slot-header-view">{view}</span>
+							</div>
+						),
+						event: ({ event }) => (
+							<span data-testid={`slot-evt-${event.id}`}>{event.title}</span>
+						),
+						hour: ({ date }) => (
+							<span data-testid={`hr-${date.slice(11, 13)}`}>H</span>
+						),
+						currentTimeIndicator: ({ axis }) => (
+							<span data-testid="slot-now-indicator">{axis}</span>
+						),
+						eventForm: (formProps) => <SlotFormComponent {...formProps} />,
+					}}
 					timezone="UTC"
 				/>
 			)
 		})
 
 		expect(
-			container.querySelector('[data-testid="legacy-header-view"]')?.textContent
+			container.querySelector('[data-testid="slot-header-view"]')?.textContent
 		).toBe('week')
 		expect(
-			container.querySelector('[data-testid="legacy-evt-e1"]')?.textContent
-		).toBe('Legacy Portal Event')
+			container.querySelector('[data-testid="slot-evt-e1"]')?.textContent
+		).toBe('Slot Portal Event')
 		expect(container.querySelector('[data-testid="hr-09"]')?.textContent).toBe(
 			'H'
 		)
+		expect(
+			container.querySelector('[data-testid="slot-now-indicator"]')?.textContent
+		).toBe('vertical')
 
 		await act(async () => {
 			calRef.current?.openEventForm()
 			await new Promise((r) => setTimeout(r, 0))
 		})
 		expect(
-			container.querySelector('[data-testid="legacy-form-modal"]')
+			container.querySelector('[data-testid="slot-form-modal"]')
 		).not.toBeNull()
-		expect(legacyFormMountCalls).toBe(1)
+		expect(formSlotMountCalls).toBe(1)
 
 		await act(async () => {
 			container
-				?.querySelector<HTMLButtonElement>('[data-testid="legacy-form-save"]')
+				?.querySelector<HTMLButtonElement>('[data-testid="slot-form-save"]')
 				?.click()
 			await new Promise((r) => setTimeout(r, 0))
 		})
@@ -329,13 +338,13 @@ console.log(renderToString(createElement(IlamyCalendar, { initialDate: '2025-03-
 		).toBe('day')
 	})
 
-	it('toggles renderHour on and off in day view without React portal removeChild errors', async () => {
+	it('toggles slots.hour on and off in day view without React portal removeChild errors', async () => {
 		container = document.createElement('div')
 		document.body.appendChild(container)
 		root = createRoot(container)
-		const renderHour = (iso: string) => (
-			<span data-testid={`custom-hr-${iso.slice(11, 13)}`}>
-				{iso.slice(11, 13)}h
+		const HourSlot = ({ date }: { date: string }) => (
+			<span data-testid={`custom-hr-${date.slice(11, 13)}`}>
+				{date.slice(11, 13)}h
 			</span>
 		)
 
@@ -355,7 +364,7 @@ console.log(renderToString(createElement(IlamyCalendar, { initialDate: '2025-03-
 				<IlamyCalendar
 					initialDate="2025-03-12T09:00:00Z"
 					initialView="day"
-					renderHour={renderHour}
+					slots={{ hour: HourSlot }}
 					timezone="UTC"
 				/>
 			)
@@ -376,5 +385,364 @@ console.log(renderToString(createElement(IlamyCalendar, { initialDate: '2025-03-
 			await new Promise((r) => setTimeout(r, 0))
 		})
 		expect(container.querySelector('[data-testid="custom-hr-09"]')).toBeNull()
+	})
+
+	it('clears omitted props on React re-render (A5)', async () => {
+		container = document.createElement('div')
+		document.body.appendChild(container)
+		root = createRoot(container)
+		const clicks: string[] = []
+
+		await act(async () => {
+			root?.render(
+				<IlamyCalendar
+					events={[
+						{
+							id: 'p-1',
+							title: 'Prop Remove',
+							start: '2025-03-12T10:00:00Z',
+							end: '2025-03-12T11:00:00Z',
+						},
+					]}
+					initialDate="2025-03-12T09:00:00Z"
+					initialView="month"
+					isCellDisabled={(cell) => cell.start.startsWith('2025-03-13')}
+					onEventClick={(ev) => clicks.push(String(ev.id))}
+					timezone="UTC"
+				/>
+			)
+			await new Promise((r) => setTimeout(r, 0))
+		})
+		expect(
+			container
+				.querySelector('[data-testid="day-cell-2025-03-13"]')
+				?.getAttribute('data-disabled')
+		).toBe('true')
+		await act(async () => {
+			container
+				?.querySelector<HTMLElement>('[data-testid="calendar-event-p-1"]')
+				?.click()
+			await new Promise((r) => setTimeout(r, 0))
+		})
+		expect(clicks).toEqual(['p-1'])
+		expect(
+			container.querySelector('[data-testid="dom-event-dialog"]')
+		).toBeNull()
+
+		// Remove isCellDisabled and onEventClick from props
+		await act(async () => {
+			root?.render(
+				<IlamyCalendar
+					events={[
+						{
+							id: 'p-1',
+							title: 'Prop Remove',
+							start: '2025-03-12T10:00:00Z',
+							end: '2025-03-12T11:00:00Z',
+						},
+					]}
+					initialDate="2025-03-12T09:00:00Z"
+					initialView="month"
+					timezone="UTC"
+				/>
+			)
+			await new Promise((r) => setTimeout(r, 0))
+		})
+		expect(
+			container
+				.querySelector('[data-testid="day-cell-2025-03-13"]')
+				?.getAttribute('data-disabled')
+		).toBe('false')
+		await act(async () => {
+			container
+				?.querySelector<HTMLElement>('[data-testid="calendar-event-p-1"]')
+				?.click()
+			await new Promise((r) => setTimeout(r, 0))
+		})
+		expect(clicks).toEqual(['p-1'])
+		expect(
+			container.querySelector('[data-testid="dom-event-dialog"]')
+		).not.toBeNull()
+	})
+
+	it('expands recurring events in getEventsForDateRange, detects async hasResourceAxis, and opens form on api.onEventClick fallback (A10, C2)', async () => {
+		container = document.createElement('div')
+		document.body.appendChild(container)
+		root = createRoot(container)
+		const calRef = createRef<IlamyCalendarApi>()
+
+		await act(async () => {
+			root?.render(
+				<IlamyCalendar
+					events={[
+						{
+							id: 'rec-range',
+							title: 'Monthly Sync',
+							start: '2025-03-12T10:00:00Z',
+							end: '2025-03-12T11:00:00Z',
+							rrule: {
+								freq: Frequency.MONTHLY,
+								count: 4,
+								dtstart: new Date('2025-03-12T10:00:00Z'),
+							},
+						},
+					]}
+					initialDate="2025-03-12T09:00:00Z"
+					initialView="month"
+					plugins={[recurrencePlugin()]}
+					ref={calRef}
+					resources={() => Promise.resolve([])}
+					timezone="UTC"
+				/>
+			)
+			await new Promise((r) => setTimeout(r, 0))
+		})
+
+		expect(calRef.current?.hasResourceAxis).toBe(true)
+		const mayEvents = calRef.current?.getEventsForDateRange(
+			'2025-05-01T00:00:00Z',
+			'2025-05-31T23:59:59Z'
+		)
+		expect(mayEvents).toHaveLength(1)
+		expect(mayEvents?.at(0)?.start).toBe('2025-05-12T10:00:00+00:00')
+
+		const ev = mayEvents?.at(0)
+		expect(ev).toBeDefined()
+		if (ev) {
+			await act(async () => {
+				calRef.current?.onEventClick(ev)
+				await new Promise((r) => setTimeout(r, 0))
+			})
+			expect(calRef.current?.isEventFormOpen).toBe(true)
+			expect(calRef.current?.selectedEvent?.id).toBe(ev.id)
+		}
+	})
+
+	it('wires real form, event CRUD, callbacks, and recurrence range expansion inside CalendarTestProvider (A14)', () => {
+		let capturedApi: IlamyCalendarApi | undefined
+		const addedTitles: string[] = []
+		const changes: string[] = []
+
+		const Capture = () => {
+			capturedApi = useIlamyCalendarContext()
+			return (
+				<span data-testid="tp-open">{String(capturedApi.isEventFormOpen)}</span>
+			)
+		}
+
+		container = document.createElement('div')
+		document.body.appendChild(container)
+		root = createRoot(container)
+		act(() => {
+			root?.render(
+				<CalendarTestProvider
+					events={[
+						{
+							id: 'tp-rec',
+							title: 'Provider Recurring',
+							start: '2025-03-12T09:00:00Z',
+							end: '2025-03-12T10:00:00Z',
+							rrule: {
+								freq: Frequency.MONTHLY,
+								count: 3,
+								dtstart: new Date('2025-03-12T09:00:00Z'),
+							},
+						},
+					]}
+					initialDate="2025-03-12T09:00:00Z"
+					initialView="month"
+					onEventAdd={(ev) => addedTitles.push(ev.title)}
+					onEventsChange={(c) => changes.push(c.action)}
+					plugins={[recurrencePlugin()]}
+					timezone="UTC"
+				>
+					<Capture />
+				</CalendarTestProvider>
+			)
+		})
+
+		expect(capturedApi?.isEventFormOpen).toBe(false)
+		act(() => {
+			capturedApi?.openEventForm({ start: '2025-03-15T10:00:00Z' })
+		})
+		expect(capturedApi?.isEventFormOpen).toBe(true)
+		expect(capturedApi?.selectedDate).toBe('2025-03-15T10:00:00Z')
+		expect(
+			container.querySelector('[data-testid="tp-open"]')?.textContent
+		).toBe('true')
+
+		act(() => {
+			capturedApi?.closeEventForm()
+		})
+		expect(capturedApi?.isEventFormOpen).toBe(false)
+
+		act(() => {
+			capturedApi?.addEvent({
+				id: 'tp-added',
+				title: 'Added In Provider',
+				start: '2025-03-16T09:00:00Z',
+				end: '2025-03-16T10:00:00Z',
+			})
+		})
+		expect(addedTitles).toEqual(['Added In Provider'])
+		expect(changes).toEqual(['add'])
+
+		const april = capturedApi?.getEventsForDateRange(
+			'2025-04-01T00:00:00Z',
+			'2025-04-30T23:59:59Z'
+		)
+		expect(april).toHaveLength(1)
+	})
+
+	it('anchors offset-less React initial events in system timezone when timezone is omitted (A4)', () => {
+		const repoRoot = resolve(import.meta.dir, '../../../../..')
+		const modulePath = resolve(import.meta.dir, './index.ts')
+		const proc = Bun.spawnSync(
+			[
+				'bun',
+				'-e',
+				`
+import { GlobalRegistrator } from '@happy-dom/global-registrator';
+GlobalRegistrator.register();
+const { createElement, createRef, act } = await import('react');
+const { createRoot } = await import('react-dom/client');
+const { IlamyCalendar } = await import(${JSON.stringify(modulePath)});
+const div = document.createElement('div');
+document.body.appendChild(div);
+const ref = createRef();
+const root = createRoot(div);
+await act(async () => {
+  root.render(createElement(IlamyCalendar, {
+    ref,
+    initialDate: '2026-06-15T09:00',
+    events: [{ id: 'r-sys', title: 'React Local', start: '2026-06-15T09:00', end: '2026-06-15T10:00' }],
+  }));
+  await new Promise((r) => setTimeout(r, 0));
+});
+console.log(JSON.stringify({ tz: ref.current?.timezone, start: ref.current?.rawEvents[0]?.start }));
+`,
+			],
+			{
+				cwd: repoRoot,
+				env: { ...process.env, TZ: 'America/New_York' },
+				stdout: 'pipe',
+				stderr: 'pipe',
+			}
+		)
+		expect(proc.exitCode, proc.stderr.toString('utf8')).toBe(0)
+		const parsed = JSON.parse(proc.stdout.toString('utf8').trim()) as {
+			tz: string
+			start: string
+		}
+		expect(parsed.tz).toBe('America/New_York')
+		expect(parsed.start).toBe('2026-06-15T09:00:00-04:00')
+	})
+
+	it('keeps inline arrow slot components mounted without losing state or input focus across parent re-renders (Phase 2B)', async () => {
+		container = document.createElement('div')
+		document.body.appendChild(container)
+		root = createRoot(container)
+		let inlineMounts = 0
+
+		const InlineInput = () => {
+			const [text, setText] = useState('')
+			useEffect(() => {
+				inlineMounts += 1
+			}, [])
+			return (
+				<input
+					data-testid="inline-slot-input"
+					onChange={(e) => setText(e.target.value)}
+					value={text}
+				/>
+			)
+		}
+
+		const Host = () => {
+			const [tick, setTick] = useState(0)
+			return (
+				<div>
+					<button
+						data-testid="parent-rerender-btn"
+						onClick={() => setTick((t) => t + 1)}
+						type="button"
+					>
+						{tick}
+					</button>
+					<IlamyCalendar
+						initialDate="2025-03-12T09:00:00Z"
+						initialView="month"
+						slots={{
+							header: () => <InlineInput />,
+						}}
+						timezone="UTC"
+					/>
+				</div>
+			)
+		}
+
+		await act(async () => {
+			root?.render(<Host />)
+			await new Promise((r) => setTimeout(r, 0))
+		})
+
+		const inputEl = container.querySelector<HTMLInputElement>(
+			'[data-testid="inline-slot-input"]'
+		)
+		expect(inputEl).not.toBeNull()
+		inputEl?.focus()
+		expect(document.activeElement).toBe(inputEl)
+
+		await act(async () => {
+			container
+				?.querySelector<HTMLButtonElement>(
+					'[data-testid="parent-rerender-btn"]'
+				)
+				?.click()
+			await new Promise((r) => setTimeout(r, 0))
+		})
+
+		expect(inlineMounts).toBe(1)
+		expect(container.querySelector('[data-testid="inline-slot-input"]')).toBe(
+			inputEl
+		)
+		expect(document.activeElement).toBe(inputEl)
+	})
+
+	it('accepts external controller, theme prop, and disableNonBusinessHours on React <IlamyCalendar /> (Phase 2B)', async () => {
+		container = document.createElement('div')
+		document.body.appendChild(container)
+		root = createRoot(container)
+		const calRef = createRef<IlamyCalendarApi>()
+		const controller = createCalendarController({
+			initialDate: '2025-03-12T09:00:00Z',
+			initialView: 'day',
+			timezone: 'UTC',
+		})
+
+		await act(async () => {
+			root?.render(
+				<IlamyCalendar
+					controller={controller}
+					disableNonBusinessHours
+					ref={calRef}
+					theme="dark"
+					translations={(key) => `react:${key}`}
+				/>
+			)
+			await new Promise((r) => setTimeout(r, 0))
+		})
+
+		expect(calRef.current?.view).toBe('day')
+		expect(calRef.current?.disableNonBusinessHours).toBe(true)
+		expect(calRef.current?.t('today')).toBe('react:today')
+		expect(
+			container.querySelector('[data-ilamy-root]')?.getAttribute('data-theme')
+		).toBe('dark')
+
+		act(() => {
+			controller.setView('week')
+		})
+		expect(calRef.current?.view).toBe('week')
 	})
 })

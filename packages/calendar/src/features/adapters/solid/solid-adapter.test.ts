@@ -130,7 +130,7 @@ describe('@ilamy/adapter-solid (Solid 2.0)', () => {
 		})
 	})
 
-	it('forwards renderHour, renderCurrentTimeIndicator, and classesOverride in <IlamyCalendar />', () => {
+	it('forwards slots.hour, slots.currentTimeIndicator, slotProps.cellDisabled, theme, and disableNonBusinessHours in <IlamyCalendar />', () => {
 		const todayIso = toOffsetIso(now('UTC'))
 		const todayDatePart = todayIso.slice(0, 10)
 
@@ -140,25 +140,30 @@ describe('@ilamy/adapter-solid (Solid 2.0)', () => {
 				initialView: 'week',
 				timezone: 'UTC',
 				nowIndicator: true,
-				renderHour: (container, iso) => {
-					const span = document.createElement('span')
-					span.dataset.testid = 'solid-custom-hour'
-					span.textContent = `SL:${iso.slice(11, 13)}`
-					container.appendChild(span)
-					return undefined
+				theme: 'dark',
+				disableNonBusinessHours: true,
+				slots: {
+					hour: (ctx) => {
+						const span = document.createElement('span')
+						span.dataset.testid = 'solid-custom-hour'
+						span.textContent = `SL:${ctx().date.slice(11, 13)}`
+						return span
+					},
+					currentTimeIndicator: () => {
+						const span = document.createElement('span')
+						span.dataset.testid = 'solid-custom-now'
+						span.textContent = 'SL-NOW'
+						return span
+					},
 				},
-				renderCurrentTimeIndicator: (container) => {
-					const span = document.createElement('span')
-					span.dataset.testid = 'solid-custom-now'
-					span.textContent = 'SL-NOW'
-					container.appendChild(span)
-					return undefined
-				},
-				classesOverride: { disabledCell: 'solid-disabled-cell' },
+				slotProps: { cellDisabled: { className: 'solid-disabled-cell' } },
 				isCellDisabled: (cell) => cell.start.startsWith(todayDatePart),
 			})
 			document.body.appendChild(node)
 
+			expect(
+				node.querySelector('[data-ilamy-root]')?.getAttribute('data-theme')
+			).toBe('dark')
 			expect(
 				node.querySelectorAll('[data-testid="solid-custom-hour"]').length
 			).toBeGreaterThan(0)
@@ -218,13 +223,12 @@ describe('@ilamy/adapter-solid (Solid 2.0)', () => {
 							],
 							slots: {
 								event: eventSlot,
-							},
-							renderHour: (el, iso) => {
-								const span = document.createElement('span')
-								span.dataset.testid = 'solid-opt-hour'
-								span.textContent = `H:${iso.slice(11, 13)}`
-								el.appendChild(span)
-								return undefined
+								hour: (ctx) => {
+									const span = document.createElement('span')
+									span.dataset.testid = 'solid-opt-hour'
+									span.textContent = `H:${ctx().date.slice(11, 13)}`
+									return span
+								},
 							},
 						}
 					: {

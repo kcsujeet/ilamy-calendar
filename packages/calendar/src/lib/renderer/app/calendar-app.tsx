@@ -42,11 +42,16 @@ import type {
 	RendererActions,
 } from '../types/renderer.types'
 import { useRangeFetcher } from '../utils/async-fetcher.utils'
+import { handleCalendarEventClick } from '../utils/constraints.utils'
 import {
 	type CalendarFormatters,
 	createCalendarFormatters,
 } from '../utils/format.utils'
-import { useInvalidSlotPropsWarning } from '../utils/prop-warnings.utils'
+import {
+	useInvalidSlotPropsWarning,
+	useOrientationWithoutResourcesWarning,
+	useRangeSelectWithoutDragToCreateWarning,
+} from '../utils/prop-warnings.utils'
 import type { ScrollRequest } from '../utils/scroll-to-time.utils'
 import { buildSlotProps } from '../utils/slot-props.utils'
 
@@ -143,12 +148,8 @@ const useCalendarFormattersAndActions = ({
 	)
 
 	const t = useMemo(
-		() =>
-			createTranslator(
-				options.translations as Parameters<typeof createTranslator>[0],
-				options.translator
-			),
-		[options.translations, options.translator]
+		() => createTranslator(options.translations),
+		[options.translations]
 	)
 
 	const actions = useMemo<RendererActions>(
@@ -265,8 +266,7 @@ const useCalendarInteractionsBinding = ({
 					timezone: calState.timezone,
 					hiddenDays: calState.hiddenDays,
 					businessHours: cur.options.businessHours,
-					eventConstraint: cur.options.eventConstraint,
-					selectConstraint: cur.options.selectConstraint,
+					disableNonBusinessHours: cur.options.disableNonBusinessHours,
 					disableCellClick: cur.options.disableCellClick,
 					isCellDisabled: cur.options.isCellDisabled,
 					eventAllow: cur.options.eventAllow,
@@ -278,10 +278,11 @@ const useCalendarInteractionsBinding = ({
 				latestRef.current.actions.pluginRuntime.getInteraction(),
 			onEventClick: (event) => {
 				const cur = latestRef.current
-				if (cur.options.disableEventClick) return
-				const domEvt = event as DomCalendarEvent
-				cur.options.onEventClick?.(domEvt)
-				cur.actions.openEditDialog(domEvt)
+				handleCalendarEventClick(
+					cur.options,
+					cur.actions,
+					event as DomCalendarEvent
+				)
 			},
 			onPreviewChange: (preview) => {
 				latestRef.current.onPreviewUpdate(preview)
@@ -293,7 +294,11 @@ const useCalendarInteractionsBinding = ({
 					start: placement.start,
 					end: placement.end,
 					allDay: placement.allDay,
-					resourceId: placement.resourceId,
+				}
+				if (placement.resourceIds !== undefined) {
+					updates.resourceIds = placement.resourceIds
+				} else if (!domEvt.resourceIds) {
+					updates.resourceId = placement.resourceId
 				}
 				if (cur.actions.pluginRuntime.getEventManager(domEvt)) {
 					cur.onRequestScope(domEvt, 'edit', (scope) => {
@@ -338,8 +343,24 @@ const useCalendarRuntime = (
 	rootRef: RefObject<HTMLDivElement | null>
 ) => {
 	const { controller, options, pluginRuntime, storedEvents } = props
-	useInvalidSlotPropsWarning(options.slotMinTime, options.slotMaxTime)
 	const state = controller.getState()
+	const hasConfiguredResources =
+		state.resources.length > 0 ||
+		(Array.isArray(options.resources)
+			? options.resources.length > 0
+			: typeof options.resources === 'function')
+	const hasDragToCreate = Boolean(
+		pluginRuntime.getInteraction()?.getOptions?.().dragToCreate
+	)
+	useInvalidSlotPropsWarning(options.slotMinTime, options.slotMaxTime)
+	useOrientationWithoutResourcesWarning(
+		options.orientation,
+		hasConfiguredResources
+	)
+	useRangeSelectWithoutDragToCreateWarning(
+		Boolean(options.onRangeSelect),
+		hasDragToCreate
+	)
 	const { ownerState, actions, formatters } = useCalendarFormattersAndActions({
 		state,
 		options,
@@ -456,20 +477,12 @@ const ActiveCalendarView = ({
 			disableEventClick: options.disableEventClick,
 			unstyled: options.unstyled,
 			openEventForm: actions.openEventForm,
-			onEventClick: (evt) => options.onEventClick?.(evt),
-			onCellClick: (cell) => options.onCellClick?.(cell),
+			onEventClick: options.onEventClick,
+			onCellClick: options.onCellClick,
 			onMoreEventsClick: options.onMoreEventsClick,
 			eventSlot: options.slots?.event,
-			renderEvent: options.renderEvent
-				? (container, { event, segment }) =>
-						options.renderEvent?.(container, {
-							event,
-							segment,
-							view: state.view,
-							timezone: state.timezone,
-							timeFormat: options.timeFormat ?? '12-hour',
-						})
-				: undefined,
+			hourSlot: options.slots?.hour,
+			currentTimeIndicatorSlot: options.slots?.currentTimeIndicator,
 		}),
 		[controller, state, visibleEvents, actions, options]
 	)
@@ -577,6 +590,7 @@ export const CalendarApp = (props: CalendarAppProps) => {
 			data-ilamy-slot="root"
 			data-slot="root"
 			data-testid="ilamy-calendar"
+			data-theme={props.options.theme}
 			data-unstyled={props.options.unstyled ? 'true' : undefined}
 			ref={rootRef}
 			style={rootSlot.style}

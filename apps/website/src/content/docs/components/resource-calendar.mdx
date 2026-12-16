@@ -85,7 +85,7 @@ interface Resource {
   businessHours?: BusinessHours | BusinessHours[];
 
   // Custom metadata (e.g., avatar URLs, roles, departments)
-  // Accessible in custom renderResource / slots.resource callbacks.
+  // Accessible in custom slots.resource callbacks.
   data?: Record<string, unknown>;
 }
 ```
@@ -93,7 +93,7 @@ interface Resource {
 :::tip
 The `businessHours` property for a resource follows the same structure as the global `businessHours` prop. You can provide a single object or an array for split shifts.
 
-The `data` field lets you attach arbitrary metadata to a resource, which you can then access in your custom `renderResource` function:
+The `data` field lets you attach arbitrary metadata to a resource, which you can then access in your custom `slots.resource` component:
 
 ```tsx
 const resources: Resource[] = [
@@ -102,14 +102,16 @@ const resources: Resource[] = [
 
 <IlamyCalendar
   resources={resources}
-  renderResource={(resource) => (
-    <div>
-      <span>{resource.title}</span>
-      <span className="text-xs text-muted-foreground">
-        Capacity: {String(resource.data?.capacity)}
-      </span>
-    </div>
-  )}
+  slots={{
+    resource: ({ resource }) => (
+      <div>
+        <span>{resource.title}</span>
+        <span className="text-xs text-muted-foreground">
+          Capacity: {String(resource.data?.capacity)}
+        </span>
+      </div>
+    ),
+  }}
 />
 ```
 :::
@@ -201,7 +203,7 @@ These resource props are part of [IlamyCalendar](/docs/components/calendar)'s pr
 | `onResourcesError` | `(error: unknown) => void` | `console.error` | With a `resources` function: a fetch failed. The resources on screen stay |
 | `events` | `CalendarEvent[] \| EventsFetcher` | `[]` | Events with resource assignments (using `resourceId` or `resourceIds`), or a function that loads them for the visible range |
 | `loading` | `(isLoading: boolean) => void` | - | Called with `true` while an `events` or `resources` fetch is in flight, `false` when none is |
-| `renderResource` | `(resource: Resource) => ReactNode` | - | Custom function to render resource headers |
+| `slots` | `ReactCalendarSlots` | - | Pass `{ resource: ResourceSlot }` (plus `event`, `header`, `hour`, `currentTimeIndicator`, etc.) to customize rendering |
 | `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | Controls whether resources are displayed as rows (horizontal) or columns (vertical). |
 | `weekViewGranularity` | `'hourly' \| 'daily'` | `'hourly'` | Week view density. `'hourly'` (default) renders hourly time slots per day. `'daily'` renders a single row per day per resource — useful for high-level, non-time-of-day schedules. See [Week View Granularity](#week-view-granularity) below. |
 | `hiddenDays` | `WeekDays[]` | `[]` | (Inherited) Days of the week to hide. Respected in every resource view: week and month, in both orientations and both week granularities. |
@@ -280,13 +282,13 @@ const RoomBookingCalendar = () => {
 
 ### Custom Resource Rendering
 
-Customize how resources are displayed using the `renderResource` prop:
+Customize how resources are displayed using `slots.resource`:
 
 ```tsx title="Custom Resource Headers with Icons"
 import { Calendar, MapPin, Users } from 'lucide-react';
-import type { Resource } from '@ilamy/calendar';
+import type { ResourceSlotContext } from '@ilamy/calendar';
 
-const IconResourceRenderer = (resource: Resource) => {
+const IconResourceSlot = ({ resource }: ResourceSlotContext) => {
   const getResourceIcon = (resourceId: string) => {
     if (resourceId.includes('room')) return <MapPin className="h-4 w-4" />;
     if (resourceId.includes('team')) return <Users className="h-4 w-4" />;
@@ -313,7 +315,7 @@ function App() {
     <IlamyCalendar
       resources={resources}
       events={events}
-      renderResource={IconResourceRenderer}
+      slots={{ resource: IconResourceSlot }}
     />
   );
 }
@@ -378,12 +380,12 @@ const resources: Resource[] = [
 ### Precedence and Grid Behavior
 
 1. **Grid Union**: When `hideNonBusinessHours` is enabled, the calendar calculates the **union** of all business hours (global and resource-specific) to determine the visible range. If Dr. Smith works 8–16 and Dr. Jones works 10–18, the calendar shows the full 8–18 range.
-2. **Resource Shading & Constraints**: Each resource row (or column) shades slots outside its specific `businessHours`. Pass `eventConstraint="businessHours"` and/or `selectConstraint="businessHours"` to enforce those boundaries during drags, resizes, selections, and form edits.
+2. **Resource Shading & Constraints**: Each resource row (or column) shades slots outside its specific `businessHours`. Pass `disableNonBusinessHours` to enforce those boundaries during drags, resizes, selections, and form edits.
 3. **Fallback**: If a resource does not define its own `businessHours`, it falls back to the calendar's `businessHours` prop.
 
 ### Automatic Form Validation
 
-When `eventConstraint="businessHours"` or `selectConstraint="businessHours"` is enabled, the built-in `EventForm` is resource-aware:
+When `disableNonBusinessHours` is enabled, the built-in `EventForm` is resource-aware:
 - The **DatePicker** disables days that are not working days for that resource.
 - The **TimePicker** constrains selectable times to the resource's working hours for that date.
 
@@ -468,7 +470,7 @@ The resource week view supports two density modes via the `weekViewGranularity` 
 - **Drag-and-drop** works in both modes. In `'daily'`, dropping an event on a different day updates `event.start` to that day at the same local time.
 
 :::tip
-`'daily'` mode pairs naturally with tall event bars that carry richer content — since there's one row per day, you have more vertical space per event. Consider bumping `eventHeight` or using a custom `renderEvent` for denser detail.
+`'daily'` mode pairs naturally with tall event bars that carry richer content — since there's one row per day, you have more vertical space per event. Consider bumping `eventHeight` or using a custom `slots.event` for denser detail.
 :::
 
 ### How an event sits on an hourly timeline

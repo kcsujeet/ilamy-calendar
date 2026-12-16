@@ -1,10 +1,11 @@
 /** @jsxImportSource react */
-import { type ReactNode, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type DomCalendarOptions, resolveZone } from '../../../../index'
 import {
-	createCalendarController,
-	createPluginRuntime,
-	normalizeEvent,
-} from '../../../../index'
+	buildReplacedOptionsPatch,
+	createHeadlessMountedCalendar,
+	shallowEqualOptions,
+} from '../../../../lib/renderer/index'
 import {
 	CalendarContext,
 	type CalendarContextSource,
@@ -15,10 +16,25 @@ type CalendarTestProviderProps = Partial<IlamyCalendarProps> & {
 	children: ReactNode
 }
 
+const toTestDomOptions = (
+	overrides: Partial<IlamyCalendarProps>
+): DomCalendarOptions => {
+	const {
+		children: _children,
+		ref: _ref,
+		slots: _slots,
+		...domProps
+	} = overrides
+	return {
+		...domProps,
+		timezone: overrides.timezone ? resolveZone(overrides.timezone) : undefined,
+	}
+}
+
 /**
  * Public test harness for plugin authors. Mounts children inside the calendar
- * context with sensible defaults so context-consuming plugin components can be
- * unit-tested without mounting the full `<IlamyCalendar>`.
+ * context with full state, dialogs, plugins, and lifecycle callbacks so
+ * context-consuming components behave identically to `<IlamyCalendar>`.
  */
 export const CalendarTestProvider = ({
 	children,
@@ -27,44 +43,45 @@ export const CalendarTestProvider = ({
 	const overridesRef = useRef(overrides)
 	overridesRef.current = overrides
 
-	const [controller] = useState(() => {
-		const runtime = createPluginRuntime(overrides.plugins)
-		const zone = overrides.timezone ?? 'UTC'
-		const initialEvents = Array.isArray(overrides.events)
-			? overrides.events.map((ev) =>
-					normalizeEvent(runtime.normalizeEvent(ev, zone), zone)
-				)
-			: undefined
-		return createCalendarController({
-			initialDate: overrides.initialDate,
-			initialView: overrides.initialView ?? 'month',
-			events: initialEvents,
-			resources: Array.isArray(overrides.resources)
-				? overrides.resources
-				: undefined,
-			timezone: overrides.timezone,
-			locale: overrides.locale,
-			firstDayOfWeek: overrides.firstDayOfWeek,
-			hiddenDays: overrides.hiddenDays,
-			weekends: overrides.weekends,
-			pluginViews: runtime.getViews(),
-			onDateChange: overrides.onDateChange,
-			onViewChange: overrides.onViewChange,
-		})
+	const [initialDomOptions] = useState<DomCalendarOptions>(() =>
+		toTestDomOptions(overrides)
+	)
+	const [mounted] = useState(() =>
+		createHeadlessMountedCalendar(initialDomOptions)
+	)
+	const prevDomOptionsRef = useRef<DomCalendarOptions>(initialDomOptions)
+
+	useEffect(() => {
+		const next = toTestDomOptions(overridesRef.current)
+		if (shallowEqualOptions(prevDomOptionsRef.current, next)) return
+		const patch = buildReplacedOptionsPatch(
+			Object.keys(prevDomOptionsRef.current),
+			next
+		)
+		prevDomOptionsRef.current = next
+		mounted.update(patch)
 	})
 
 	const source = useMemo<CalendarContextSource>(
 		() => ({
-			controller,
-			getMounted: () => undefined,
+			controller: mounted.controller,
+			getMounted: () => mounted,
 			getOptions: () => ({ dayMaxEvents: 5, ...overridesRef.current }),
-			subscribeAll: (listener) => controller.subscribe(listener),
+			subscribeAll: (listener) => {
+				const unsubCtrl = mounted.controller.subscribe(listener)
+				const unsubSnap = mounted.subscribeSnapshot(listener)
+				return () => {
+					unsubCtrl()
+					unsubSnap()
+				}
+			},
 			getSnapshotKey: () => {
-				const st = controller.getState()
-				return `${st.currentDate}:${st.view}:${st.timezone}:${st.locale}:${st.events.length}:${st.resources.length}`
+				const st = mounted.controller.getState()
+				const snap = mounted.getSnapshot()
+				return `${st.currentDate}:${st.view}:${st.timezone}:${st.locale}:${st.events.length}:${st.resources.length}:${snap.isEventFormOpen}:${snap.selectedDate ?? ''}:${snap.selectedEvent?.id ?? ''}:${snap.rawEvents.length}:${snap.visibleEvents.length}`
 			},
 		}),
-		[controller]
+		[mounted]
 	)
 
 	return (

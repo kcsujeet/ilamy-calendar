@@ -312,15 +312,14 @@ describe('isPlacementAllowed, isSelectionAllowed, canDragEvent, resolveEventResi
 		})
 	})
 
-	it('enforces businessHours and disabled checks for placements and selections', () => {
+	it('enforces businessHours via disableNonBusinessHours and disabled checks for placements and selections', () => {
 		const opts: ConstraintCheckOptions = {
 			businessHours: {
 				daysOfWeek: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
 				startTime: 9,
 				endTime: 17,
 			},
-			eventConstraint: 'businessHours',
-			selectConstraint: 'businessHours',
+			disableNonBusinessHours: true,
 		}
 
 		expect(

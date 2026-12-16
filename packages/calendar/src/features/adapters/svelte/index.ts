@@ -16,7 +16,10 @@ import {
 	type SlotMount,
 	type SlotName,
 } from '../../../index'
-import { mountCalendar } from '../../../lib/renderer/index'
+import {
+	buildReplacedOptionsPatch,
+	mountCalendar,
+} from '../../../lib/renderer/index'
 
 export interface SvelteIlamyCalendarHandle extends HeadlessCalendarActions {
 	readonly state: HeadlessCalendarState
@@ -49,6 +52,8 @@ const SLOT_NAMES: readonly SlotName[] = [
 	'eventForm',
 	'moreEventsDialog',
 	'recurrenceScopeDialog',
+	'hour',
+	'currentTimeIndicator',
 ]
 
 const isSlotMount = <P>(entry: unknown): entry is SlotMount<P> =>
@@ -249,17 +254,34 @@ export const ilamyCalendar = (
  * Svelte Action (`<div use:ilamyCalendarAction={options} />`) with reactive
  * in-place `update(nextOptions)` without unmounting the calendar DOM or slots.
  */
+const createSvelteUpdater = (
+	mounted: MountedCalendar,
+	resolver: ReturnType<typeof createSvelteSlotResolver>,
+	initialDomOptions: Partial<DomCalendarOptions>
+) => {
+	let lastDomOptions = initialDomOptions
+	return (nextOptions: Partial<SvelteCalendarOptions> = {}) => {
+		const nextDom = toDomOptions(nextOptions, resolver)
+		const patch = buildReplacedOptionsPatch(
+			Object.keys(lastDomOptions),
+			nextDom
+		)
+		lastDomOptions = nextDom
+		mounted.update(patch)
+	}
+}
+
 export const ilamyCalendarAction: Action<HTMLElement, SvelteCalendarOptions> = (
 	node,
 	options = {}
 ): ActionReturn<SvelteCalendarOptions> => {
 	node.dataset.ilamyFramework = 'svelte'
 	const resolver = createSvelteSlotResolver()
-	const mounted = mountCalendar(node, toDomOptions(options, resolver))
+	const initialDomOptions = toDomOptions(options, resolver)
+	const mounted = mountCalendar(node, initialDomOptions)
+	const update = createSvelteUpdater(mounted, resolver, initialDomOptions)
 	return {
-		update(nextOptions = {}) {
-			mounted.update(toDomOptions(nextOptions, resolver))
-		},
+		update,
 		destroy() {
 			resolver.clear()
 			mounted.destroy()
@@ -278,12 +300,12 @@ export const mountIlamyCalendar = (
 ): MountedSvelteCalendar => {
 	element.dataset.ilamyFramework = 'svelte'
 	const resolver = createSvelteSlotResolver()
-	const mounted = mountCalendar(element, toDomOptions(options, resolver))
+	const initialDomOptions = toDomOptions(options, resolver)
+	const mounted = mountCalendar(element, initialDomOptions)
+	const update = createSvelteUpdater(mounted, resolver, initialDomOptions)
 	return {
 		...mounted,
-		update: (nextOptions) => {
-			mounted.update(toDomOptions(nextOptions, resolver))
-		},
+		update,
 		destroy: () => {
 			resolver.clear()
 			mounted.destroy()

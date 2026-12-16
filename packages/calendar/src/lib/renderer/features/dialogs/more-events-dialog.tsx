@@ -13,6 +13,7 @@ import type {
 	RendererActions,
 } from '../../types/renderer.types'
 import type { CalendarFormatters } from '../../utils/format.utils'
+import { handleCalendarEventClick } from '../../utils/constraints.utils'
 import { rendererKeys } from '../../utils/keys.utils'
 import { EventBar } from '../views/event-bar'
 
@@ -47,10 +48,7 @@ export const MoreEventsDialog = ({
 			title: state.title,
 			events: state.events,
 			onEventClick: (evt) => {
-				if (options.disableEventClick) return
-				const domEvt = evt as DomCalendarEvent
-				options.onEventClick?.(domEvt)
-				actions.openEditDialog(domEvt)
+				handleCalendarEventClick(options, actions, evt as DomCalendarEvent)
 			},
 			onClose,
 			t: actions.t,
@@ -82,7 +80,7 @@ export const MoreEventsDialog = ({
 				{state.events.map((event) => (
 					<div
 						key={rendererKeys.key.dialogEvent(event.id, event.start)}
-						style={{ height: '24px' }}
+						style={{ height: `${options.eventHeight ?? 24}px` }}
 					>
 						<EventBar
 							actions={actions}
@@ -92,9 +90,7 @@ export const MoreEventsDialog = ({
 							event={event}
 							formatters={formatters}
 							onPillClick={() => {
-								if (options.disableEventClick) return
-								options.onEventClick?.(event)
-								actions.openEditDialog(event)
+								handleCalendarEventClick(options, actions, event)
 							}}
 							options={options}
 							staticPill

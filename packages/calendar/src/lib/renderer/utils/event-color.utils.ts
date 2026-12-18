@@ -2,7 +2,7 @@ import type { StyleRecord } from '../../../index'
 import { readableTextColor } from '../../../utils/helpers'
 import type { DomCalendarEvent } from '../types/renderer.types'
 
-const DEFAULT_EVENT_BG = '#3b82f6'
+const DEFAULT_EVENT_BG = '#2563eb'
 const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
 const TAILWIND_COLOR_RE = /(?:^|\s)(?:[a-z0-9-]+:)*(?:bg|text)-/
 const BG_TOKEN_RE = /(?:^|\s)(?:[a-z0-9-]+:)*bg-/

@@ -2648,11 +2648,17 @@ cal.destroy();
 		})
 		await flushPreact()
 
-		// 1. event-title wrapper inside event bar
-		const titleSpan = container.querySelector(
-			'[data-testid="calendar-event-evt-p3-1"] [data-ilamy-part="event-title"]'
+		// 1. event-label contains time span and event title directly (no extra inner title wrapper)
+		const labelSpan = container.querySelector(
+			'[data-testid="calendar-event-evt-p3-1"] [data-ilamy-part="event-label"]'
 		)
-		expect(titleSpan?.textContent).toBe('Design Sync')
+		expect(labelSpan?.textContent).toContain('Design Sync')
+		expect(
+			labelSpan?.querySelector('[data-ilamy-part="event-time"]')
+		).not.toBeNull()
+		expect(
+			labelSpan?.querySelector('[data-ilamy-part="event-title"]')
+		).toBeNull()
 
 		// 2. Day view header data-today="true" when viewing today
 		const dayHeader = container.querySelector('[data-testid="day-view-header"]')

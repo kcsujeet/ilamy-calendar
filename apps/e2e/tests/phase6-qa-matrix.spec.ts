@@ -367,7 +367,9 @@ test.describe('Phase 6 QA Protocol Matrix', () => {
 		await page.setViewportSize({ width: 390, height: 844 })
 
 		for (const fw of FRAMEWORKS) {
-			await page.goto(`/zero-tailwind.html?framework=${fw}&view=month`)
+			await page.goto(
+				`/zero-tailwind.html?framework=${fw}&view=month&theme=system`
+			)
 			await page.waitForSelector('[data-ilamy-root]')
 			const darkRootBg = await page
 				.locator('[data-ilamy-root]')

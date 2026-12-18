@@ -171,7 +171,7 @@ test.describe('Custom render props & theme customization parity across all 5 fra
 		await selectView(page, 'week')
 		await page.getByTestId('settings-tab-theme').click()
 
-		// Plain CSS shows Color Mode & Accent Token; Quarterly Planning is default blue (#3b82f6 -> rgb(59, 130, 246))
+		// Plain CSS shows Color Mode & Accent Token; Quarterly Planning is default blue (#2563eb -> rgb(37, 99, 235))
 		await expect(page.getByText('Color Mode', { exact: true })).toBeVisible()
 		await expect(page.getByText('Accent Token', { exact: true })).toBeVisible()
 
@@ -180,7 +180,7 @@ test.describe('Custom render props & theme customization parity across all 5 fra
 		const initialQuarterlyBg = await quarterlyEvent.evaluate(
 			(el) => getComputedStyle(el).backgroundColor
 		)
-		expect(initialQuarterlyBg).toBe('rgb(59, 130, 246)')
+		expect(initialQuarterlyBg).toBe('rgb(37, 99, 235)')
 
 		// Changing Accent Token to Rose changes + New button without recoloring Quarterly Planning
 		await page.getByRole('button', { name: 'Rose', exact: true }).click()
@@ -192,7 +192,7 @@ test.describe('Custom render props & theme customization parity across all 5 fra
 		const roseQuarterlyBg = await quarterlyEvent.evaluate(
 			(el) => getComputedStyle(el).backgroundColor
 		)
-		expect(roseQuarterlyBg).toBe('rgb(59, 130, 246)')
+		expect(roseQuarterlyBg).toBe('rgb(37, 99, 235)')
 
 		// Changing Color Mode to Dark on Plain CSS updates calendar surface
 		await page.getByRole('button', { name: 'Dark', exact: true }).click()
@@ -214,7 +214,7 @@ test.describe('Custom render props & theme customization parity across all 5 fra
 			(el) => getComputedStyle(el).backgroundColor
 		)
 		expect(twQuarterlyBg).toMatch(
-			/rgb\(59, 130, 246\)|oklch\(0\.623 0\.214 259\.815\)/
+			/rgb\(37, 99, 235\)|oklch\(0\.546 0\.245 262\.881\)/
 		)
 		const twNewBg = await page
 			.getByTestId('new-event-btn')
@@ -226,7 +226,7 @@ test.describe('Custom render props & theme customization parity across all 5 fra
 		const stylexQuarterlyBg = await quarterlyEvent.evaluate(
 			(el) => getComputedStyle(el).backgroundColor
 		)
-		expect(stylexQuarterlyBg).toBe('rgb(59, 130, 246)')
+		expect(stylexQuarterlyBg).toBe('rgb(37, 99, 235)')
 
 		// Unstyled hides Color Mode & Accent Token until custom slotProps is enabled
 		await page.getByTestId('css-unstyled').click()
@@ -275,7 +275,7 @@ test.describe('Custom render props & theme customization parity across all 5 fra
 			(el) => getComputedStyle(el).backgroundColor
 		)
 		expect(unstyledCustomQuarterlyBg).toMatch(
-			/rgb\(59, 130, 246\)|oklch\(0\.623 0\.214 259\.815\)/
+			/rgb\(37, 99, 235\)|oklch\(0\.546 0\.245 262\.881\)/
 		)
 	})
 })

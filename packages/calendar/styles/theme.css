@@ -440,7 +440,7 @@
 	}
 
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-slot='event-bar']:not([data-custom-color='true'])) {
-		background-color: #3b82f6;
+		background-color: #2563eb;
 		color: #ffffff;
 	}
 
@@ -449,12 +449,12 @@
 		outline-offset: 1px;
 	}
 
-	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='event-time']) {
-		font-weight: 400;
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='event-label']) {
+		font-weight: 600;
 	}
 
-	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='event-title']) {
-		font-weight: 600;
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='event-time']) {
+		font-weight: 400;
 	}
 
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='continuation-stripe']) {

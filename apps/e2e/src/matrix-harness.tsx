@@ -345,7 +345,7 @@ export const MATRIX_TAILWIND_SLOT_PROPS: CalendarSlotProps = {
 			"[&_[data-ilamy-part='res-h-row']>[data-ilamy-slot='resource-header']]:border-r [&_[data-ilamy-part='res-h-row']>[data-ilamy-slot='resource-header']]:border-border",
 			"[&_[data-ilamy-part='res-h-row']:not(:last-child)>[data-ilamy-slot='resource-header']]:border-b [&_[data-ilamy-part='res-h-row']:not(:last-child)>[data-ilamy-slot='resource-header']]:border-border",
 			"[&_[data-ilamy-part='time-grid-header-row']>[data-ilamy-slot='resource-header']:not(:last-child)]:border-r [&_[data-ilamy-part='time-grid-header-row']>[data-ilamy-slot='resource-header']:not(:last-child)]:border-border",
-			"[&_[data-ilamy-part='event-time']]:font-normal [&_[data-ilamy-part='event-title']]:font-semibold",
+			"[&_[data-ilamy-part='event-label']]:font-semibold [&_[data-ilamy-part='event-time']]:font-normal",
 			"[&_[data-ilamy-slot='resize-handle']:hover]:bg-current/15",
 			"[&:not([data-dragging='true'])_[data-ilamy-slot='cell']:hover:not([data-disabled='true'])]:bg-muted/45",
 			"[&_[data-ilamy-slot='cell'][data-drop-target='invalid']]:outline-2 [&_[data-ilamy-slot='cell'][data-drop-target='invalid']]:outline-dashed [&_[data-ilamy-slot='cell'][data-drop-target='invalid']]:outline-destructive [&_[data-ilamy-slot='cell'][data-drop-target='invalid']]:-outline-offset-2",
@@ -398,7 +398,7 @@ export const MATRIX_TAILWIND_SLOT_PROPS: CalendarSlotProps = {
 	allDayRow: { className: 'bg-background' },
 	eventBar: {
 		className:
-			"rounded-md text-xs font-medium shadow-sm focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-1 [&:not([data-custom-color='true'])]:bg-blue-500 [&:not([data-custom-color='true'])]:text-white [&[data-truncated-start='true']]:rounded-s-none [&[data-truncated-end='true']]:rounded-e-none [&>[data-ilamy-part='event-bar-content']]:p-1 [&[data-compact='true']>[data-ilamy-part='event-bar-content']]:py-0 [&>[data-ilamy-part='event-bar-content'][data-has-start-stripe='true']]:ps-2 [&>[data-ilamy-part='event-bar-content'][data-has-end-stripe='true']]:pe-2 [&>[data-ilamy-part='event-bar-content']]:border-[1.5px] [&>[data-ilamy-part='event-bar-content']]:border-card [&>[data-ilamy-part='event-bar-content']]:[border-radius:inherit] [&>[data-ilamy-part='continuation-stripe']]:bg-foreground/25",
+			"rounded-md text-xs font-medium shadow-sm focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-1 [&:not([data-custom-color='true'])]:bg-blue-600 [&:not([data-custom-color='true'])]:text-white [&[data-truncated-start='true']]:rounded-s-none [&[data-truncated-end='true']]:rounded-e-none [&>[data-ilamy-part='event-bar-content']]:p-1 [&[data-compact='true']>[data-ilamy-part='event-bar-content']]:py-0 [&>[data-ilamy-part='event-bar-content'][data-has-start-stripe='true']]:ps-2 [&>[data-ilamy-part='event-bar-content'][data-has-end-stripe='true']]:pe-2 [&>[data-ilamy-part='event-bar-content']]:border-[1.5px] [&>[data-ilamy-part='event-bar-content']]:border-card [&>[data-ilamy-part='event-bar-content']]:[border-radius:inherit] [&>[data-ilamy-part='continuation-stripe']]:bg-foreground/25",
 	},
 	nowIndicator: {
 		className:

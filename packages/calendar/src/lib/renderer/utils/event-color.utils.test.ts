@@ -64,12 +64,12 @@ describe('resolveEventBarSurface', () => {
 		})
 	})
 
-	it('keeps a #3b82f6 fallback fill for text-only CSS color events in unstyled mode', () => {
+	it('keeps a #2563eb fallback fill for text-only CSS color events in unstyled mode', () => {
 		expect(
 			resolveEventBarSurface(mkEvent({ color: '#7c3aed' }), true, false)
 		).toEqual({
 			className: undefined,
-			style: { backgroundColor: '#3b82f6', color: '#7c3aed' },
+			style: { backgroundColor: '#2563eb', color: '#7c3aed' },
 			hasCustomColor: true,
 		})
 	})
@@ -149,12 +149,12 @@ describe('resolveEventBarSurface', () => {
 		})
 	})
 
-	it('keeps #3b82f6 fallback background when only a Tailwind text-* color is passed', () => {
+	it('keeps #2563eb fallback background when only a Tailwind text-* color is passed', () => {
 		expect(
 			resolveEventBarSurface(mkEvent({ color: 'text-amber-200' }), false, false)
 		).toEqual({
 			className: 'text-amber-200',
-			style: { backgroundColor: '#3b82f6' },
+			style: { backgroundColor: '#2563eb' },
 			hasCustomColor: true,
 		})
 	})

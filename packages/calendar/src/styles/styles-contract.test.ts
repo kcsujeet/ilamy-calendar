@@ -189,9 +189,15 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 		)
 	})
 
-	it('uses fixed default blue (#3b82f6 / #ffffff) for uncolored event bars instead of --ilamy-primary', () => {
+	it('uses WCAG AA default blue (#2563eb / #ffffff) for uncolored event bars and keeps labels 600 / time 400', () => {
 		expect(themeCss).toMatch(
-			/\[data-ilamy-slot=['"]event-bar['"]\]:not\(\[data-custom-color=['"]true['"]\]\)\)\s*\{[^}]*background-color:\s*#3b82f6;[^}]*color:\s*#ffffff/
+			/\[data-ilamy-slot=['"]event-bar['"]\]:not\(\[data-custom-color=['"]true['"]\]\)\)\s*\{[^}]*background-color:\s*#2563eb;[^}]*color:\s*#ffffff/
+		)
+		expect(themeCss).toMatch(
+			/\[data-ilamy-part=['"]event-label['"]\]\)\s*\{[^}]*font-weight:\s*600/
+		)
+		expect(themeCss).toMatch(
+			/\[data-ilamy-part=['"]event-time['"]\]\)\s*\{[^}]*font-weight:\s*400/
 		)
 	})
 })

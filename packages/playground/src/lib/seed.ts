@@ -40,7 +40,7 @@ export const dummyEvents: CalendarEvent[] = [
 	{
 		id: '5.1',
 		title: 'Quarterly Planning',
-		description: 'Falls back to bg-blue-500 + text-white',
+		description: 'Falls back to bg-blue-600 + text-white',
 		start: monthIso(12, 15),
 		end: monthIso(12, 16),
 	},

@@ -143,7 +143,7 @@ const DefaultEventBarLabel = ({
 				)}
 				<span data-ilamy-part="event-label">
 					{inlineTime && <span data-ilamy-part="event-time">{inlineTime}</span>}
-					<span data-ilamy-part="event-title">{title}</span>
+					{title}
 				</span>
 			</div>
 			<ContinuationStripe edge="end" show={showEndStripe} />

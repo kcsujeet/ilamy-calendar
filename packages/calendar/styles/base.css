@@ -795,7 +795,7 @@
 		inset-inline-start: calc(var(--ilamy-sticky-left, 0px) + 0.25rem);
 		display: inline-block;
 		max-width: 100%;
-		overflow: hidden;
+		overflow: clip;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		vertical-align: top;
@@ -812,7 +812,7 @@
 
 	:where([data-ilamy-slot='event-bar'][data-compact='true'] [data-ilamy-part='event-label']) {
 		white-space: nowrap;
-		overflow: hidden;
+		overflow: clip;
 		text-overflow: ellipsis;
 	}
 
@@ -822,10 +822,6 @@
 
 	:where([data-ilamy-part='event-label'] > [data-ilamy-part='event-time']) {
 		margin-inline-end: 0.25rem;
-	}
-
-	:where([data-ilamy-part='event-title']) {
-		min-width: 0;
 	}
 
 	:where([data-ilamy-part='agenda-title']) {

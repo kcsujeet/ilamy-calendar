@@ -73,7 +73,7 @@ const dragTo = async (
 }
 
 /** The fill an event gets when it declares no colour of its own. */
-const FALLBACK_FILL = 'oklch(0.623 0.214 259.815)'
+const FALLBACK_FILL = 'rgb(37, 99, 235)'
 
 /** A cell's own background, as the browser resolves it. */
 const getCellFill = (cell: import('@playwright/test').Locator) =>
@@ -368,7 +368,7 @@ test.describe('drag and drop', () => {
 			month.cellOn('2025-03-20')
 		)
 
-		// Not the `bg-blue-500` fallback, which is what every event used to get.
+		// Not the default `#2563eb` / `bg-blue-600` fallback, which is what every event used to get.
 		await expect
 			.poll(() => getMirrorColour(month.dragMirror))
 			.not.toBe(FALLBACK_FILL)

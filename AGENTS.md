@@ -277,7 +277,7 @@ packages/
         renderer/                     internal Preact 11 renderer (`index.ts`, `app/`, `components/`, `types/`, `utils/`, `features/{header,dialogs,views}`; wrapped by ALL 5 frameworks, never exported publicly)
       features/                       independent vertical features (ZERO relative cross-feature imports)
         adapters/
-          react/  ./react             thin React 19 wrapper over `lib/renderer` + `lib/controller` via `ReactDOM.createPortal` (for region `slots` plus `renderEvent`, `headerComponent`, `renderResource`, `renderEventForm`, `renderHour`, `renderCurrentTimeIndicator`, `onMoreEventsClick`) and `useSyncExternalStore` + React Context (`useIlamyCalendarContext()`, `ref`); `testing/` → `./testing`
+          react/  ./react             thin React 19 wrapper over `lib/renderer` + `lib/controller` via `ReactDOM.createPortal` (for region `slots`: `header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, `currentTimeIndicator`) and `useSyncExternalStore` + React Context (`useIlamyCalendarContext()`, `ref`); `testing/` → `./testing`
           vue/    ./vue               thin symmetric Vue 3.5+ wrapper over `lib/renderer` + `lib/controller`
           svelte/ ./svelte            thin symmetric Svelte 5 wrapper over `lib/renderer` + `lib/controller`
           solid/  ./solid             thin symmetric Solid 2.0 wrapper over `lib/renderer` + `lib/controller`
@@ -305,7 +305,7 @@ IlamyCalendar (React / Vue / Svelte / Solid / Angular)
 
 All CRUD flows through `lib/controller` and the framework wrapper (`addEvent`, `updateEvent`, `deleteEvent`).
 Recurring events: `updateRecurringEvent`, `deleteRecurringEvent`.
-In React, `IlamyCalendar` connects via `useSyncExternalStore` + React Context (`useIlamyCalendarContext()`, `ref`) and mounts custom UI regions (`slots`, `renderEvent`, `headerComponent`, `renderResource`, `renderEventForm`, `renderHour`, `renderCurrentTimeIndicator`, `onMoreEventsClick`) into `lib/renderer` targets via `ReactDOM.createPortal`.
+In React, `IlamyCalendar` connects via `useSyncExternalStore` + React Context (`useIlamyCalendarContext()`, `ref`) and mounts custom UI regions (`slots`: `header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, `currentTimeIndicator`) into `lib/renderer` targets via `ReactDOM.createPortal`.
 
 ### Recurring Events (RFC 5545)
 
@@ -327,7 +327,7 @@ Every event must have a globally unique `uid`. EXDATE uses ISO strings in `exdat
 
 ### i18n
 
-`CalendarProvider` handles translations. Props: `translations?: Translations` or `translator?: TranslatorFunction`. Falls back to English. All components access via `useIlamyCalendarContext().t()`. 94 translation keys. See `docs/translation-usage.md` for full details.
+`CalendarProvider` handles translations. Props: `translations?: TranslationsInput` (dictionary or `TranslatorFunction`). Falls back to English. All components access via `useIlamyCalendarContext().t()`. 94 translation keys. See `docs/translation-usage.md` for full details.
 
 ## Key Paths
 
@@ -362,7 +362,7 @@ packages/calendar/
           index.ts                             #     React public API exports
           ilamy-calendar.tsx                   #     <IlamyCalendar /> wrapper, ReactDOM.createPortal slot bridge
           calendar-context.ts                  #     useIlamyCalendarContext hook
-          types.ts                             #     React adapter types (IlamyCalendarProps, EventFormProps, ReactCalendarSlots)
+          types.ts                             #     React adapter types (IlamyCalendarProps, IlamyCalendarApi, ReactCalendarSlots)
           testing/                             #     CalendarTestProvider (@ilamy/calendar/testing) + test fixtures
         vue/                                   #   Thin Vue 3.5+ wrapper over lib/renderer + lib/controller (./vue)
         svelte/                                #   Thin Svelte 5 wrapper over lib/renderer + lib/controller (./svelte)
@@ -403,7 +403,7 @@ docs/
 
 **Headless Core (`@ilamy/calendar` / `packages/calendar/src/index.ts`)**: `createCalendarController`, Temporal helpers (`ZonedDate`, `parseDate`, `toOffsetIso`, …), layout & view-model builders, i18n (`defaultTranslations`, `createTranslator`), canonical domain types (`CalendarEvent`, `CalendarView`, `IsoDateString`, `TimeFormat`, `BusinessHours`, `WeekDays`, `Resource`, `Translations`, `TranslatorFunction`, `CellInfo`), slot contracts (`SlotName`, `CalendarSlots`, `CalendarSlotProps`), and framework-agnostic plugin contracts (`CalendarPlugin`, `CalendarPluginView`, `ViewConfig`, `SLOT_*`). Zero UI/framework/DOM/CSS code.
 **Internal Preact Renderer (`packages/calendar/src/lib/renderer/`)**: Internal `mountCalendar` engine, plugin interaction attachment hook, and region slot hosts — wrapped by the five public framework adapters (`./react`, `./vue`, `./svelte`, `./solid`, `./angular`) and never exported publicly.
-**React UI (`@ilamy/calendar/react` / `packages/calendar/src/features/adapters/react/`)**: `IlamyCalendar`, `useIlamyCalendarContext()` (`IlamyCalendarApi`), `IlamyCalendarProps`, `ReactCalendarSlots`, `CalendarSlotProps`, `EventFormProps`, `SLOT_EVENT_FORM`, `SLOT_EVENT_MUTATION_SCOPE`, `SLOT_TOOLBAR`, `IlamyPlugin`, `PluginView` (custom UI via region `slots` or `ReactDOM.createPortal` props: `renderEvent`, `headerComponent`, `renderResource`, `renderEventForm`, `renderHour`, `renderCurrentTimeIndicator`, `onMoreEventsClick`).
+**React UI (`@ilamy/calendar/react` / `packages/calendar/src/features/adapters/react/`)**: `IlamyCalendar`, `useIlamyCalendarContext()` (`IlamyCalendarApi`), `IlamyCalendarProps`, `IlamyCalendarPropEvent`, `ReactCalendarSlots`, `CalendarThemeAdapter`, `IlamyPlugin`, `PluginView` (custom UI mounts via the 8 region `slots` using `ReactDOM.createPortal`; shared slot/domain types and `SLOT_*` constants live on the headless root `@ilamy/calendar`).
 
 Optional feature exports live on subpaths, NOT the headless root `@ilamy/calendar`: React UI on `@ilamy/calendar/react`, framework adapters on `@ilamy/calendar/{vue,svelte,solid,angular}`, CSS stylesheets on `@ilamy/calendar/styles.css` / `@ilamy/calendar/styles/base.css` / `@ilamy/calendar/styles/theme.css`, test harness on `@ilamy/calendar/testing`, and framework-agnostic plugins on `@ilamy/calendar/plugins/{interaction,recurrence,agenda,year,ical}`. Runtime `dependencies` contains only `preact` (internal only, never leaked into `.d.ts` or headless core `.`) and `temporal-polyfill`; framework (`react`, `react-dom`, `vue`, `svelte`, `solid-js`, `@angular/core`), styling (`tailwindcss`), and recurrence (`rrule`) integrations are optional `peerDependencies`, with zero `@dnd-kit/*`, `@radix-ui/*`, `@mui/material`, `@stylexjs/stylex`, `class-variance-authority`, `clsx`, `tailwind-merge`, or `lucide-react` dependencies.
 

@@ -27,7 +27,7 @@ ilamy Calendar is free and open source. If you'd like to support its development
 - **Multi-Framework & Headless Architecture**: One headless core (`@ilamy/calendar`) with matching UI adapters for React, Vue, Svelte, Solid, and Angular, framework-agnostic plugins, and persistent region `slots` across every adapter.
 - **Layered CSS, Zero Tailwind Required**: Import `@ilamy/calendar/styles.css` (`@layer ilamy.base, ilamy.theme`) in any CSS setup. Automatically bridges shadcn/ui variables (`--background`, `--primary`, `--border`, `--radius`, `.dark`) when present, with zero `@source` directive needed.
 - **RFC 5545 Recurring Events & iCal**: Opt-in `@ilamy/calendar/plugins/recurrence` (RRULE expansion, EXDATE, overrides, Google Calendar-style scoped edits) and `@ilamy/calendar/plugins/ical` (`.ics` export with `VTIMEZONE` / `TZID`).
-- **TC39 Temporal & Native `Intl` i18n**: Exact timezone and DST math using TC39 Temporal with zero external locale bundles. Any BCP 47 `locale` works natively, plus `translations` / `translator` for UI copy.
+- **TC39 Temporal & Native `Intl` i18n**: Exact timezone and DST math using TC39 Temporal with zero external locale bundles. Any BCP 47 `locale` works natively, plus `translations` (dictionary or function) for UI copy.
 - **Drag, Drop & Resize**: Smooth event moving and edge resizing via a zero-dependency pointer engine across every framework, with business-hour constraints and `eventAllow` validation.
 
 ---
@@ -37,7 +37,7 @@ ilamy Calendar is free and open source. If you'd like to support its development
 | Entry Point | Purpose |
 |---|---|
 | `@ilamy/calendar` | Pure headless core (`createCalendarController`, Temporal helpers, layout engines, view-model builders, `defaultTranslations`, `createTranslator`, canonical domain, slot, and plugin types: `CalendarEvent`, `Resource`, `BusinessHours`, `Translations`, `CalendarPlugin`, `CalendarPluginView`, `HeaderSlotContext`, `SLOT_*`) — zero UI, framework, or CSS code |
-| `@ilamy/calendar/react` | React 19 adapter (`IlamyCalendar`, `useIlamyCalendarContext`, `IlamyPlugin`, `PluginView`) supporting region `slots` / `slotProps` as well as React portal callbacks (`renderEvent`, `headerComponent`, `renderResource`, `renderEventForm`, `renderHour`, `renderCurrentTimeIndicator`, `onMoreEventsClick`) |
+| `@ilamy/calendar/react` | React 19 adapter (`IlamyCalendar`, `useIlamyCalendarContext`, `IlamyPlugin`, `PluginView`) supporting region `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, `currentTimeIndicator`), `slotProps`, and callbacks |
 | `@ilamy/calendar/vue` | Vue 3.5+ adapter (`IlamyCalendar`, `useIlamyCalendar`, `createVueSlotMount`) with persistent scoped region `slots` |
 | `@ilamy/calendar/svelte` | Svelte 5 adapter (`ilamyCalendar`, `ilamyCalendarAction`, `createIlamyCalendar`, `createSvelteSlotMount`, `mountIlamyCalendar`) |
 | `@ilamy/calendar/solid` | Solid 2.0 adapter (`IlamyCalendar`, `createIlamyCalendar`, `createSolidSlotMount`, `mountSolidCalendar`) |
@@ -312,10 +312,10 @@ const controller = createCalendarController({
 
 `@ilamy/calendar` ships **zero UI-library wrappers** (`@radix-ui/*`, `@mui/material`, etc.) — every framework wraps the same accessible DOM renderer styled via `--ilamy-*` CSS tokens by default.
 
-Design systems (**shadcn/ui with Base UI or Radix, React Aria, MUI, Vuetify, Bits UI**, or your own components) plug in cleanly through `--ilamy-*` CSS token mapping, `slotProps`, and whole-region `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`) — plus React portal render props (`renderEventForm`, `headerComponent`, `renderEvent`, `renderResource`, `onMoreEventsClick`):
+Design systems (**shadcn/ui with Base UI or Radix, React Aria, MUI, Vuetify, Bits UI**, or your own components) plug in cleanly through `--ilamy-*` CSS token mapping, `slotProps`, and whole-region `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, `currentTimeIndicator`):
 
-- **React (`@ilamy/calendar/react`)**: Region `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`) and React portal callbacks (`renderEventForm`, `headerComponent`, `renderEvent`, `renderResource`, `onMoreEventsClick`) mount into persistent DOM hosts via `ReactDOM.createPortal` and stay synced with `useIlamyCalendarContext()`
-- **Vue (`@ilamy/calendar/vue`)**: Persistent scoped slots (`#header`, `#event`, `#resource`, `#event-form`, `#more-events-dialog`, `#recurrence-scope-dialog`)
+- **React (`@ilamy/calendar/react`)**: Region `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, `currentTimeIndicator`) mount into persistent DOM hosts via `ReactDOM.createPortal` and stay synced with `useIlamyCalendarContext()`
+- **Vue (`@ilamy/calendar/vue`)**: Persistent scoped slots (`#header`, `#event`, `#resource`, `#event-form`, `#more-events-dialog`, `#recurrence-scope-dialog`, `#hour`, `#current-time-indicator`)
 - **Svelte / Solid / Angular**: Persistent region `slots` via `createSvelteSlotMount` / `createSolidSlotMount` or imperative `SlotMount` objects
 
 ```tsx

@@ -16,8 +16,17 @@ The first three names are deprecated in 3.3 with a `@deprecated` tag and a repla
 | Name | Replacement | Available since | Deprecation tag |
 |---|---|---|---|
 | `disableDragAndDrop` prop | `editable={false}`. An explicit `eventStartEditable` still enables moving, as `disableDragAndDrop` did. | 3.3 | `@deprecated` on `IlamyCalendarProps.disableDragAndDrop` |
-| `IlamyResourceCalendar` component | `IlamyCalendar` with the `resources` prop (it carries the resource axis, `renderResource`, `orientation` and `weekViewGranularity` directly) | 2.0 | `@deprecated` |
+| `IlamyResourceCalendar` component | `IlamyCalendar` with the `resources` prop (it carries the resource axis, `slots.resource`, `orientation` and `weekViewGranularity` directly) | 2.0 | `@deprecated` |
 | `IlamyResourceCalendarProps` type | `IlamyCalendarProps` | 2.0 | `@deprecated` |
+| `hideExportButton` prop | Omit `icalPlugin()`, or pass `icalPlugin({ showToolbarButton: false })` | 4.0 | Removed in 4.0 |
+| `@ilamy/calendar/plugins/drag-to-create` | `interactionPlugin({ dragToCreate: true })` from `@ilamy/calendar/plugins/interaction` | 4.0 | Removed in 4.0 |
+| Calendar-level `editable`, `eventStartEditable`, `eventDurationEditable`, `eventResizableFromStart`, `snapDuration` | `interactionPlugin({ draggableEvents, resizableEvents, dragToCreate, snapDuration })` (per-event `editable`/`startEditable`/`durationEditable` stay on `CalendarEvent`) | 4.0 | Removed in 4.0 |
+| `renderEvent`, `headerComponent`, `renderResource`, `renderEventForm`, `renderHour`, `renderCurrentTimeIndicator` | Unified `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, `currentTimeIndicator`) | 4.0 | Removed in 4.0 |
+| `EventFormProps`, `RenderCurrentTimeIndicatorProps` | `EventFormSlotContext`, `CurrentTimeIndicatorSlotContext` | 4.0 | Removed in 4.0 |
+| `classesOverride`, `CalendarClassesOverride`, `headerClassName`, `viewHeaderClassName` | `slotProps` (`header`, `viewHeader`, `cellDisabled`, `cellNonBusiness`, etc.) | 4.0 | Removed in 4.0 |
+| `translator` prop | Pass a `TranslatorFunction` directly via `translations` (`TranslationsInput`) | 4.0 | Removed in 4.0 |
+| `eventConstraint`, `selectConstraint`, `CalendarConstraint` | `disableNonBusinessHours?: boolean` | 4.0 | Replaced in 4.0 |
+| Vue `:options` & `calendarClass`; Angular `[options]` | Direct framework props (`className` in Vue; generated property getters/setters on `<ilamy-calendar>` in Angular; `controller` prop on React & Solid) | 4.0 | Removed in 4.0 |
 | `dayjs` export | Public dates become ISO strings or `Date`; use `Date`, `Intl` or your own date library in consumer code | 4.0 only | None in 3.x: removed in 4.0; the replacement arrives in 4.0 |
 | `Dayjs` type export | `string` (ISO) or `Date` (and `timezone` on the context API), wherever a callback, render prop, `CellInfo`, event or plugin contract field carried a `Dayjs` | 4.0 only | None in 3.x: removed in 4.0; the replacement arrives in 4.0 |
 | `ManipulateType` type export | None; it only existed to type `dayjs` arithmetic | 4.0 only | None in 3.x: removed in 4.0; the replacement arrives in 4.0 |
@@ -51,7 +60,7 @@ In 4.0, `@ilamy/calendar` (root `.`) is the pure headless core (Temporal helpers
 + import '@ilamy/calendar/styles.css'
 ```
 
-- **React adapter (`@ilamy/calendar/react`):** Wraps the internal Preact renderer and mounts region `slots` and React render callbacks (`renderEvent`, `headerComponent`, `renderEventForm`, `renderResource`, `renderHour`, `renderCurrentTimeIndicator`, `onMoreEventsClick`) via `ReactDOM.createPortal`, with `useSyncExternalStore` + Context powering `useIlamyCalendarContext()` and `ref`.
+- **React adapter (`@ilamy/calendar/react`):** Wraps the internal Preact renderer and mounts the 8 unified region `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, `currentTimeIndicator`) via `ReactDOM.createPortal`, with `useSyncExternalStore` + Context powering `useIlamyCalendarContext()` and `ref`. Note that `HourSlotContext` is `{ date, view, orientation }` and `CurrentTimeIndicatorSlotContext` replaces `RenderCurrentTimeIndicatorProps`.
 - **Opt-in drag, resize & drag-to-create (`@ilamy/calendar/plugins/interaction`):** The zero-dependency pointer engine lives in `interactionPlugin({ draggableEvents, resizableEvents, dragToCreate, snapDuration })`, keeping read-only calendars free of drag/resize bundle weight across every framework. `@dnd-kit/core` and `@dnd-kit/modifiers` are completely removed.
 - **Framework-agnostic plugins:** `@ilamy/calendar/plugins/{interaction,recurrence,agenda,year,ical}` implement a single framework-agnostic `CalendarPlugin` contract and work identically across React, Vue, Svelte, Solid, and Angular.
 
@@ -67,14 +76,14 @@ If you used Tailwind v4's `@source` directive for `@ilamy/calendar/dist`, remove
 `@ilamy/calendar` removes all third-party UI and drag dependencies: `@radix-ui/*`, `@dnd-kit/core`, `@dnd-kit/modifiers`, `@mui/material`, `@stylexjs/stylex`, `class-variance-authority` (`cva`), `clsx`, `tailwind-merge`, `lucide-react`, and unreleased `CalendarComponents` overrides are all gone.
 
 - **Single native HTML defaults:** The internal renderer renders accessible native HTML primitives (`<dialog>`, `<button>`, `<input>`, `<textarea>`, `<select>`, `<input type="checkbox">`, `<label>`) and inline SVG icons, styled directly by `@ilamy/calendar/styles.css` (zero Tailwind required).
-- **Custom UI via region `slots` & CSS tokens:** Plug in **shadcn with Base UI (#401)**, **Radix**, **MUI**, **bits-ui**, **React Aria**, or your own components via region-level `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog` — or React portal callbacks like `renderEventForm` and `headerComponent`), while `@ilamy/calendar/styles.css` auto-bridges shadcn/Tailwind variables or takes `--ilamy-*` / `slotProps` overrides.
+- **Custom UI via region `slots` & CSS tokens:** Plug in **shadcn with Base UI (#401)**, **Radix**, **MUI**, **bits-ui**, **React Aria**, or your own components via the 8 unified region `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, `currentTimeIndicator`) across React, Vue, Svelte, Solid, and Angular, while `@ilamy/calendar/styles.css` auto-bridges shadcn/Tailwind variables or takes `--ilamy-*` / `slotProps` overrides.
 
 ## Runtime dependencies & optional peers
 
 `temporal-polyfill` and internal `preact` (`11.2.0`, never leaked into public `.d.ts` or headless core `.`) are the only runtime `dependencies` of `@ilamy/calendar`. Everything else is an optional `peerDependency` installed only for what you use (zero `@dnd-kit/*`, zero `@mui/material`, and zero `@stylexjs/stylex` peers):
 
 - **Framework runtimes:** `react` & `react-dom`, `vue`, `svelte`, `solid-js`, or `@angular/core`
-- **Recurrence:** `rrule` (only needed when using `@ilamy/calendar/plugins/recurrence`)
+- **Recurrence:** `rrule` (`^2.8.1`) is now an optional peer dependency — install `rrule` explicitly when using `@ilamy/calendar/plugins/recurrence`.
 - **Tailwind:** `tailwindcss` (optional; `@ilamy/calendar/styles.css` works standalone with zero Tailwind)
 
 ## Direct CSS & token styling
@@ -114,41 +123,22 @@ v4 ships zero UI-component or CSS-in-JS adapter subpaths (`@ilamy/calendar/style
   `allDay: false` in 3.x), matching FullCalendar's day grid
   (`https://fullcalendar.io/docs/dateClick`, `DayGridRows.tsx:256`, v7.1.1).
 
-- **`BusinessHours.daysOfWeek` defaults to Monday to Friday.** In 3.x a
-  `BusinessHours` without `daysOfWeek` applies to every day, weekends included
-  (changed in 3.2.1's docs to say so). The standard (FullCalendar's
-  `core/src/structs/business-hours.ts`, v6.1.21, per the TODO in
-  `packages/calendar/src/features/calendar/utils/business-hours.ts`) defaults it
-  to Monday to Friday, and ignores an array entry that omits it. To keep a
-  seven-day schedule after upgrading, list all seven days in `daysOfWeek` now.
-- **Business hours shade; they no longer refuse.** In 3.x a cell outside
+- **`BusinessHours.daysOfWeek` continues to apply to all 7 days when omitted.** In both single-object and array form, omitting `daysOfWeek` on a `BusinessHours` entry applies to all 7 days of the week (matching v3, with no Western Monday–Friday assumption).
+- **Business hours & outside-month padding days shade; they no longer refuse.** In 3.x a cell outside
   `businessHours` (a resource's own, or the calendar's) refuses clicks
   (`onCellClick` and the form it opens), drops, resizes and drag-to-create,
   and so does a month view's padding day from the neighbouring month. In 4.0
   `businessHours` only shades the closed time, and `hideNonBusinessHours`
   still hides it; every cell takes clicks, drops, resizes and drag-to-create.
   `isCellDisabled` is unchanged: it is your own refusal and keeps refusing.
-  Restricting becomes opt-in, with FullCalendar's options:
-  - `eventConstraint: 'businessHours'` limits moves and resizes. The whole
-    event must fit inside business hours, not just the cell under the pointer
-    (a 10:00 to 12:00 event cannot be dropped at 16:00 when business hours end
-    at 17:00).
-  - `selectConstraint: 'businessHours'` limits drag-to-create the same way.
-  - The event form's business-hours limits (the resource-aware day and time
-    pickers) follow these options too, so the form and the grid give one
-    answer. FullCalendar has no event form, so this part is ilamy's choice,
-    made to match the roadmap's "one answer for drag, resize, select and form"
-    (`docs/roadmap.md`, 4.1.2).
+  - To enforce business hours, pass the single boolean **`disableNonBusinessHours`** (`default: false`). It enforces whole-range containment inside business hours across moves, resizes, drag-to-create selections, and the event form's day and time pickers (so the form and the grid give one answer; e.g. a 10:00 to 12:00 event cannot be dropped at 16:00 when business hours end at 17:00).
+  - To disable or style outside-month padding days in month view, inspect **`CellInfo.isOutsideMonth`** inside `isCellDisabled` (`isCellDisabled={(cell) => Boolean(cell.isOutsideMonth)}`) or `getCellClassName`.
 
   The standard, read on 2026-10-25 (RFC 5545 has no notion of business hours,
   so FullCalendar decides):
   - https://fullcalendar.io/docs/businessHours: business hours "emphasize"
     time slots; the default is `false` and the page states no restriction.
-  - https://fullcalendar.io/docs/eventConstraint: with `"businessHours"`,
-    dragged or resized events "must be fully contained within the week's
-    business hours".
-  - https://fullcalendar.io/docs/selectConstraint: the same values, for
-    selection.
+  - https://fullcalendar.io/docs/eventConstraint and https://fullcalendar.io/docs/selectConstraint: FullCalendar restricts moves/resizes/selections only when constrained (`"businessHours"` requires whole-range containment); ilamy exposes this as the single `disableNonBusinessHours` boolean (companion to `hideNonBusinessHours`).
   - https://fullcalendar.io/docs/dateClick and
     https://fullcalendar.io/docs/showNonCurrentDates: neither states a
     restriction; the source settles both (below).
@@ -190,6 +180,11 @@ v4 ships zero UI-component or CSS-in-JS adapter subpaths (`@ilamy/calendar/style
   props and the plugin contract. `EventsChange.delta` is unaffected: it is
   plain numbers.
 
+- **Light/dark `theme` prop:** `theme?: 'light' | 'dark' | 'system'` controls `[data-theme]` on `[data-ilamy-root]`. When omitted, the calendar stays light while still bridging an ancestor `.dark` class on Tailwind/shadcn sites (never switching to dark solely from OS `prefers-color-scheme: dark` unless `theme="system"` is passed; explicit `theme="light"` overrides `.dark`).
+- **Event form colors:** The built-in create/edit dialog ships 14 preset hex swatches plus a native color picker and hex text input, saving `{ backgroundColor, color }` hex pairs with automatic foreground contrast.
+- **Direct-prop parity across all 5 framework adapters:** Vue (`className`, `#hour`, `#current-time-indicator`, direct props instead of `:options`/`calendarClass`), Angular (generated property getters/setters from `DOM_CALENDAR_OPTION_KEYS` on `<ilamy-calendar>` instead of `[options]`), React (`controller` prop), Solid (`controller` prop), and Svelte all expose direct props symmetrically.
+- **Resource fetching:** `lazyFetching` applies cleanly to both `events` and `resources` async fetchers (`resourcesSet` + `refetchResources()`).
+
 - **iCal export writes `TZID` for a recurring series in a configured zone**
   (planned, with the iCal plugin). In 3.x such a series is exported as a UTC
   `DTSTART` and `RRULE` (see `docs/export-ical.md`); the file's `DTSTART` lines
@@ -198,24 +193,21 @@ v4 ships zero UI-component or CSS-in-JS adapter subpaths (`@ilamy/calendar/style
 
 ## Upgrade checklist
 
-1. On the latest 3.x, search your code for the names in the first table and move
+1. On the latest 3.x, search your code for the deprecated names in the first table and move
    each to its replacement. A `@deprecated` tag makes editors strike them
    through.
 2. Update React imports from `@ilamy/calendar` to `@ilamy/calendar/react`, add
    `import '@ilamy/calendar/styles.css'`, and remove any `@source` rule pointing
    at `@ilamy/calendar/dist`.
-3. Remove `@dnd-kit/core` and `@dnd-kit/modifiers` if you only had them for `@ilamy/calendar`, and install `rrule` only if you use `@ilamy/calendar/plugins/recurrence`.
-4. Style via CSS tokens (`@ilamy/calendar/styles.css`), `unstyled` + `slotProps`, and `--ilamy-*` variables, and integrate custom dialogs/headers/events/resources via region `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`) or React portal callbacks (`renderEventForm`, `headerComponent`, `renderEvent`, `renderResource`, `onMoreEventsClick`).
-5. Pass `interactionPlugin()` in `plugins` if users should drag, resize, or drag-to-create events, and pass `nowIndicator`, `displayEventTime`, and `displayEventEnd` explicitly if you want the 3.x defaults.
-6. If you use `BusinessHours`, add `daysOfWeek` wherever you rely on the
-   seven-day default.
-7. If you use `businessHours` to stop people booking closed time, add
-   `eventConstraint="businessHours"` and `selectConstraint="businessHours"`
-   when you upgrade; without them 4.0 only shades the closed time. If you
-   relied on month padding days refusing drops, refuse them in `isCellDisabled`.
-8. Wrap `dayjs`/`Dayjs` usage at your boundaries so dates cross them as ISO
+3. Remove `@dnd-kit/core` and `@dnd-kit/modifiers` if you only had them for `@ilamy/calendar`, and install `rrule` (`^2.8.1`) explicitly if you use `@ilamy/calendar/plugins/recurrence`.
+4. Style via CSS tokens (`@ilamy/calendar/styles.css`), `unstyled` + `slotProps`, and `--ilamy-*` variables, and integrate custom dialogs/headers/events/resources/hours/now-indicators via the 8 unified region `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, `currentTimeIndicator`).
+5. Migrate removed v3 props: `render*`/`headerComponent` → `slots`, `classesOverride`/`headerClassName`/`viewHeaderClassName` → `slotProps`, `translator` → `translations`, and calendar-level drag/resize props → `interactionPlugin(...)`. Pass `nowIndicator`, `displayEventTime`, and `displayEventEnd` explicitly if you want the 3.x defaults.
+6. If you use `businessHours` to stop people booking closed time, add
+   `disableNonBusinessHours` when you upgrade; without it 4.0 only shades the closed time. If you
+   relied on month padding days refusing drops, refuse them via `isCellDisabled={(cell) => Boolean(cell.isOutsideMonth)}`.
+7. Wrap `dayjs`/`Dayjs` usage at your boundaries so dates cross them as ISO
    strings.
-9. Update imports for the year view (`@ilamy/calendar/plugins/year`) and iCal
+8. Update imports for the year view (`@ilamy/calendar/plugins/year`) and iCal
    export (`@ilamy/calendar/plugins/ical`).
-10. Do not rely on `onDateChange`/`currentRange` including hidden days or on
-    month cell clicks reporting `allDay: false`.
+9. Do not rely on `onDateChange`/`currentRange` including hidden days or on
+   month cell clicks reporting `allDay: false`.

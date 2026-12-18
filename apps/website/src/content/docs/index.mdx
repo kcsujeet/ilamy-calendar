@@ -1,70 +1,61 @@
 ---
 title: Introduction
-description: ilamy Calendar is a modern, open-source React calendar component for building robust calendar experiences.
+description: Modern, open-source calendar library for React, Vue, Svelte, Solid, and Angular with built-in drag-and-drop, resources, and opt-in plugins.
 template: splash
 ---
 
-import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+import { Card, CardGrid } from '@astrojs/starlight/components';
 
-ilamy Calendar is a modern, open-source React calendar component for building robust calendar experiences. Designed for flexibility and ease of use, it comes with production-ready functionality, full TypeScript support, and seamless integration with Tailwind CSS v4.
-
-<Aside type="tip">
-ilamy Calendar supports Tailwind CSS v4. See the [installation guide](/docs/getting-started/installation) for setup instructions.
-</Aside>
+ilamy Calendar is a modern, open-source calendar component for **React 19, Vue 3.5+, Svelte 5+, Solid 2.0+, and Angular 22+** with Month, Week, Day, Resource, Year, and Agenda views, timezone-safe ISO 8601 date handling, and zero required UI or date dependencies.
 
 ## Why Choose ilamy Calendar?
 
 <CardGrid>
-  <Card title="Easy to Use" icon="rocket">
-    Get started in minutes with simple installation and intuitive API
-    
+  <Card title="Framework-Agnostic" icon="puzzle">
+    First-class adapters for React, Vue, Svelte, Solid, and Angular, plus a headless core.
   </Card>
-  <Card title="Fully Customizable" icon="pencil">
-    Customize every aspect of the calendar to match your design
-    
+  <Card title="Works With Any CSS Setup" icon="pencil">
+    Ships standalone CSS with light/dark tokens, auto-bridges Tailwind v4 & shadcn variables, or runs unstyled via <code>slotProps</code>.
   </Card>
-  <Card title="TypeScript Support" icon="approve-check">
-    Built with TypeScript for excellent developer experience
-    
+  <Card title="Timezone-Safe & TypeScript-First" icon="approve-check">
+    Powered by TC39 Temporal and native <code>Intl.DateTimeFormat</code> with strict TypeScript types across ISO strings and <code>Date</code> inputs.
   </Card>
-  <Card title="Lightweight" icon="star">
-    Minimal bundle size with no unnecessary dependencies
+  <Card title="Opt-in Plugins" icon="star">
+    Add pointer drag/resize, recurring events, agenda view, year view, or iCalendar export only when you need them.
   </Card>
 </CardGrid>
 
 ## Get Started
 
-Explore the documentation to get up and running quickly:
-
 <CardGrid>
   <Card title="Installation" href="/docs/getting-started/installation">
-    Add ilamy Calendar to your project with a single command
+    Install the package and import the stylesheet in one step.
 
     [Learn more →](/docs/getting-started/installation/)
   </Card>
   <Card title="Usage" href="/docs/getting-started/usage">
-    Jump right in with a step-by-step usage guide
+    Render your first calendar and enable opt-in plugins.
 
     [Learn more →](/docs/getting-started/usage/)
   </Card>
-  <Card title="Customization" href="/docs/customization/components">
-    Learn the basics of using and customizing ilamy Calendar
+  <Card title="Multi-Framework Guide" href="/docs/frameworks/overview">
+    Quick starts for React, Vue, Svelte, Solid, and Angular.
 
-    [Learn more →](/docs/customization/components/)
+    [Learn more →](/docs/frameworks/overview/)
   </Card>
   <Card title="Calendar API" href="/docs/components/calendar">
-    See all available props and customization options
+    Props, events, resource scheduling, and lifecycle callbacks.
 
     [Learn more →](/docs/components/calendar/)
   </Card>
-  <Card title="Styling Guide" href="/docs/customization/styling">
-    How to theme and style your calendar with Tailwind CSS
+  <Card title="Styling & Themes" href="/docs/customization/styling">
+    CSS tokens, Tailwind recipes, StyleX, and Material UI theming.
 
     [Learn more →](/docs/customization/styling/)
   </Card>
-  <Card title="FAQ" href="/docs/help/faq">
-    Frequently asked questions and troubleshooting
+  <Card title="Components & Slots" href="/docs/customization/components">
+    Replace toolbars, event cards, and dialogs with Radix, Base UI, MUI, or custom UI.
 
-    [Learn more →](/docs/help/faq/)
+    [Learn more →](/docs/customization/components/)
   </Card>
 </CardGrid>

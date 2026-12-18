@@ -86,12 +86,12 @@ test.describe('agenda: the title with hidden days', () => {
 })
 
 /*
- * #394. A custom `renderEvent` draws the agenda row's title the way
+ * #394. A custom `slots.event` draws the agenda row's title the way
  * FullCalendar's list view hands its title cell to `eventContent`
  * (ListViewEventRow.tsx, v6.1.19): the time label stays, and each day's call
  * says whether it holds the event's real start and end.
  */
-test.describe('agenda: custom renderEvent', () => {
+test.describe('agenda: custom slots.event', () => {
 	test('each day of a multi-day event is drawn by the renderer with its own segment', async ({
 		page,
 	}) => {

@@ -1,0 +1,24 @@
+{
+  "name": "solid-ilamy-calendar-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bunx vite",
+    "build": "bunx tsc --noEmit && bunx vite build",
+    "preview": "bunx vite preview"
+  },
+  "dependencies": {
+    "@ilamy/calendar": "file:../../packages/calendar",
+    "@solidjs/web": "2.0.4",
+    "rrule": "2.8.1",
+    "solid-js": "2.0.4",
+    "tailwindcss": "4.3.5"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "@tailwindcss/vite": "4.3.5",
+    "typescript": "6.0.3",
+    "vite": "8.4.0"
+  }
+}

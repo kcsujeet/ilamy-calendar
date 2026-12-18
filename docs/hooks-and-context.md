@@ -31,12 +31,12 @@ The only hook exported for library consumers. Returns a curated subset of contex
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `currentDate` | `dayjs.Dayjs` | Currently displayed date |
+| `currentDate` | `IsoDateString` | Currently displayed date |
 | `view` | `CalendarView` | Active view (month/week/day/year) |
 | `events` | `CalendarEvent[]` | Processed events for current view range. Read-only and shared: the list is the cached answer for that range (also read by every resource row), so copy it before sorting or pushing. A development build freezes it, so a mutation throws; a production build does not freeze it |
 | `isEventFormOpen` | `boolean` | Whether the event form is open |
 | `selectedEvent` | `CalendarEvent \| null` | Currently selected/editing event |
-| `selectedDate` | `dayjs.Dayjs \| null` | Currently selected date |
+| `selectedDate` | `IsoDateString \| null` | Currently selected date |
 | `firstDayOfWeek` | `number` | First day of week (0=Sun, 1=Mon, ...) |
 | `resources` | `Resource[]` | Resources (empty array in regular calendar) |
 | `businessHours` | `BusinessHours \| BusinessHours[]` | Business hours config |
@@ -120,30 +120,28 @@ Computes positioned events for a single day column in day/week views.
 
 ```typescript
 const positionedEvents = useProcessedDayEvents({
-  days,          // dayjs[] — hour slots for this column
+  days,          // ZonedDate[] — hour slots for this column
   gridType,      // 'day' | 'hour'
   resourceId,    // optional — filter to one resource
 })
 ```
 
-Filters out all-day events (those render in the all-day row). Calls `layoutVertical()` (`features/calendar/utils/layout/vertical.ts`) for layout.
+Filters out all-day events (those render in the all-day row). Calls `layoutVertical()` (`lib/layout/vertical.ts`) for layout.
 
 ### useProcessedWeekEvents()
-
-`src/features/calendar/hooks/use-processed-week-events.ts`
 
 Computes positioned events for multi-day spans in month/week views.
 
 ```typescript
 const { positionedEvents, columnLayouts } = useProcessedWeekEvents({
-  days,              // dayjs[] — days in the row/week
+  days,              // ZonedDate[] — days in the row/week
   allDay,            // filter to all-day only
   resourceId,        // optional resource filter
   gridType,          // 'day' | 'hour'
 })
 ```
 
-Calls `layoutHorizontal()` (`features/calendar/utils/layout/horizontal.ts`) for horizontal row packing with `dayMaxEvents`. The layout returns placements and per-column event lists, row counts and hidden counts for both day and hour axes. The hook keys those column layouts by column (`Map<Dayjs, HorizontalCellLayout>`) for the cells; the events layer derives pixel offsets from each placement's `row`.
+Calls `layoutHorizontal()` (`lib/layout/horizontal.ts`) for horizontal row packing with `dayMaxEvents`. The layout returns placements and per-column event lists, row counts and hidden counts for both day and hour axes (`Map<ZonedDate, HorizontalCellLayout>`); the events layer derives pixel offsets from each placement's `row`.
 
 ### useRecurringEventActions()
 
@@ -167,54 +165,38 @@ IlamyCalendar (or IlamyResourceCalendar)
     |
     | Props normalization:
     | - WeekDays[] → Set<number> for hiddenDays
-    | - IlamyCalendarPropEvent → CalendarEvent (dates → dayjs)
+    | - CalendarEventInput → CalendarEvent (ISO 8601 strings / ZonedDate)
     |
-CalendarProvider
+Headless Controller (`lib/controller/`)
     |
-    | useCalendarEngine() creates state + CRUD
-    | Context value assembled from engine + props
+    | Manages state, CRUD, plugin runtime, Temporal dates
     |
-CalendarDndContext
+Pointer Interaction Engine (`lib/interactions/`)
     |
-    | @dnd-kit wrapper: sensors, collision detection, drag handlers
-    | Shows RecurrenceEditDialog for recurring event drags
+    | Zero-dependency pointer listeners for move, edge resize, and auto-scroll
+    | Triggers recurrence scope dialog when editing recurring occurrences
     |
-View components (MonthView, WeekView, DayView, YearView)
+Internal Preact Renderer (`lib/renderer/`)
     |
-    | useSmartCalendarContext() reads state
-    | useProcessedDayEvents() / useProcessedWeekEvents() for layout
-    |
-VerticalGrid / HorizontalGrid
-    |
-    | Renders grid cells + positioned event overlays
+    | Renders grid cells + positioned event overlays across all framework adapters
 ```
 
-## DnD System
+## Pointer Interaction Engine
 
-`src/features/calendar/components/drag-and-drop/calendar-dnd-context.tsx`
+`packages/calendar/src/lib/interactions/calendar-pointer-engine.ts`
 
-`CalendarDndContext` wraps all view components inside the provider.
-
-| Component | Role |
-|-----------|------|
-| `CalendarDndContext` | @dnd-kit `DndContext` wrapper with sensors and handlers |
-| `EventDragOverlay` | Visual overlay shown while dragging |
-| `dnd-utils.ts` | `getUpdatedEvent()` — computes new start/end from drop target |
-| `RecurrenceEditDialog` | Scope dialog shown when dragging a recurring event |
-
-**Sensors:** `MouseSensor` (2px activation distance), `TouchSensor` (100ms delay, 5px tolerance).
-
-**Collision detection:** `pointerWithin` — matches the cell under the pointer.
+| Module | Role |
+|--------|------|
+| `calendar-pointer-engine.ts` | Pointer drag/resize controller, auto-scroll, and live viewport cell hit-testing |
+| `pointer-gesture.ts` | Pointer/touch activation thresholds (`2px` mouse move, `100ms` touch hold) |
+| `event-placement.utils.ts` | Computes candidate `{ start, end }` and validates `eventAllow` / disabled cells |
 
 **Drop flow:**
-1. `handleDragStart` — captures the active event
-2. `handleDragEnd` — calls `getUpdatedEvent()` to compute new times
-3. If recurring: opens scope dialog, then calls `updateRecurringEvent()`
-4. If regular: calls `updateEvent()` directly
+1. Pointer down on an event bar or `[data-resize-handle="start|end"]` begins tracking and distinguishes moves from edge resizes.
+2. Movement beyond the activation threshold computes candidate `{ start, end }` from the live slot/day element under the pointer.
+3. Releasing commits via `updateEvent()` (or opens the recurrence scope dialog for recurring series).
 
-**Resize flow:** a resize is a drag whose other end is pinned, run by the same hook. Each bar draws a `ResizeHandle` per resizable edge (`components/draggable-event/resize-handle.tsx`), a plain element marked `data-resize-handle="start|end"`: the bar is the ONE draggable (data `{ type: 'calendar-event', resizeGranularity, sourceResourceId, … }`), and a press on a handle is a resize while a press anywhere else is a move. `useCalendarDrag` tells them apart on drag start from the activator event's target (`getPressedResizeEdge`, `drag-and-drop/dnd-utils.ts`; FullCalendar decides the same way from the pointerdown target, `EventDragging.ts:110` and `EventResizing.ts:64`, v7.1.1), so a bar costs one `useDraggable` however many handles it has. A bar that cannot move but can resize hands its drag listeners to the handles instead of the bar. The hook maps the cell under the pointer through `calculateResizeTimes` (`drag-and-drop/dnd-utils.ts`) instead of `calculateDropTimes`, and commits `{ start, end }` through the same `commitDrop` (so a recurring occurrence opens the scope dialog). A resize that leaves no span, or hovers the other component (all-day row against time grid), shows the original and commits nothing. The consumer's `eventAllow` is asked with the resized range, but not for a resize that changes nothing. `resolveDurationEditable` gates the handles, and dnd-kit mounts when anything can move or resize. The handles are hidden under `@media (hover: none)`: touch-only devices move events but do not resize them. A resize judges closed cells (business hours, `isCellDisabled`, month padding) on the event's own lane at the hovered time.
-
-`CalendarDndContext` mounts dnd-kit only when something can move: when the calendar-level `startEditable` is false (`editable={false}` or the deprecated `disableDragAndDrop`) and no event resolves `startEditable` true it renders children bare (no live region, no droppables). `resolveStartEditable` (`utils/resolve-editability.ts`) decides per event; a bar that cannot move is a plain clickable element with none of dnd-kit's attributes. `eventAllow` is asked in `useCalendarDrag` once per distinct placement, and again from the release itself (cached). A refused placement (a disabled cell or an `eventAllow` veto) draws no mirror and no drop tint, shows the not-allowed cursor, and a release there commits nothing.
+**Resize & editability:** `resolveStartEditable` and `resolveDurationEditable` gate dragging and `[data-resize-handle]` rendering per event. A refused placement (disabled cell, business-hours block, or `eventAllow` veto) draws no preview and commits nothing.
 
 ## Key Files
 
@@ -237,7 +219,5 @@ VerticalGrid / HorizontalGrid
 | `src/features/calendar/stores/calendar-cell-context/calendar-cell-context.ts` | `CalendarCellContext` + `CalendarCellContextType` (the cell subset) |
 | `src/features/calendar/stores/calendar-cell-context/calendar-cell-provider.tsx` | `CalendarCellProvider` (rendered inside `CalendarProvider`) |
 | `src/features/calendar/stores/calendar-context/calendar-provider.tsx` | `CalendarProvider` |
-| `src/features/calendar/hooks/use-processed-day-events.ts` | Day event positioning hook |
-| `src/features/calendar/hooks/use-processed-week-events.ts` | Week event positioning hook |
-| `src/features/recurrence/hooks/useRecurringEventActions.ts` | Recurring event scope dialog hook |
-| `src/features/calendar/components/drag-and-drop/calendar-dnd-context.tsx` | DnD context wrapper |
+| `packages/calendar/src/lib/controller/` | Headless controller & store |
+| `packages/calendar/src/lib/interactions/calendar-pointer-engine.ts` | Zero-dependency drag, resize & selection engine |

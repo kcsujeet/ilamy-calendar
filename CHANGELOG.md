@@ -2,6 +2,56 @@
 
 All notable changes to this project will be documented in this file. Dates are displayed in UTC.
 
+#### [v4.0.0](https://github.com/kcsujeet/ilamy-calendar/compare/v3.3.1...v4.0.0)
+
+> 17 December 2026
+
+v4.0 is a major release built on a TC39 Temporal core, symmetric multi-framework adapters wrapping a single internal Preact 11 renderer, a standalone layered CSS token contract (`@ilamy/calendar/styles.css`) with zero Tailwind/Radix/`@dnd-kit` runtime dependencies, unified region `slots` & `slotProps`, opt-in framework-agnostic plugins, and RFC 5545 / FullCalendar-aligned defaults. See `docs/migration-v4.md` for the full upgrade guide.
+
+##### Breaking Changes
+
+- **Temporal date engine (`dayjs` removed):** Replaced `dayjs` throughout the monorepo with `temporal-polyfill` (`fns/*` named imports) and `Intl.DateTimeFormat` with explicit `timeZone`. Zero module-global timezone state — multiple `<IlamyCalendar>` instances with different `timezone` props render cleanly side-by-side on first paint and SSR. Removed `dayjs`, `Dayjs`, and `ManipulateType` exports and removed `dayjs` from `peerDependencies`.
+- **Canonical ISO 8601 string outputs:** All public date outputs (`CalendarEvent.start/end`, `CellInfo`, `EventDropInfo`, `DateRange`, `EventsFetchInfo`, `PluginDateRange`, `IlamyCalendarApi.currentDate`, `CurrentTimeIndicatorSlotContext`, callbacks) now return ISO 8601 strings with explicit offset (e.g. `'2026-03-02T09:00:00-05:00'`, matching Google Calendar API). Public inputs accept `string | Date`.
+- **Subpath imports, stylesheet & optional `rrule` peer:** Moved React UI exports (`IlamyCalendar`, `useIlamyCalendarContext`) from `@ilamy/calendar` to `@ilamy/calendar/react`. `@ilamy/calendar/styles.css` must be imported explicitly once (removing Tailwind v3/v4 `@source` directives). `rrule` (`^2.8.1`) is now an optional peer dependency installed only when using `@ilamy/calendar/plugins/recurrence`.
+- **Removed v3 exports, legacy renderers & redundant props:**
+  - Removed `IlamyResourceCalendar`, `IlamyResourceCalendarProps`, `disableDragAndDrop`, `hideExportButton`, and `@ilamy/calendar/plugins/drag-to-create`.
+  - Moved calendar-level drag/resize props (`editable`, `eventStartEditable`, `eventDurationEditable`, `eventResizableFromStart`, `snapDuration`) into `interactionPlugin(...)` (per-event `editable`/`startEditable`/`durationEditable` still override plugin defaults).
+  - Replaced legacy render props (`renderEvent`, `headerComponent`, `renderResource`, `renderEventForm`, `renderHour`, `renderCurrentTimeIndicator`, `EventFormProps`, `RenderCurrentTimeIndicatorProps`) with the 8 unified region `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, `currentTimeIndicator`).
+  - Replaced redundant styling props (`classesOverride`, `CalendarClassesOverride`, `headerClassName`, `viewHeaderClassName`) with `slotProps` (`header`, `viewHeader`, `cellDisabled`, `cellNonBusiness`, etc.).
+  - Merged `translator` into `translations?: TranslationsInput` (accepting either a dictionary or `TranslatorFunction`).
+  - Removed Vue `:options` / `calendarClass` (use direct props and `className`) and Angular `[options]` (direct element property getters/setters on `<ilamy-calendar>`).
+- **Year view and iCal export extracted to plugins:** Year view moved to `@ilamy/calendar/plugins/year` (`yearPlugin()`); iCal export moved to `@ilamy/calendar/plugins/ical` (`icalPlugin()`), mounting into `SLOT_TOOLBAR` and emitting RFC 5545 §3.6.5 `DTSTART;TZID=` + `VTIMEZONE` blocks.
+- **FullCalendar-aligned defaults:**
+  - Core is read-only unless `interactionPlugin()` is passed; per-event `editable`, `startEditable`, and `durationEditable` still override plugin defaults.
+  - `nowIndicator` defaults to `false`.
+  - `displayEventTime` defaults to `true`; `displayEventEnd` defaults to `false` in month view and `true` in time-grid (`week`/`day`) views.
+  - `onDateChange` / `currentRange` trims to visible (drawn) days when `hiddenDays` or `weekends={false}` hides days.
+  - Month cell clicks (`onCellClick`) and month drag-to-create selections report `allDay: true`, while dropping a timed event on a month cell preserves its time of day.
+- **Business hours & outside-month days shade only by default:** `businessHours` and outside-month padding days shade visually (`data-non-business="true"`, `data-disabled="false"`) without blocking clicks, drags, or resizes. Omitting `daysOfWeek` in `BusinessHours` continues to apply to all 7 days (matching v3). Opt into hard business-hours enforcement via `disableNonBusinessHours` and inspect/disable outside-month cells via `CellInfo.isOutsideMonth`.
+
+##### Features
+
+- feat: **pure headless core at `@ilamy/calendar` (root `.`)** exposing `createCalendarController`, Temporal helpers (`now`, `parseDate`, `add`, `toOffsetIso`, etc.), layout engines (`layoutHorizontal`, `layoutVertical`), view-model builders, i18n (`defaultTranslations`, `createTranslator`), and canonical domain, slot, and plugin contracts (zero UI/framework/DOM/CSS dependencies).
+- feat: **symmetric multi-framework adapters (`@ilamy/calendar/{react,vue,svelte,solid,angular}`)** with direct-prop parity wrapping a single internal Preact 11 renderer (`preact` and `temporal-polyfill` are the only runtime dependencies; zero Tailwind, Radix, `@dnd-kit`, MUI, StyleX, CVA, or Lucide runtime dependencies):
+  - `@ilamy/calendar/react` (`react@^19.0.0`): `<IlamyCalendar />` using `ReactDOM.createPortal` + `useSyncExternalStore`, `useIlamyCalendarContext()`, `ref`, and `controller`.
+  - `@ilamy/calendar/vue` (`vue@^3.5.0`): `<IlamyCalendar />` with direct props (`className`, `on*`/emits), persistent scoped slots (`#header`, `#event`, `#resource`, `#event-form`, `#more-events-dialog`, `#recurrence-scope-dialog`, `#hour`, `#current-time-indicator`), and `useIlamyCalendar`.
+  - `@ilamy/calendar/svelte` (`svelte@^5.0.0`): `ilamyCalendar` Attachment (`{@attach}`), `ilamyCalendarAction` (`use:`), `mountIlamyCalendar`, and `createIlamyCalendar`.
+  - `@ilamy/calendar/solid` (`solid-js@^2.0.0`): `<IlamyCalendar />` (with `controller` prop), `mountSolidCalendar`, and `createIlamyCalendar`.
+  - `@ilamy/calendar/angular` (`@angular/core@^22.0.0`): `registerIlamyCalendarElement` (`<ilamy-calendar>` Custom Element with generated direct property getters/setters from `DOM_CALENDAR_OPTION_KEYS` & `CustomEvent`s), `createAngularCalendar`, and `mountAngularCalendar`.
+- feat: **standalone layered CSS & region `slots` (`@ilamy/calendar/styles.css`, `./styles/base.css`, `./styles/theme.css`)**: `@layer ilamy.base, ilamy.theme` stylesheet auto-bridging shadcn/Tailwind v4 CSS variables (`--background`, `--foreground`, `--primary`, `--muted`, `--border`, `--radius`, `.dark`), plus `unstyled`, `slotProps`, `theme?: 'light' | 'dark' | 'system'`, and 8 unified region `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, `currentTimeIndicator`).
+- feat: **framework-agnostic opt-in plugins** (`@ilamy/calendar/plugins/{interaction,recurrence,agenda,year,ical}`) sharing one `CalendarPlugin` contract across React, Vue, Svelte, Solid, and Angular.
+- feat: `disableNonBusinessHours?: boolean` enforces whole-range business-hours containment across drag, resize, drag-to-create, and the event form.
+- feat: `translations?: TranslationsInput` accepts either a translation dictionary or a `TranslatorFunction`, and `CellInfo.isOutsideMonth?: boolean` enables targeting outside-month padding cells in `isCellDisabled` / `getCellClassName`.
+- feat: **14-swatch + custom hex Event Form color picker & WCAG 2.2 AA default fill**: built-in event form includes 14 preset hex swatches plus a native color picker and hex text input; default uncolored event bars use `#2563eb` (`5.17:1` contrast with `#ffffff`).
+- feat: per-event `timezone?: string` on `CalendarEvent` anchors offset-less wall-clock `start`/`end` in the event's IANA zone and drives `DTSTART;TZID=` + `VTIMEZONE` in `@ilamy/calendar/plugins/ical` and `@ilamy/calendar/plugins/recurrence` (Closes `#314`).
+- feat: **visible hover-revealed 3-dot resize handles** along resizable event bar edges — invisible at rest, subtle 3-dot CSS grip on event bar hover, full opacity and edge tint on handle hover.
+
+##### Fixes
+
+- fix: `now()` reads `Date.now()` before converting through `Temporal.Instant`, so fake clocks in Playwright (`page.clock.install`), Vitest, Jest, and Bun control the calendar clock even in Chromium builds with native `Temporal`.
+- fix: `MonthGrid` and `YearGrid` title pickers preserve the selected clock face (`hour`, `minute`, `second`, `millisecond`) when picking a month or year across DST boundaries.
+- fix: `useScrollToTime` (`scrollToNow`) falls back to `[data-start]` day cells when a day-only grid (such as resource month view) marks all cells `data-all-day="true"`.
+
 #### [v3.3.1](https://github.com/kcsujeet/ilamy-calendar/compare/v3.3.0...v3.3.1)
 
 > 17 November 2026

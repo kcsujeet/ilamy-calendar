@@ -1,0 +1,198 @@
+---
+title: Svelte 5
+description: Use @ilamy/calendar/svelte with attachments, actions, mountIlamyCalendar, createIlamyCalendar runes reactivity, and Svelte slot components.
+slug: docs/frameworks/svelte
+---
+
+`@ilamy/calendar/svelte` ships Svelte 5 attachments (`{@attach ilamyCalendar}`), actions (`use:ilamyCalendarAction`), an imperative mount helper (`mountIlamyCalendar`), a `createSubscriber`-backed store (`createIlamyCalendar`), and direct Svelte 5 slot component mounting (`slots`). The package contains zero React dependencies and is safe to import during SvelteKit SSR.
+
+## Setup (`{@attach ilamyCalendar}`)
+
+Import `@ilamy/calendar/styles.css` once in your entry file or CSS (see [Installation](/docs/getting-started/installation)), then attach `ilamyCalendar` to an element with an explicit height:
+
+```svelte title="CalendarPage.svelte"
+<script lang="ts">
+  import type { CalendarEvent } from '@ilamy/calendar'
+  import { ilamyCalendar } from '@ilamy/calendar/svelte'
+  import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
+
+  const plugins = [interactionPlugin({ dragToCreate: true })]
+
+  let events = $state<CalendarEvent[]>([
+    {
+      id: '1',
+      title: 'Team Standup',
+      start: '2026-11-19T09:30:00-05:00',
+      end: '2026-11-19T10:00:00-05:00',
+      backgroundColor: '#dbeafe',
+      color: '#1d4ed8',
+    },
+  ])
+</script>
+
+<div
+  style="height: 600px"
+  {@attach ilamyCalendar({
+    events,
+    plugins,
+    timezone: 'America/New_York',
+    nowIndicator: true,
+    onEventAdd: (added) => (events = [...events, added]),
+    onEventUpdate: (updated) =>
+      (events = events.map((e) => (e.id === updated.id ? updated : e))),
+    onEventDelete: (deleted) =>
+      (events = events.filter((e) => e.id !== deleted.id)),
+  })}
+/>
+```
+
+## Choosing a Mount API
+
+| Export | Usage | Best for |
+| --- | --- | --- |
+| `ilamyCalendar(options)` | `<div {@attach ilamyCalendar(options)} />` | Idiomatic Svelte 5 attachment; automatically mounts and cleans up |
+| `ilamyCalendarAction(node, options)` | `<div use:ilamyCalendarAction={options} />` | Svelte Action; calls `mounted.update(nextOptions)` in place when options change without unmounting DOM or slots |
+| `mountIlamyCalendar(el, options)` | Call inside `onMount` / `$effect` | When you want direct access to `MountedSvelteCalendar` methods (`scrollToTime`, `addEvent`, `openEventForm`, `refetchEvents`, etc.) |
+
+## Alternatives to React's `useIlamyCalendarContext`
+
+In React, custom child components call `useIlamyCalendarContext()`. In Svelte 5, use these three native patterns instead:
+
+### 1. Inside Custom UI: Receive Context as `$props()`
+
+Pass any Svelte 5 component directly to `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`). `@ilamy/calendar/svelte` wraps each component with `createSvelteSlotMount` using Svelte's `createSubscriber`, so `$props()` updates in place without unmounting inputs or dialogs.
+
+If your slot components read Svelte context (`getContext`) from a parent layout/provider (such as toast or i18n context), pass `context: getAllContexts()` in options:
+
+```svelte title="CustomHeader.svelte"
+<script lang="ts">
+  import type { HeaderSlotContext } from '@ilamy/calendar'
+
+  let {
+    title,
+    view,
+    views,
+    prevPeriod,
+    today,
+    nextPeriod,
+    setView,
+    openEventForm,
+  }: HeaderSlotContext = $props()
+</script>
+
+<div class="flex items-center justify-between border-b p-2">
+  <div class="flex gap-1">
+    <button onclick={() => prevPeriod()}>Prev</button>
+    <button onclick={() => today()}>Today</button>
+    <button onclick={() => nextPeriod()}>Next</button>
+  </div>
+  <strong>{title}</strong>
+  <div class="flex gap-1">
+    {#each views as v}
+      <button aria-pressed={v === view} onclick={() => setView(v)}>{v}</button>
+    {/each}
+    <button onclick={() => openEventForm()}>+ New</button>
+  </div>
+</div>
+```
+
+```svelte title="CalendarWithSlots.svelte"
+<script lang="ts">
+  import { getAllContexts } from 'svelte'
+  import { ilamyCalendar } from '@ilamy/calendar/svelte'
+  import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
+  import CustomHeader from './CustomHeader.svelte'
+  import BitsUiEventForm from './BitsUiEventForm.svelte'
+
+  const context = getAllContexts()
+  const plugins = [interactionPlugin()]
+</script>
+
+<div
+  style="height: 600px"
+  {@attach ilamyCalendar({
+    events,
+    plugins,
+    context,
+    slots: {
+      header: CustomHeader,
+      eventForm: BitsUiEventForm,
+    },
+  })}
+/>
+```
+
+### 2. Imperative Control from Outside: `mountIlamyCalendar`
+
+When you need imperative methods like `scrollToTime('13:30')`, `openEventForm()`, `addEvent()`, or `refetchEvents()` outside the calendar, use `mountIlamyCalendar`:
+
+```svelte title="SvelteImperativeMount.svelte"
+<script lang="ts">
+  import { onMount } from 'svelte'
+  import { mountIlamyCalendar, type MountedSvelteCalendar } from '@ilamy/calendar/svelte'
+
+  let host: HTMLDivElement | null = null
+  let calendar: MountedSvelteCalendar | undefined
+
+  onMount(() => {
+    if (!host) return
+    calendar = mountIlamyCalendar(host, {
+      events,
+      initialView: 'week',
+      timezone: 'America/New_York',
+    })
+    return () => calendar?.destroy()
+  })
+</script>
+
+<div class="mb-2 flex gap-2">
+  <button onclick={() => calendar?.controller.prevPeriod()}>Prev</button>
+  <button onclick={() => calendar?.controller.today()}>Today</button>
+  <button onclick={() => calendar?.controller.nextPeriod()}>Next</button>
+  <button onclick={() => calendar?.scrollToTime('09:00')}>9 AM</button>
+  <button onclick={() => calendar?.openEventForm()}>+ Event</button>
+</div>
+
+<div bind:this={host} style="height: 600px" />
+```
+
+### 3. Reactive External State: `createIlamyCalendar`
+
+`createIlamyCalendar` returns a reactive `SvelteIlamyCalendarHandle` powered by `svelte/reactivity` `createSubscriber`. Reading `cal.state`, `cal.currentDate`, `cal.view`, `cal.events`, `cal.resources`, or `cal.visibleRange` inside templates, `$derived`, or `$effect` subscribes automatically and cleans up when the effect stops. Pass `controller: cal.controller` into `ilamyCalendar` / `ilamyCalendarAction` / `mountIlamyCalendar` to keep them in sync:
+
+```svelte title="SvelteStoreSync.svelte"
+<script lang="ts">
+  import { createIlamyCalendar, ilamyCalendar } from '@ilamy/calendar/svelte'
+
+  const cal = createIlamyCalendar({
+    initialView: 'month',
+    timezone: 'America/New_York',
+  })
+
+  let summary = $derived(`${cal.view} (${cal.visibleRange.start} → ${cal.visibleRange.end})`)
+</script>
+
+<div class="mb-2 flex items-center gap-2">
+  <span>{summary}</span>
+  <button onclick={() => cal.prevPeriod()}>Prev</button>
+  <button onclick={() => cal.today()}>Today</button>
+  <button onclick={() => cal.nextPeriod()}>Next</button>
+  <button onclick={() => cal.setView('week')}>Week</button>
+</div>
+
+<div
+  style="height: 600px"
+  {@attach ilamyCalendar({
+    controller: cal.controller,
+    events,
+  })}
+/>
+```
+
+:::tip[SvelteKit & SSR]
+`@ilamy/calendar/svelte` is safe to import in SvelteKit SSR modules because the calendar mounts only inside client lifecycle hooks (`@attach`, `use:`, or `onMount`). Remember to put `initialView`, `initialDate`, `timezone`, `onDateChange`, and `onViewChange` on `createIlamyCalendar(...)` whenever sharing `controller: cal.controller`.
+:::
+
+## Live Example
+
+Explore [examples/svelte](https://github.com/kcsujeet/ilamy-calendar/tree/main/examples/svelte) for Vite + Svelte 5 examples with Plain CSS, Unstyled + `slotProps`, and Tailwind CSS v4 + `bits-ui` Dialog in `slots.eventForm`.

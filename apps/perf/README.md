@@ -54,7 +54,7 @@ Interactions (`tests/perf.spec.ts`), each on a fresh page per repetition:
 - **open event form**: a real pointer click on the subject; click to the paint showing the dialog.
 - **resize**: a real pointer drag of the end handle in 12 steps, then the drop (stack only; main has no resize).
 - **drag**: a real pointer drag of the subject across about 10 cells in 20 steps, then the drop.
-- **auto-scroll**: the subject held at the bottom edge of its scroll container for 2 s while dnd-kit scrolls.
+- **auto-scroll**: the subject held at the bottom edge of its scroll container for 2 s while the container auto-scrolls.
 
 Drags and resizes are validated: if the subject did not actually move/grow, the
 repetition records an error instead of a fast number.

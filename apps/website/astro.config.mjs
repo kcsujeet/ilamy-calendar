@@ -8,6 +8,9 @@ import tsconfigPaths from 'vite-tsconfig-paths'
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://ilamy.dev',
+	redirects: {
+		'/docs/features/ical-export': '/docs/plugins/ical',
+	},
 	server: {
 		host: true,
 		port: 4200,
@@ -16,16 +19,6 @@ export default defineConfig({
 	vite: {
 		ssr: {
 			noExternal: ['zod'],
-		},
-		// The playground imports every dayjs locale from inside a React island,
-		// where the first dependency scan does not look. Found later, they forced
-		// a second pre-bundle that rewrote dayjs.js to export the `t` each locale
-		// imports, while the dev server kept serving the first run's dayjs.js
-		// under the same URL: "does not provide an export named 't'". A trailing
-		// glob pre-bundles them all in the first run
-		// (https://vite.dev/config/dep-optimization-options#optimizedeps-include).
-		optimizeDeps: {
-			include: ['dayjs', 'dayjs/locale/*.js'],
 		},
 		plugins: [tailwindcss(), tsconfigPaths()],
 	},
@@ -69,6 +62,18 @@ export default defineConfig({
 					],
 				},
 				{
+					label: 'Frameworks',
+					items: [
+						{ label: 'Overview', slug: 'docs/frameworks/overview' },
+						{ label: 'React', slug: 'docs/frameworks/react' },
+						{ label: 'Vue', slug: 'docs/frameworks/vue' },
+						{ label: 'Svelte', slug: 'docs/frameworks/svelte' },
+						{ label: 'Solid', slug: 'docs/frameworks/solid' },
+						{ label: 'Angular', slug: 'docs/frameworks/angular' },
+						{ label: 'Headless Core', slug: 'docs/frameworks/headless' },
+					],
+				},
+				{
 					label: 'Components',
 					items: [
 						{ label: 'Calendar', slug: 'docs/components/calendar' },
@@ -85,12 +90,11 @@ export default defineConfig({
 				{
 					label: 'Plugins',
 					items: [
+						{ label: 'Interaction', slug: 'docs/plugins/interaction' },
 						{ label: 'Recurrence', slug: 'docs/plugins/recurrence' },
 						{ label: 'Agenda', slug: 'docs/plugins/agenda' },
-						{
-							label: 'Drag to Create',
-							slug: 'docs/plugins/drag-to-create',
-						},
+						{ label: 'Year View', slug: 'docs/plugins/year' },
+						{ label: 'iCal Export', slug: 'docs/plugins/ical' },
 					],
 				},
 				{
@@ -100,7 +104,6 @@ export default defineConfig({
 							label: 'Internationalization',
 							slug: 'docs/features/internationalization',
 						},
-						{ label: 'iCal Export', slug: 'docs/features/ical-export' },
 					],
 				},
 				{
@@ -115,6 +118,10 @@ export default defineConfig({
 					items: [
 						{ label: 'FAQ', slug: 'docs/help/faq' },
 						{ label: 'Support', slug: 'docs/help/support' },
+						{
+							label: 'Migrating to v4',
+							slug: 'docs/help/migration-to-v4',
+						},
 						{
 							label: 'Migrating to v3',
 							slug: 'docs/help/migration-to-v3',

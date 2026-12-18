@@ -5,8 +5,16 @@ interface Props {
   title: string;
 }
 
-// oxlint-disable-next-line no-undef
 const { title } = Astro.props;
+const currentPath = Astro.url.pathname.replace(/\/+$/, "") || "/";
+
+const routes = [
+  { id: "plain-css", label: "Plain CSS", href: "/" },
+  { id: "unstyled", label: "Unstyled", href: "/unstyled" },
+  { id: "tailwind-radix", label: "Tailwind + Radix", href: "/tailwind-radix" },
+  { id: "tailwind-base-ui", label: "Tailwind + Base UI", href: "/tailwind-base-ui" },
+  { id: "mui", label: "MUI", href: "/mui" },
+];
 ---
 
 <!doctype html>
@@ -20,6 +28,31 @@ const { title } = Astro.props;
     <title>{title}</title>
   </head>
   <body>
-    <slot />
+    <main class="mx-auto min-h-screen max-w-6xl p-6">
+      <h1 class="mb-2 text-2xl font-bold">@ilamy/calendar — Astro 7 + React 19</h1>
+      <p class="mb-4 text-sm text-muted-foreground">
+        Each page mounts a standalone React calendar directly via <code>client:only="react"</code>.
+      </p>
+      <nav class="mb-6 flex flex-wrap gap-2">
+        {routes.map((route) => {
+          const isActive = currentPath === route.href;
+          return (
+            <a
+              aria-current={isActive ? "page" : undefined}
+              class={`rounded-md border px-3 py-1.5 text-sm font-medium transition-colors ${
+                isActive
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border bg-background text-foreground hover:bg-muted"
+              }`}
+              data-testid={`example-tab-${route.id}`}
+              href={route.href}
+            >
+              {route.label}
+            </a>
+          );
+        })}
+      </nav>
+      <slot />
+    </main>
   </body>
 </html>

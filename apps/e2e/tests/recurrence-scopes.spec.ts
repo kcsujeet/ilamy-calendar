@@ -75,7 +75,7 @@ const open = async (
 ) => {
 	await gotoScenario(page, {
 		scenario: 'seed',
-		plugins: ['recurrence'],
+		plugins: ['recurrence', 'ical', 'interaction', ...(options.plugins ?? [])],
 		...options,
 		settings: {
 			seed: JSON.stringify(seed),
@@ -102,7 +102,7 @@ const rows = (page: Page) => new CalendarPage(page).eventState()
 const changes = (page: Page) => new CalendarPage(page).eventChanges()
 
 const bar = (page: Page, title: string) =>
-	page.locator('[data-testid^="vertical-event-"]').filter({ hasText: title })
+	page.locator('[data-testid^="calendar-event-"]').filter({ hasText: title })
 
 const openForm = async (page: Page, title: string, index: number) => {
 	await settle(page)
@@ -156,7 +156,7 @@ test.describe('edit this and following (week view, UTC)', () => {
 	}) => {
 		await open(page, [standup()], { view: 'month' })
 		const monthBars = page
-			.locator('[data-testid^="horizontal-event-"]')
+			.locator('[data-testid^="calendar-event-"]')
 			.filter({ hasText: 'Stand-up' })
 		await expect(monthBars).toHaveCount(7)
 		await monthBars.nth(3).click()
@@ -652,7 +652,7 @@ test.describe('this and following in America/New_York', () => {
 	})
 })
 
-/** Presses, moves in steps so dnd-kit's sensor activates, and releases once the drag has caught up. */
+/** Presses, moves in steps so the pointer gesture activates, and releases once the drag has caught up. */
 const pressAndMove = async (page: Page, from: Locator, to: Locator) => {
 	const source = await from.boundingBox()
 	const target = await to.boundingBox()

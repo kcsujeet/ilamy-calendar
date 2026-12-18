@@ -1,13 +1,8 @@
 ---
-import Calendar from "../components/Calendar";
+import { PlainCssCalendar } from "../components/plain-css/plain-css-calendar";
 import Layout from "../layouts/Layout.astro";
 ---
 
-<Layout title="Astro + ilamy Calendar">
-  <main class="min-h-screen p-8">
-    <div class="max-w-7xl mx-auto">
-      <h1 class="text-3xl font-bold mb-8">Astro + ilamy Calendar Example</h1>
-      <Calendar client:only="react" />
-    </div>
-  </main>
+<Layout title="Astro + ilamy Calendar — Plain CSS">
+  <PlainCssCalendar client:only="react" />
 </Layout>

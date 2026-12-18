@@ -99,7 +99,7 @@ generated from that. A gap is then visible in the table rather than hidden in
 whichever specs somebody remembered to write.
 
 **Plugins** get their own fixtures rather than riding along: `recurrence` is
-covered by `recurring-series`, `drag-to-create` belongs with the drag work in
+covered by `recurring-series`, `interaction` (including `dragToCreate`) belongs with the drag work in
 step 5, and `agenda` is a view in axis 1.
 
 ## Determinism
@@ -115,9 +115,7 @@ Three things are pinned, and all three are load-bearing:
 - **The zone.** `timezoneId` in the Playwright `use` block, and the `timezone`
   prop on the calendar. Both, because they answer different questions: the first
   is what the browser believes, the second is what the calendar renders against.
-- **dayjs locales.** A locale is data the app registers (`docs/migration-v2.md`),
-  so the harness imports `ar`, `de` and `fr` in `src/app.tsx` for specs that
-  pass `locale=`. A new locale in a spec needs its import there too.
+- **Locales.** Date/weekday formatting runs on built-in `Intl.DateTimeFormat`, so any BCP 47 tag (`ar`, `de`, `fr`, etc.) passed via `locale=` works without extra locale imports.
 - **`locale`, `viewport` and `colorScheme`** in `use`, so font metrics and
   layout do not depend on the machine.
 
@@ -184,7 +182,7 @@ With `fetch=delayed` (and `fetchDelay=<ms>`) or `fetch=failing` it passes `event
 `agendaWindow=day|week|month` sets the window of the agenda plugin (`plugins=agenda`); it is read when the calendar mounts, and without it the plugin's own default (`month`) applies.
 `resourcesFetch=delayed|failing|held` does the same for a `resources` function (answering with the scenario's resources, honouring `resourceCount`, with `fetchDelay`); it publishes `resources-fetch-log`, `resources-set` (the ids of every `resourcesSet` call) and `resources-errors` (the `onResourcesError` count; the shared `loading` signal stays in `fetch-state`), and draws a button (`refetch-resources`) that calls `refetchResources()` through a harness-only plugin provider. `refetchResourcesOnNavigate=true` passes straight through. Read by `resourcesFetchLog()`, `resourcesSetCalls()`, `resourcesErrors()` and `refetchResources()`.
 `hideExportButton=true` passes straight through. The `ical-export` scenario (a long-description event and an all-day weekly series with UNTIL, EXDATE and a moved occurrence) backs `tests/ical-export.spec.ts`, which reads the downloaded `.ics` the way an importer would. Its all-day dates are UTC midnights, so the spec runs in the pinned zone; the all-day-in-a-west-of-UTC-machine case is covered by the unit tests under `TZ=America/New_York`.
-With `onSelect=log` the drag-to-create plugin gets an `onSelect` that records each selection it commits (`start`, `end`, `allDay`, `resourceId`) in `window.__selectLog` instead of opening the form, so a spec can read the `CellInfo` the plugin reports. The `venue-rooms` scenario (30 rooms, a multi-room booking, two bookings in one room on one day) and `numeric-resources` (ids 1, 0, 2) cover the resource-axis cases; the `event-state` rows carry `resourceIds` next to `resourceId`.
+With `onRangeSelect=log` (or `onSelect=log`) when `interaction` is enabled with `dragToCreate: true`, `onRangeSelect` records each selection it commits (`start`, `end`, `allDay`, `resourceId`) in `window.__selectLog` instead of opening the form, so a spec can read the `CellInfo` the plugin reports. The `venue-rooms` scenario (30 rooms, a multi-room booking, two bookings in one room on one day) and `numeric-resources` (ids 1, 0, 2) cover the resource-axis cases; the `event-state` rows carry `resourceIds` next to `resourceId`.
 With `scenario=seed` (or `seed-resources`) the events come from the `seed=<json>` parameter: an array of ordinary stored
 rows (a series base, its overrides, plain events), with ISO strings where the store holds dates
 (`rrule.dtstart` and `rrule.until` included). A spec states the rows a case starts from instead of adding a fixture,
@@ -305,7 +303,8 @@ one-off check.
 5. `.mcp.json` and the CLAUDE.md section.
 6. Drag and drop, last and deliberately.
 
-Drag is last because `@dnd-kit` responds to real pointer sequences and these
+Drag is last because the pointer interaction engine responds to real pointer
+sequences and these
 will be the flakiest tests here. Building them first would mean debugging the
 harness and the drag semantics at the same time. If they prove unstable they
 stay out of the gate and remain an agent-driven check, rather than being

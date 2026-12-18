@@ -21,6 +21,6 @@ case "$FILE" in *.test.ts|*.test.tsx|*.spec.ts|*.spec.tsx) exit 0 ;; esac
 jq -n '{
   hookSpecificOutput: {
     hookEventName: "PreToolUse",
-    additionalContext: "Research-first reminder: before implementing this, confirm you have searched the codebase for an existing pattern to reuse rather than hand-rolling one. Check: the public API (packages/*/src/index.ts), context surface (IlamyCalendarApi / useSmartCalendarContext), render-prop hooks (e.g. renderCurrentTimeIndicator, renderEvent), shared primitives in @ilamy/ui and features/calendar/components, and lib/utils helpers. If you have not grepped for a relevant prop/component/helper yet, stop and search FIRST, then integrate with what exists."
+    additionalContext: "Research-first reminder: before implementing this, confirm you have searched the codebase for an existing pattern to reuse rather than hand-rolling one. Check: the public API (packages/calendar/src/index.ts), controller/context surface (CalendarController / useIlamyCalendarContext), render-prop and slot hooks (e.g. renderCurrentTimeIndicator, renderEvent, slots), shared primitives in packages/calendar/src/lib/renderer/components/, and packages/calendar/src/utils/ helpers. If you have not grepped for a relevant prop/component/helper yet, stop and search FIRST, then integrate with what exists."
   }
 }'

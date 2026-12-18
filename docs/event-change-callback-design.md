@@ -69,7 +69,7 @@ callbacks:
 ```
 
 ```ts
-// @ilamy/types
+// packages/calendar/src/types/calendar.types.ts
 export interface EventsChange {
   /** What the user did. */
   action: 'add' | 'update' | 'delete'
@@ -180,10 +180,8 @@ Mapping, deliberately not a copy of FullCalendar's names:
   (`defaultAllDayEventDuration`, `options.ts:487`), as
   `allDayMaintainDuration` is false by default (`options.ts:511`,
   `event-mutation.ts:131-134`). Both defaults are fixed, not props.
-- Both starts are re-zoned from their instants before their wall clocks are
-  read. A drop in the hour the clocks skip stores an instant whose dayjs object
-  still carries the offset of the hour before, so reading its clock directly
-  gave 02:30 for 01:30 EST and a delta an hour short.
+- Both starts are resolved in the target timezone from their instants before their wall clocks are
+  read (via `packages/calendar/src/utils/temporal.ts`), avoiding stale offset assumptions across DST jumps.
 
 Limits: `revert` writes the calendar's own store. A consumer that controls
 `events` and already saved the change must restore its own state, because a new

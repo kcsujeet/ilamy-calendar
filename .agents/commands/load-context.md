@@ -1,24 +1,20 @@
-Load the full codebase context for @ilamy/calendar. Read the CLAUDE.md file, review the project structure, and check the latest logs.
+Load the full codebase context for @ilamy/calendar. Read `AGENTS.md`, review the project structure, and check the latest logs.
 
 ## Step 1: Read Project Instructions
 
-Read `CLAUDE.md` at the project root. This is the source of truth for all development rules, architecture decisions, and conventions. Follow every instruction in it.
+Read `AGENTS.md` (or `CLAUDE.md`, which symlinks to it) at the project root. This is the source of truth for all development rules, architecture decisions, and conventions.
 
 ## Step 2: Codebase Map
 
-Here is the full codebase layout. Internalize it before doing any work.
+### Root Config & Workspaces
 
-### Root Config Files
-
-- `package.json` - Dependencies, scripts, metadata
-- `bunup.config.ts` - Bun bundler config (ESM, minified, source maps)
-- `tsconfig.json` - TypeScript config, path alias `@/*` -> `./src/*`
-- `biome.json` - Linter/formatter (Biome v2)
-- `.lintstagedrc.json` - Pre-commit lint rules
-- `components.json` - Shadcn component registry
-- `bunfig.toml` - Bun runtime config
-- `happydom.ts` - DOM env for tests
-- `testing-library.ts` - Testing Library setup
+- `package.json` - Workspace root (`packages/*`, `apps/*`) and CI scripts (`bun run ci`)
+- `biome.json` - Linter/formatter (Biome v2) enforcing strict layer and import boundaries
+- `fallow.toml` - Static analysis config (`bunx fallow@3.20.0 audit --changed-since main --gate new-only --no-cache`)
+- `packages/calendar/` - Published `@ilamy/calendar` library
+- `packages/playground/` - Private 3-axis (Framework × CSS × Components) playground shared by `apps/demo` & `apps/website`
+- `apps/demo/`, `apps/website/`, `apps/e2e/`, `apps/perf/` - Demo, docs site, Playwright E2E harness, perf benchmarks
+- `examples/{vite,nextjs,astro,vue,svelte,solid,angular}/` - Standalone consumer examples verified via `bun run verify:examples`
 
 ### Documentation (`docs/`)
 
@@ -29,181 +25,25 @@ Here is the full codebase layout. Internalize it before doing any work.
 - `translation-usage.md` - i18n/translation system guide
 - `logs/` - Daily development logs (see Step 3)
 
-### Source Code (`src/`)
+### Library Source (`packages/calendar/src/`)
 
-#### Entry Points
-
-- `src/index.ts` - Main library exports (public API)
-- `src/index.tsx` - Dev/demo entry
-- `src/App.tsx` - Demo app component
-- `src/index.css` - Global styles
-
-#### Types (`src/types/`)
-
-- `index.ts` - `CalendarView`, `TimeFormat` types
-
-#### Components (`src/components/`)
-
-Shared UI building blocks used across all features:
-
-- `types.ts` - Core types: `CalendarEvent`, `WeekDays`, `BusinessHours`
-- `grid-cell/` - Generic grid cell: `grid-cell.tsx` (the cell; its availability check is `features/calendar/hooks/use-is-cell-unavailable.ts`), `grid-cell-content.tsx` (spacing, day number), `grid-cell-events.tsx` (event placeholders, "+N more"), `more-events-button.tsx`, `all-events-dialog.tsx` (modal for all events)
-- `day-number.tsx` - Day number display
-- `droppable-cell.tsx` - Drop zone for DnD
-- `current-time-indicator.tsx` - Live time indicator
-- `resource-cell.tsx` - Resource header/label cell (used by the shared horizontal grid)
-
-**`components/ui/`** - Shadcn Design System:
-`badge`, `button`, `card`, `checkbox`, `dialog`, `input`, `label`, `date-picker`, `time-picker`, `calendar`, `popover`, `scroll-area`, `select`, `tabs`
-
-**`features/calendar/components/drag-and-drop/`** - @dnd-kit integration:
-- `calendar-dnd-context.tsx` - DnD context wrapper
-- `dnd-utils.ts` - Drag-drop utilities
-- `event-drag-overlay.tsx` - Drag visual feedback
-
-**`features/calendar/components/event-form/`** - Event CRUD UI:
-- `event-form.tsx` - Main form component
-- `event-form-dialog.tsx` - Form in dialog wrapper
-
-**`features/calendar/components/header/`** - Calendar header:
-- `base-header.tsx` - Main header with title and controls
-- `title-content.tsx` - Date display
-- `view-controls.tsx` - View switcher buttons
-
-**`features/calendar/components/vertical-grid/`** - Time-based grid (day/week views):
-- `vertical-grid.tsx`, `vertical-grid-col.tsx`, `vertical-grid-header-container.tsx`, `vertical-grid-events-layer.tsx`
-
-**`features/calendar/components/horizontal-grid/`** - Month-style grid:
-- `horizontal-grid.tsx`, `horizontal-grid-row.tsx`, `horizontal-grid-header-container.tsx`, `horizontal-grid-events-layer.tsx`
-
-**`features/calendar/components/all-day-row/`** - All-day events bar:
-- `all-day-row.tsx`, `all-day-cell.tsx`
-
-**`components/animations/`** - `animated-section.tsx` (Framer Motion)
-**`features/calendar/components/draggable-event/`** - `draggable-event.tsx`
-
-#### Features (`src/features/`)
-
-##### Calendar Feature (`features/calendar/`)
-
-The main calendar feature module:
-
-**Components** (4 views):
-- `ilamy-calendar.tsx` - Main exported component
-- `day-view/day-view.tsx` - Single day view
-- `week-view/week-view.tsx` - Weekly view
-- `month-view/month-view.tsx` - Monthly grid view
-- `views/year-view.tsx` - Year overview
-
-**State** (`features/calendar/stores/`, Bulletproof's `stores/`; one folder per context):
-- `calendar-context/calendar-context.ts` - CalendarContext definition
-- `calendar-context/calendar-provider.tsx` - CalendarProvider (all state management, CRUD ops, view state, translations)
-- `calendar-cell-context/calendar-cell-context.ts` + `calendar-cell-provider.tsx` - the narrow subset grid cells read
-
-**Hooks**:
-- `use-processed-day-events.ts` - Process events for day view
-- `use-processed-week-events.ts` - Process events for week view
-
-**Utils**:
-- `business-hours.ts` - Business hours highlighting
-- `view-hours.ts` - Visible hours calculation
-- `event-form-utils.ts` - Form validation/processing
-
-##### Recurrence Feature (`features/recurrence/`)
-
-RFC 5545 compliant recurring events:
-
-**Components**:
-- `recurrence-editor/recurrence-editor.tsx` - Build recurrence rules UI
-- `recurrence-edit-dialog/recurrence-edit-dialog.tsx` - Edit/delete scope dialog
-
-**Hooks**:
-- `useRecurringEventActions.ts` - CRUD for recurring events
-
-**Utils** (`recurrence-handler.ts`) - Core logic:
-- `generateRecurringEvents()` - Create instances from rrule
-- `isRecurringEvent()` - Identify base vs instance
-- `updateRecurringEvent()` - Scoped updates (this/following/all)
-- `deleteRecurringEvent()` - Scoped deletions
-
-**Tests** (4 files): `recurrence-handler.test.ts`, `calendar-integration.test.ts`, `crud-operations.test.ts`, `recurrence-timezone.test.ts`
-
-##### Resource axis (in `features/calendar/`)
-
-Resources are a configuration of the one calendar, not a separate feature:
-
-- `components/ilamy-resource-calendar.tsx` - DEPRECATED alias of `IlamyCalendar`
-- `components/views/` - built-in views compose the resource arrangements (`supportsResources`)
-- `stores/calendar-context/` - the ONE provider carries `resources`/`orientation`/`weekViewGranularity`
-
-#### Hooks (`src/hooks/`)
-
-- `use-autocomplete-timepicker.ts` - Time picker autocomplete
-
-Note: `use-calendar-engine.ts` (engine composer over the slice hooks), `use-smart-calendar-context.ts` (type-safe context access), and `use-effective-business-hours.ts` live in `src/features/calendar/hooks/`; the data slice is the `calendar-data/` folder beside them (`use-calendar-data.ts` composing `use-event-store`, `use-event-mutations`, `use-plugin-mutations`, `use-resource-lookups`, and the pure `event-changes.ts`).
-
-#### Library (`src/lib/`)
-
-- Pre-configured dayjs lives in `@ilamy/utils/dayjs` (always import from there)
-- `translations/default.ts` - Default English translations (94 keys)
-- `translations/types.ts` - Translation types
-- `utils/date-utils.ts` - Date manipulation
-- `layout/geometry.ts` - The shared composed PositionedEvent contract
-- `layout/vertical.ts` - Day/week time-grid event layout (percent)
-- `layout/horizontal.ts` - Month/all-day row packing (row index; renderer derives pixels)
-- `utils/export-ical.ts` - iCalendar export
-- `utils/generator.ts` - Event data generator
-- `constants.ts` - Global constants
-- `seed.ts` - Sample event data
-
-### Public API Exports (`src/index.ts`)
-
-**Components**: `IlamyCalendar` (+ `IlamyResourceCalendar` deprecated alias)
-**Hooks**: `useIlamyCalendarContext()`
-**Recurrence**: `generateRecurringEvents()`, `isRecurringEvent()`, `RRule`
-**Types**: `CalendarEvent`, `CalendarView`, `TimeFormat`, `BusinessHours`, `WeekDays`, `RRuleOptions`, `Resource`, `Translations`, `TranslatorFunction`, `CellClickInfo`, `IlamyCalendarProps`
-
-### CI/CD & GitHub (`.github/`)
-
-- `workflows/ci.yml` - CI pipeline
-- `copilot-instructions.md` - Dev guidelines
-- `pull_request_template.md` - PR template
-- `ISSUE_TEMPLATE/` - Issue templates
+- `index.ts` - Pure headless core entry (`types/`, `utils/`, `lib/{controller,interactions,layout,plugins,view-models}/`, `config/`; zero UI/DOM/framework code)
+- `config/`, `types/` - Canonical `CalendarEvent`, `Resource`, `BusinessHours`, `CalendarSlotName`, `CalendarSlotProps`, plugin contracts
+- `utils/temporal.ts` - TC39 Temporal engine (`temporal-polyfill/fns/*` named imports, zero module-global timezone state)
+- `utils/helpers.ts`, `utils/i18n/` - Shared pure helpers & translations
+- `lib/controller/` - Headless state machine, CRUD, recurring actions, plugin runtime
+- `lib/interactions/` - Zero-dependency pointer DnD, resize, and selection engine
+- `lib/layout/` - Vertical & horizontal grid/event layout algorithms
+- `lib/view-models/` - Month, time-grid, resource, and agenda view-model builders
+- `lib/renderer/` - Internal Preact 11 renderer (`app/`, `components/`, `features/{header,dialogs,views}/`, `utils/`); wrapped by all 5 framework adapters, never exported publicly
+- `features/adapters/{react,vue,svelte,solid,angular}/` - Framework wrappers (`./react`, `./vue`, `./svelte`, `./solid`, `./angular`)
+- `features/plugins/{recurrence,agenda,year,ical,drag-to-create}/` - Framework-agnostic plugins (`./plugins/*`)
+- `../styles/{base,theme}.css` - Layered CSS contract (`@layer ilamy.base, ilamy.theme`)
 
 ## Step 3: Check the Logs
 
-Read the development logs in `docs/logs/`. These are daily logs tracking what was changed in the codebase. They are critical for understanding recent changes and avoiding conflicts.
-
-- List all files in `docs/logs/` and read the most recent ones (up to the last 3 days)
-- Logs are named by date (e.g., `2025-01-15.md`)
-- We keep a maximum of 10 log files. When creating a new log, if there are more than 10, delete the oldest ones
-- After you make any changes to the codebase during this session, update or create today's log file in `docs/logs/` with a summary of what was changed
-
-### Log File Format
-
-Each log file should follow this format:
-
-```markdown
-# Development Log - YYYY-MM-DD
-
-## Changes
-
-- **[area]**: Description of what changed and why
-
-## Files Modified
-
-- `path/to/file.ts` - What was changed
-
-## Notes
-
-Any additional context, decisions made, or things to watch out for.
-```
+Read the latest daily logs in `docs/logs/` (`YYYY-MM-DD.md`, max 10 files) and update or create today's log after making codebase changes.
 
 ## Step 4: Confirm Ready
 
-After loading all context, confirm to the user:
-1. That you've read the project instructions (CLAUDE.md)
-2. A brief summary of any recent log entries
-3. That you're ready to work and will update the logs after making changes
-
-Remember: Always use `bun` (never npm/node). Always write tests. Never commit without asking. Always use ISO date strings. Always import dayjs from `@ilamy/utils/dayjs`.
+Confirm to the user that you've read `AGENTS.md`, summarize recent logs briefly, and follow all repo rules (`bun`/`bunx` only, TDD with unit + E2E specs, ISO 8601 strings with offset + `utils/temporal.ts`, never commit without explicit approval).

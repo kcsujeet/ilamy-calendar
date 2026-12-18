@@ -1,0 +1,67 @@
+/*
+ * `@ilamy/calendar/styles.css` is imported once in `src/styles/global.css` before Tailwind
+ * so the `@layer` order is preserved (or import it directly here if not using Tailwind).
+ */
+.plain-css-section {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.plain-css-toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+}
+
+.plain-css-description {
+	margin: 0;
+	font-size: 0.875rem;
+	color: var(--muted-foreground, #64748b);
+}
+
+.plain-css-toggle {
+	flex-shrink: 0;
+	border-radius: 0.375rem;
+	border: 1px solid var(--border, #e2e8f0);
+	background: transparent;
+	padding: 0.375rem 0.75rem;
+	font-size: 0.875rem;
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.plain-css-toggle:hover {
+	background: var(--muted, #f1f5f9);
+}
+
+.plain-css-wrapper {
+	height: 600px;
+	width: 100%;
+}
+
+.plain-css-mount {
+	display: block;
+	height: 100%;
+	width: 100%;
+}
+
+/* Plain CSS token overrides (no Tailwind classes needed on the calendar) */
+.plain-css-calendar[data-ilamy-root] {
+	--ilamy-primary: #2563eb;
+	--ilamy-primary-foreground: #ffffff;
+	--ilamy-radius: 0.625rem;
+}
+
+.plain-css-wrapper[data-theme='dark'] .plain-css-calendar[data-ilamy-root] {
+	color-scheme: dark;
+	--ilamy-background: #0f172a;
+	--ilamy-foreground: #f8fafc;
+	--ilamy-card: #1e293b;
+	--ilamy-muted: #1e293b;
+	--ilamy-muted-foreground: #94a3b8;
+	--ilamy-border: #334155;
+	--ilamy-primary: #38bdf8;
+	--ilamy-primary-foreground: #09090b;
+}

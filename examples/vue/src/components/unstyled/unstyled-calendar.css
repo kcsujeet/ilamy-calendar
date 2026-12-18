@@ -1,0 +1,26 @@
+/*
+ * Truly unstyled calendar: `@layer ilamy.theme` is disabled by the `unstyled` prop,
+ * and zero calendar visual styles are added here (only structural `base.css` layout applies).
+ */
+.unstyled-section {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.unstyled-description {
+	margin: 0;
+	font-size: 0.875rem;
+	color: var(--muted-foreground, #64748b);
+}
+
+.unstyled-stage {
+	height: 600px;
+	width: 100%;
+}
+
+.unstyled-mount {
+	display: block;
+	height: 100%;
+	width: 100%;
+}

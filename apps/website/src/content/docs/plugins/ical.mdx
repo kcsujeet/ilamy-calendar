@@ -1,0 +1,123 @@
+---
+title: iCal Export Plugin
+description: Export calendar events to RFC 5545 .ics files with VTIMEZONE and TZID support via the toolbar button or programmatic helpers.
+slug: docs/plugins/ical
+---
+
+Export events to standard RFC 5545 iCalendar (`.ics`) files compatible with Google Calendar, Apple Calendar, Microsoft Outlook, and Thunderbird.
+
+## Setup & Options
+
+Import `icalPlugin` from `@ilamy/calendar/plugins/ical` and pass it in `plugins`. By default this adds an **Export** button to the calendar header toolbar (shown as an icon on compact widths).
+
+```tsx
+import { IlamyCalendar } from '@ilamy/calendar/react';
+import { icalPlugin } from '@ilamy/calendar/plugins/ical';
+
+const plugins = [
+  icalPlugin({
+    calendarName: 'Team Schedule',
+    filenamePrefix: 'team-schedule',
+    showToolbarButton: true, // default: true
+  }),
+];
+
+export function App() {
+  return (
+    <div style={{ height: '600px' }}>
+      <IlamyCalendar events={events} plugins={plugins} />
+    </div>
+  );
+}
+```
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `calendarName` | `string` | `'ilamy Calendar'` | Name written to `X-WR-CALNAME` and `X-WR-CALDESC`. |
+| `filenamePrefix` | `string` | `'ilamy-calendar'` | Prefix used when downloading `<prefix>-YYYY-MM-DD.ics`. |
+| `showToolbarButton` | `boolean` | `true` | Set to `false` to hide the header Export button. |
+
+## Programmatic Export
+
+You can export or trigger a `.ics` download directly from your own button or server handler using `exportToICalendar` and `downloadICalendar`:
+
+```ts
+import { exportToICalendar, downloadICalendar } from '@ilamy/calendar/plugins/ical';
+
+// Returns an RFC 5545 .ics string
+const ics = exportToICalendar(events, undefined, {
+  calendarName: 'Team Schedule',
+  timezone: 'America/New_York',
+});
+
+// Downloads a .ics file in the browser
+downloadICalendar(events, undefined, 'team-schedule.ics', {
+  calendarName: 'Team Schedule',
+  timezone: 'America/New_York',
+});
+```
+
+If you use `@ilamy/calendar/plugins/recurrence` and want exported events to include `RRULE`, `EXDATE`, and `RECURRENCE-ID` properties programmatically, pass the calendar's `collect` helper from [`useIlamyCalendarContext()`](/docs/components/use-ilamy-calendar-context) or `ref.current.collect` as the second argument:
+
+```ts
+const { events, collect } = useIlamyCalendarContext();
+downloadICalendar(events, collect, 'team-schedule.ics', { timezone: 'America/New_York' });
+```
+
+## RFC 5545 Support & Timezones
+
+- **All events included**: Exports every event passed to the calendar (not only the visible date range), keeping recurring series compact as single `RRULE` entries.
+- **`VTIMEZONE` & `TZID`**: When the calendar or `event.timezone` sets an IANA timezone, timed events emit `DTSTART;TZID=` / `DTEND;TZID=` alongside `VTIMEZONE` transition rules so recurring times stay consistent across DST changes.
+- **All-day events**: Written as `VALUE=DATE` with exclusive `DTEND` dates (for example a single-day event on August 4 exports `DTSTART;VALUE=DATE:20260804` and `DTEND;VALUE=DATE:20260805`).
+- **RFC 5545 formatting**: Uses CRLF line endings, 75-octet UTF-8 safe line folding, and standard escaping for commas, semicolons, backslashes, and newlines.
+
+## Supported Event Properties
+
+| Event Property | iCalendar Field | Description |
+|----------------|-----------------|-------------|
+| `title` | `SUMMARY` | Event title or summary |
+| `description` | `DESCRIPTION` | Detailed event description |
+| `location` | `LOCATION` | Event location or venue |
+| `start` | `DTSTART` | Event start date and time |
+| `end` | `DTEND` | Exclusive event end date and time |
+| `uid` | `UID` | Unique identifier (generated if omitted) |
+| `allDay` | `VALUE=DATE` | Formats start and end as date-only values |
+| `rrule` | `RRULE` | Recurrence rule (with `recurrencePlugin()`) |
+| `exdates` | `EXDATE` | Exception dates (with `recurrencePlugin()`) |
+| `recurrenceId` | `RECURRENCE-ID` | Modified occurrence identifier (with `recurrencePlugin()`) |
+
+## Example Output
+
+```icalendar
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//ilamy//ilamy Calendar//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Team Schedule
+X-WR-CALDESC:Exported from Team Schedule
+BEGIN:VTIMEZONE
+TZID:UTC
+BEGIN:STANDARD
+DTSTART:19700101T000000
+TZNAME:UTC
+TZOFFSETFROM:+0000
+TZOFFSETTO:+0000
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:meeting-1@ilamy.calendar
+DTSTART:20260804T100000Z
+DTEND:20260804T110000Z
+SUMMARY:Team Meeting
+DESCRIPTION:Weekly team sync
+LOCATION:Conference Room A
+DTSTAMP:20260804T120000Z
+CREATED:20260804T120000Z
+LAST-MODIFIED:20260804T120000Z
+STATUS:CONFIRMED
+SEQUENCE:0
+TRANSP:OPAQUE
+END:VEVENT
+END:VCALENDAR
+```

@@ -1,0 +1,32 @@
+---
+title: Year View Plugin
+description: Opt-in 12-month year overview plugin for ilamy Calendar.
+slug: docs/plugins/year
+---
+
+The Year view plugin adds an annual 12-month overview grid so you keep core bundles small when you only need Month, Week, and Day views.
+
+## Usage
+
+Import `yearPlugin` from `@ilamy/calendar/plugins/year` and register it via `plugins`. Clicking any month opens Month view for that month; clicking a day opens Day view.
+
+```tsx
+import { IlamyCalendar } from '@ilamy/calendar/react';
+import { yearPlugin } from '@ilamy/calendar/plugins/year';
+
+const plugins = [yearPlugin()];
+
+export function App() {
+  return (
+    <div style={{ height: '600px' }}>
+      <IlamyCalendar
+        events={events}
+        initialView="year"
+        plugins={plugins}
+      />
+    </div>
+  );
+}
+```
+
+Hoist or memoize `plugins` outside the render body so plugin state is preserved across re-renders.

@@ -1,1484 +1,211 @@
 ---
-title: Calendar
-description: Calendar component API reference covering Month, Week, Day, Resource, Year, and Agenda views, events, and lifecycle callbacks.
+title: Props & Types
+description: Complete prop, callback, plugin, and core type reference for <IlamyCalendar /> across React, Vue, Svelte, Solid, and Angular.
 slug: docs/components/calendar
 ---
 
-The main calendar component with Month, Week, and Day views out of the box, resource scheduling, opt-in plugins, and full event lifecycle callbacks.
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-## Basic Usage
+All props, plugins, callbacks, CSS classes, and region `slots` work identically across **React, Vue 3.5+, Svelte 5, Solid 2.0, and Angular 22**.
 
-Pass an `events` array matching the [CalendarEvent interface](#calendarevent-interface) inside a fixed-height container (assuming `@ilamy/calendar/styles.css` is imported once in your app):
+## Minimal Usage
 
-```tsx title="Basic Calendar"
-import { IlamyCalendar } from '@ilamy/calendar/react';
-import type { CalendarEvent } from '@ilamy/calendar';
+Render `<IlamyCalendar />` inside a container with an explicit height (assuming `@ilamy/calendar/styles.css` is imported once in your app entry):
 
-const events: CalendarEvent[] = [
-  {
-    id: '1',
-    title: 'Team Meeting',
-    start: '2026-03-15T10:00:00-05:00',
-    end: '2026-03-15T11:00:00-05:00',
-    description: 'Weekly team sync',
-    backgroundColor: '#3b82f6',
-    color: '#ffffff',
-  },
-  {
-    id: '2',
-    title: 'Project Deadline',
-    start: '2026-03-20T00:00:00-05:00',
-    end: '2026-03-21T00:00:00-05:00', // Exclusive end: covers March 20
-    allDay: true,
-    backgroundColor: '#ef4444',
-    color: '#ffffff',
-  },
-];
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    import { IlamyCalendar } from '@ilamy/calendar/react';
+    import type { CalendarEvent } from '@ilamy/calendar';
 
-function MyCalendar() {
-  return (
-    <div style={{ height: '600px' }}>
-      <IlamyCalendar events={events} />
-    </div>
-  );
-}
-```
+    const events: CalendarEvent[] = [
+      {
+        id: '1',
+        title: 'Team Meeting',
+        start: '2026-03-15T10:00:00-05:00',
+        end: '2026-03-15T11:00:00-05:00',
+      },
+    ];
+
+    export function MyCalendar() {
+      return (
+        <div style={{ height: '600px' }}>
+          <IlamyCalendar events={events} />
+        </div>
+      );
+    }
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <script setup lang="ts">
+    import { IlamyCalendar } from '@ilamy/calendar/vue';
+    const events = [
+      { id: '1', title: 'Team Meeting', start: '2026-03-15T10:00:00-05:00', end: '2026-03-15T11:00:00-05:00' },
+    ];
+    </script>
+    <template>
+      <div style="height: 600px">
+        <IlamyCalendar :events="events" />
+      </div>
+    </template>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <script lang="ts">
+      import { ilamyCalendar } from '@ilamy/calendar/svelte';
+      const events = [
+        { id: '1', title: 'Team Meeting', start: '2026-03-15T10:00:00-05:00', end: '2026-03-15T11:00:00-05:00' },
+      ];
+    </script>
+    <div style="height: 600px" {@attach ilamyCalendar({ events })} />
+    ```
+  </TabItem>
+  <TabItem label="Solid">
+    ```tsx
+    import { IlamyCalendar } from '@ilamy/calendar/solid';
+    const events = [
+      { id: '1', title: 'Team Meeting', start: '2026-03-15T10:00:00-05:00', end: '2026-03-15T11:00:00-05:00' },
+    ];
+    export function MyCalendar() {
+      return <div style={{ height: '600px' }}><IlamyCalendar events={events} /></div>;
+    }
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```ts
+    import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+    import { registerIlamyCalendarElement } from '@ilamy/calendar/angular';
+
+    registerIlamyCalendarElement();
+
+    @Component({
+      selector: 'app-calendar',
+      standalone: true,
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      template: `<ilamy-calendar style="display: block; height: 600px" [events]="events"></ilamy-calendar>`,
+    })
+    export class MyCalendarComponent {
+      events = [
+        { id: '1', title: 'Team Meeting', start: '2026-03-15T10:00:00-05:00', end: '2026-03-15T11:00:00-05:00' },
+      ];
+    }
+    ```
+  </TabItem>
+</Tabs>
 
 ## Plugins
 
-The core is plugin-agnostic and ships **no plugins by default**. Capabilities like drag/resize/drag-to-create interactions, recurring events, agenda view, year view, and iCalendar export are opt-in plugins you register through the `plugins` prop. Because event and lifecycle callbacks live directly on `<IlamyCalendar />`, declare your `plugins` array outside your component so the same plugin instances stay stable across re-renders:
-
-```tsx
-import { IlamyCalendar } from '@ilamy/calendar/react';
-import { recurrencePlugin } from '@ilamy/calendar/plugins/recurrence';
-import { agendaPlugin } from '@ilamy/calendar/plugins/agenda';
-import { yearPlugin } from '@ilamy/calendar/plugins/year';
-import { icalPlugin } from '@ilamy/calendar/plugins/ical';
-
-const plugins = [
-  recurrencePlugin(),
-  agendaPlugin({ window: 'week' }),
-  yearPlugin(),
-  icalPlugin(),
-];
-
-export function MyCalendar() {
-  return <IlamyCalendar events={events} plugins={plugins} />;
-}
-```
+The core ships zero plugins by default. Declare your `plugins` array outside your component (or keep its reference stable) and pass it via `plugins`:
 
 | Plugin | Import | Adds |
-|--------|--------|------|
-| `interactionPlugin(options)` | `@ilamy/calendar/plugins/interaction` | Opt-in drag-and-drop (`draggableEvents`), edge resizing (`resizableEvents`), drag-to-create range selection (`dragToCreate`), and `snapDuration`. See [Interaction Plugin](/docs/plugins/interaction). |
-| `recurrencePlugin()` | `@ilamy/calendar/plugins/recurrence` | RFC 5545 recurring-event expansion, scoped edit/delete, and the `rrule`/`recurrenceId`/`exdates` fields on `CalendarEvent`. See [Recurring Events](/docs/plugins/recurrence). |
-| `agendaPlugin({ window })` | `@ilamy/calendar/plugins/agenda` | An agenda (upcoming-events list) view scoped to a `window` (`'day' \| 'week' \| 'month'`, or a number of days). See [Agenda](/docs/plugins/agenda). |
+|---|---|---|
+| `interactionPlugin(options)` | `@ilamy/calendar/plugins/interaction` | Drag-and-drop (`draggableEvents`), edge resizing (`resizableEvents`), `dragToCreate`, and `snapDuration`. See [Interaction Plugin](/docs/plugins/interaction). |
+| `recurrencePlugin()` | `@ilamy/calendar/plugins/recurrence` | RFC 5545 recurring expansion, scoped edits/deletes, and `rrule`/`recurrenceId`/`exdates` on `CalendarEvent`. See [Recurrence Plugin](/docs/plugins/recurrence). |
+| `agendaPlugin({ window })` | `@ilamy/calendar/plugins/agenda` | Agenda list view scoped to `'day' \| 'week' \| 'month'` or N days. See [Agenda View](/docs/plugins/agenda). |
 | `yearPlugin()` | `@ilamy/calendar/plugins/year` | 12-month year overview grid. See [Year View](/docs/plugins/year). |
-| `icalPlugin()` | `@ilamy/calendar/plugins/ical` | Header `.ics` export button + `exportToICalendar` / `downloadICalendar` with RFC 5545 `VTIMEZONE` & `TZID`. See [iCalendar Plugin](/docs/plugins/ical). |
+| `icalPlugin()` | `@ilamy/calendar/plugins/ical` | Header `.ics` export button + `exportToICalendar` / `downloadICalendar` with `VTIMEZONE` & `TZID`. See [iCal Export](/docs/plugins/ical). |
 
-Valid package entry points are `@ilamy/calendar` (headless core), `@ilamy/calendar/react`, `@ilamy/calendar/vue`, `@ilamy/calendar/svelte`, `@ilamy/calendar/solid`, `@ilamy/calendar/angular`, `@ilamy/calendar/styles.css`, `@ilamy/calendar/styles/base.css`, `@ilamy/calendar/styles/theme.css`, `@ilamy/calendar/testing`, and `@ilamy/calendar/plugins/{interaction,recurrence,agenda,year,ical}`. Deep imports into package internals are blocked.
+Valid package entry points are `@ilamy/calendar`, `@ilamy/calendar/{react,vue,svelte,solid,angular}`, `@ilamy/calendar/plugins/{interaction,recurrence,agenda,year,ical}`, `@ilamy/calendar/styles.css`, `./styles/base.css`, `./styles/theme.css`, and `@ilamy/calendar/testing`.
 
-## Props
+## Props Reference
 
-### Basic Props
+### Core & Data Props
 
 | Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| `ref` | `Ref<IlamyCalendarApi>` | - | Drives the calendar from outside it: `ref.current` is what `useIlamyCalendarContext()` returns. See [Controlling the calendar from outside](#controlling-the-calendar-from-outside) |
-| `events` | `CalendarEvent[] \| EventsFetcher` | `[]` | The events to display: an array, or a function that loads them for the visible range. See [Loading events](#loading-events) |
-| `lazyFetching` | `boolean` | `true` | With an `events` function: fetch only when the visible range leaves the range last fetched |
-| `loading` | `(isLoading: boolean) => void` | - | With an `events` or `resources` function: called with `true` when a fetch starts and `false` when none is in flight any more, for both together |
-| `onEventsError` | `(error: unknown) => void` | `console.error` | With an `events` function: called when a fetch fails. The events on screen stay, and the next navigation tries again |
-| `plugins` | `IlamyPlugin[]` | `[]` | Opt-in plugins that add behavior/UI. The core ships none; pass `recurrencePlugin()` for recurring events or `agendaPlugin()` for the agenda view. See [Plugins](#plugins) below. |
-| `resources` | `Resource[] \| ResourcesFetcher` | `[]` | Resources (rooms, people, equipment) to render as a resource axis. See [Resource Calendar](/docs/components/resource-calendar). |
-| `refetchResourcesOnNavigate` | `boolean` | `false` | With a `resources` function: also fetch when the visible range leaves the last fetched one. See [Loading resources](/docs/components/resource-calendar#loading-resources) |
-| `resourcesSet` | `(resources: Resource[]) => void` | - | Called once the resource list is set and after every change |
-| `onResourcesError` | `(error: unknown) => void` | `console.error` | With a `resources` function: called when a fetch fails. The resources on screen stay. Navigating does not retry it unless `refetchResourcesOnNavigate` is set |
-| `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | Resource axis arrangement. Only applies when `resources` is set. |
-| `weekViewGranularity` | `'hourly' \| 'daily'` | `'hourly'` | Week-view slot granularity when `resources` is set. |
-| `initialView` | `CalendarView` (`'month' \| 'week' \| 'day'`, or a plugin view name such as `'year'` / `'agenda'`) | `'month'` | Sets the initial view when the calendar loads. `CalendarView` is `string` so plugins can register extra views. |
-| `views` | `CalendarView[]` | Active core + plugin views | Restricts or reorders the view buttons shown in the default header switcher. |
-| `initialDate` | `PublicDateInput` (`string \| Date \| undefined`) | `undefined` (today's date) | Sets the initial date displayed when the calendar loads. When undefined, defaults to today's date |
-| `firstDayOfWeek` | `'sunday' \| 'monday' \| 'tuesday' \| 'wednesday' \| 'thursday' \| 'friday' \| 'saturday'` | `'sunday'` | The first day of the week to display. It decides the week start whatever the `locale` (fr and de weeks start on Monday, ar on Saturday), so set it to match your locale's convention |
-| `dayMaxEvents` | `number` | `4` | Maximum number of events to display in a day cell |
-| `locale` | `string` | `'en'` | BCP 47 locale tag for `Intl.DateTimeFormat` formatting (e.g., `"en"`, `"fr"`, `"de"`, `"ja"`) |
-| `timezone` | `string` | Resolved local IANA timezone | IANA timezone for date handling (e.g., `"UTC"`, `"America/New_York"`) |
-| `timeFormat` | `'12-hour' \| '24-hour'` | `'12-hour'` | Time format for times in week and day views. `'12-hour'` shows '1:00 PM' (and '1 PM' in the hour gutter); `'24-hour'` shows '13:00' on event bars and in the form, but only the hour ('13') in the gutter |
-| `slotHeaderFormat` | `Intl.DateTimeFormatOptions` | - | How the time-gutter labels are written, in your `locale` and `timezone`, e.g. `{ hour: '2-digit', minute: '2-digit', hour12: false }`. When the options leave out `hour12` and `hourCycle`, a `timeFormat` you passed decides; without one, the locale does. `slots.hour` takes precedence. Format strings and functions are not supported. |
-| `eventTimeFormat` | `Intl.DateTimeFormatOptions` | - | How the time on an event bar is written. `slots.event` takes precedence. |
-| `displayEventTime` | `boolean` | `true` | Whether the built-in event bar shows the event's time. All-day events never show one. |
-| `displayEventEnd` | `boolean` | `false` in month, `true` in time-grid | Whether the time on an event bar runs to the end, e.g. `9:30 – 10:30 AM`. |
-| `dayHeaderFormat` | `Intl.DateTimeFormatOptions` | Weekday over day number | How a day header is written, e.g. `{ weekday: 'long' }` gives "Wednesday". When set, the formatted text is the whole header, with no day number added. Applies to week, day, month and resource headers. |
-| `titleFormat` | `Intl.DateTimeFormatOptions` | Per view | How the toolbar title is written, e.g. `{ month: 'long', year: 'numeric' }`. The title is the view's whole range written with `Intl.DateTimeFormat#formatRange`: the first to last day of the month in month view, of the year in year view. |
-| `hideNonBusinessHours` | `boolean` | `false` | Whether to hide hours outside of business hours in day and week views. Requires `businessHours` to be configured. |
-| `slotMinTime` | `string` | `'00:00'` | First visible time in the hour grids (day, week, and resource hour views), `'HH:mm'` or `'HH:mm:ss'`. See [Visible hours](#visible-hours). |
-| `slotMaxTime` | `string` | `'24:00'` | End of the visible time in the hour grids, exclusive, `'HH:mm'` up to `'24:00'`. See [Visible hours](#visible-hours). |
-| `slotDuration` | `15 \| 30 \| 60` | `60` | Granularity of the time grid in minutes for day, week, and resource hour views. `60` shows one row per hour with no sub-hour lines; `30` shows two; `15` shows four with dashed separators. |
-| `scrollTime` | `string` | - | Initial scroll position for hour-resolution views. Accepts `"HH:mm"` or `"HH:mm:ss"`. Scrolls to the exact minute: `"08:30"` lands halfway into the 8 AM row. Reapplied on navigation, visible hour changes (not a resource added with the same hours), and whenever `scrollTime` changes. Clamps silently to the edge of the nearest visible row when `hideNonBusinessHours` hides the requested hour. Independent of `businessHours`. Requires a fixed calendar height to scroll. |
-| `scrollToNow` | `boolean` | `false` | Open every scrolling grid on the current moment: the start of the current hour in time grids, today's column or row in resource month and daily resource week. Applies only while now is on screen; otherwise falls back to `scrollTime`, or to the start. Reapplied on navigation, visible hour changes, and when the prop changes, not as the clock moves. Requires a fixed calendar height. |
-| `hiddenDays` | `WeekDays[]` | `[]` | Days of the week to hide. A hidden day gets no column or row, in the month, week and day views, with or without `resources`, in every orientation. Not applied to the year view or the agenda view. Hiding all seven days is ignored, with a warning in development. |
-| `weekends` | `boolean` | `true` | `false` hides Saturday and Sunday, the same as adding both to `hiddenDays`. |
-| `allDaySlot` | `boolean` | `true` | Show the all-day row in day, week and resource time grids. `false` removes the row and all-day events are not shown in those views. Month, year and agenda views are unaffected, and horizontal resource timelines have no all-day row to hide. |
-| `nowIndicator` | `boolean` | `false` | Show a line at the current time in time grids. |
-| `weekNumbers` | `boolean` | - | Unset keeps the default: the week number sits in the corner of the week and resource week headers (the number of the week's first drawn day), and month view shows none. `true` also shows a number at the start of each month row, counted from the row's first day. `false` hides week numbers everywhere. Resource month grids show no week numbers. |
-| `weekNumberCalculation` | `'local' \| 'ISO'` | `'local'` | How a week is counted: the locale's own count, ISO 8601 (week 1 holds the first Thursday; it only changes the number, set `firstDayOfWeek` for Monday weeks). |
-| `stickyViewHeader` | `boolean` | `true` | Whether to stick the view header to the top |
-| `disableCellClick` | `boolean` | `false` | Disable cell click interactions |
-| `disableEventClick` | `boolean` | `false` | Disable event click interactions |
-| `eventAllow` | `(dropInfo: EventDropInfo, draggedEvent: CalendarEvent) => boolean` | - | Veto a candidate placement while an event is dragged or resized with `interactionPlugin`. `dropInfo` is `{ start, end, allDay, resourceId? }`; `draggedEvent` is the event before the drag. Returning `false` shows the not-allowed cursor and a release there changes nothing |
-| `disableNonBusinessHours` | `boolean` | `false` | Constrains event moves, resizes, range selections, and event-form edits to fit inside `businessHours`. |
-| `eventSpacing` | `number` | `1` | Spacing (in pixels) between events in calendar views. Allows customizable gaps between events for better visual clarity. |
-| `eventHeight` | `number` | `24` | Height (in pixels) of event bars in horizontal grid views (month, resource month, resource week horizontal). Increase to show multi-line content like title + time. Does not affect day/week views which scale with event duration. |
-| `businessHours` | `BusinessHours \| BusinessHours[]` | `undefined` | Shades non-business days and hours (and hides them when `hideNonBusinessHours` is set). Pass `disableNonBusinessHours` to enforce them. |
-| `controller` | `HeadlessCalendarController` | `undefined` | External headless controller created with `createCalendarController` for sharing state with controls outside `<IlamyCalendar>`. |
-| `theme` | `'light' \| 'dark' \| 'system'` | `undefined` (light, or `.dark` ancestor) | Controls light/dark color tokens (`data-theme`). Pass `'system'` to follow OS `prefers-color-scheme: dark`. |
-| `unstyled` | `boolean` | `false` | Disables the default `@layer ilamy.theme` visual styles while preserving structural layout geometry. See [Styling & Themes](/docs/customization/styling). |
-| `slotProps` | `CalendarSlotProps` | `undefined` | Per-slot `{ className, style }` overrides for every semantic calendar part (including `header`, `viewHeader`, `cellDisabled`, `cellNonBusiness`). See [Styling & Themes](/docs/customization/styling). |
-| `slots` | `ReactCalendarSlots` | `undefined` | Replace full calendar regions (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, `currentTimeIndicator`). See [Components & Region Slots](/docs/customization/components). |
-| `className` | `string` | `undefined` | Custom class name applied to the root calendar element. |
-| `translations` | `TranslationsInput` (`Partial<Translations> \| Record<string, string> \| TranslatorFunction`) | - | Partial translations object (missing keys fall back to English) or a custom lookup function. |
+|---|---|---|---|
+| `events` | `CalendarEventInput[] \| EventsFetcher` | `[]` | Array of events or async fetcher for the visible range. See [Events & Async Loading](/docs/core/events-and-loading). |
+| `lazyFetching` | `boolean` | `true` | With an `events` function: fetch only when navigation leaves the last fetched range. |
+| `loading` | `(isLoading: boolean) => void` | - | Called with `true` / `false` while `events` or `resources` fetches are in flight. |
+| `onEventsError` | `(error: unknown) => void` | `console.error` | Called when an `events` fetch fails (keeps existing events on screen). |
+| `plugins` | `IlamyPlugin[]` | `[]` | Opt-in behavior/view plugins. See [Plugins](#plugins). |
+| `resources` | `Resource[] \| ResourcesFetcher` | `[]` | Enables a resource axis when provided. See [Resource Calendar](/docs/components/resource-calendar). |
+| `refetchResourcesOnNavigate` | `boolean` | `false` | Re-run a `resources` fetcher when the visible range leaves the last fetched range. |
+| `resourcesSet` | `(resources: Resource[]) => void` | - | Called after the resource list initializes and after every change. |
+| `onResourcesError` | `(error: unknown) => void` | `console.error` | Called when a `resources` fetch fails. |
+| `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | Resource axis orientation when `resources` is set. |
+| `weekViewGranularity` | `'hourly' \| 'daily'` | `'hourly'` | Week-view granularity when `resources` is set. |
+| `controller` | `HeadlessCalendarController` | `undefined` | External store created via `createCalendarController` (React/Vue/Svelte/Solid/Angular stores bind automatically). See [Calendar API](/docs/calendar-api). |
+| `ref` | `Ref<IlamyCalendarApi>` | - | React 19 imperative handle (`ref.current` matches `useIlamyCalendarContext()`). Other frameworks use template refs or mount handles. See [Calendar API](/docs/calendar-api). |
 
-### Event Handlers
+### Views, Hours & Formatting Props
+
+See [Views & Working Hours](/docs/core/views-and-hours) for behavior details and examples.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `initialView` | `CalendarView` | `'month'` | Initial view (`'month' \| 'week' \| 'day'` or plugin view such as `'year'` / `'agenda'`). |
+| `views` | `CalendarView[]` | Active core + plugin views | Restricts or reorders view buttons shown in the default header. |
+| `initialDate` | `PublicDateInput` (`string \| Date`) | Today | Initial anchor date displayed on mount. |
+| `firstDayOfWeek` | `WeekDays` | `'sunday'` | Starting weekday (`'sunday'`–`'saturday'`); takes precedence over `locale`. |
+| `hiddenDays` | `WeekDays[]` | `[]` | Weekdays omitted from Month, Week, Day, and Resource grids (Year/Agenda unaffected). |
+| `weekends` | `boolean` | `true` | `false` hides Saturday and Sunday (shorthand for `hiddenDays: ['saturday', 'sunday']`). |
+| `dayMaxEvents` | `number` | `4` | Maximum events displayed per day cell before `"+N more"` overflow. |
+| `locale` | `string` | `'en'` | BCP 47 locale tag for `Intl.DateTimeFormat` formatting (`'en'`, `'fr'`, `'de'`, `'ja'`, etc.). |
+| `timezone` | `string` | Resolved local IANA zone | IANA timezone for grid rendering and date calculations (e.g. `'UTC'`, `'America/New_York'`). |
+| `translations` | `TranslationsInput` | English defaults | Partial `Translations` object or custom lookup function. See [Internationalization](/docs/features/internationalization). |
+| `timeFormat` | `'12-hour' \| '24-hour'` | `'12-hour'` | Clock display format (`'1:00 PM'` vs `'13:00'` / `'13'` gutter). |
+| `slotHeaderFormat` | `Intl.DateTimeFormatOptions` | - | Formats time-gutter labels (`slots.hour` takes precedence). |
+| `eventTimeFormat` | `Intl.DateTimeFormatOptions` | - | Formats times on built-in event bars (`slots.event` takes precedence). |
+| `displayEventTime` | `boolean` | `true` | Show start time on timed event bars (never on all-day bars). |
+| `displayEventEnd` | `boolean` | `false` (month), `true` (time grid) | Show end time alongside start time (`9:30 – 10:30 AM`). |
+| `dayHeaderFormat` | `Intl.DateTimeFormatOptions` | Weekday + day number | Replaces default day header layout with formatted text. |
+| `titleFormat` | `Intl.DateTimeFormatOptions` | Per view | Formats toolbar range title via `Intl.DateTimeFormat#formatRange`. |
+| `businessHours` | `BusinessHours \| BusinessHours[]` | `undefined` | Shades non-working hours (pass `disableNonBusinessHours` to enforce). |
+| `disableNonBusinessHours` | `boolean` | `false` | Blocks moves, resizes, range selections, and form saves outside `businessHours`. |
+| `hideNonBusinessHours` | `boolean` | `false` | Hides hours outside `businessHours` in Day and Week views. |
+| `slotMinTime` | `string` | `'00:00'` | First visible time in hour grids (`'HH:mm'` or `'HH:mm:ss'`). |
+| `slotMaxTime` | `string` | `'24:00'` | Exclusive end time in hour grids (`'HH:mm'`, up to `'24:00'`). |
+| `slotDuration` | `15 \| 30 \| 60` | `60` | Minutes per row in Day, Week, and hourly Resource grids. |
+| `scrollTime` | `string` | - | Initial scroll position (`'HH:mm'` or `'HH:mm:ss'`) inside fixed-height hour grids. |
+| `scrollToNow` | `boolean` | `false` | Scrolls views to the current moment on mount/navigation when visible. |
+| `allDaySlot` | `boolean` | `true` | Show the all-day row in Day, Week, and vertical/daily resource views. |
+| `nowIndicator` | `boolean` | `false` | Draws a live line at the current time in time grids. |
+| `weekNumbers` | `boolean` | Week headers only | `true` adds week numbers to Month rows; `false` hides all week numbers. |
+| `weekNumberCalculation` | `'local' \| 'ISO'` | `'local'` | Week counting strategy (`'ISO'` places week 1 on the week containing Jan 4 / first Thursday). |
+
+### Interaction, Styling & Region Props
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `stickyViewHeader` | `boolean` | `true` | Pins the view header to the top while scrolling. |
+| `disableCellClick` | `boolean` | `false` | Disables cell-click interactions and default form opening. |
+| `disableEventClick` | `boolean` | `false` | Disables event click and keyboard activation interactions. |
+| `eventAllow` | `(dropInfo: EventDropInfo, draggedEvent: CalendarEvent) => boolean` | - | Vetoes drag/resize placements while dragging and on drop. |
+| `eventSpacing` | `number` | `1` | Gap (in `px`) between stacked event bars. |
+| `eventHeight` | `number` | `24` | Bar height (`px`) in Month, Resource Month, and Horizontal Resource Week views. |
+| `theme` | `'light' \| 'dark' \| 'system'` | `'light'` / `.dark` ancestor | Controls `--ilamy-*` light/dark color tokens (`data-theme`). |
+| `unstyled` | `boolean` | `false` | Disables `@layer ilamy.theme` visual styles while keeping grid layout geometry. See [Styling & Themes](/docs/customization/styling). |
+| `slotProps` | `CalendarSlotProps` | `undefined` | Per-part `{ className, style }` overrides (`header`, `viewHeader`, `cellDisabled`, `cellNonBusiness`, etc.). See [Styling & Themes](/docs/customization/styling). |
+| `slots` | `CalendarSlots` (framework-typed) | `undefined` | Replaces up to 8 UI regions (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, `currentTimeIndicator`). See [Slots & Custom UI](/docs/customization/components). |
+| `className` | `string` | `undefined` | Custom CSS class applied to the root calendar element. |
+
+### Event & Cell Callbacks
+
+In **Vue**, **Svelte**, and **Angular**, every callback works either as an option/prop (`onEventClick`, etc.) or native framework event listener (`@event-click` / `(eventClick)`).
 
 | Prop | Type | Description |
-|------|------|-------------|
-| `onEventClick` | `(event: CalendarEvent) => void` | Called when an event is clicked |
-| `onCellClick` | `(info: CellInfo) => void` | Called when a date cell is clicked. Receives a `CellInfo` object with `start`, `end` (`IsoDateString`), `allDay`, `isOutsideMonth`, and optional `resource`. |
-| `onRangeSelect` | `(selection: CellInfo, openEventForm: (input: OpenEventFormInput) => void) => void` | Called when a `dragToCreate` range selection completes in `interactionPlugin`. Omit to open the built-in event form prefilled with `selection`. |
-| `isCellDisabled` | `(info: CellInfo) => boolean` | Return `true` to disable a cell: blocks event-creation clicks, rejects drops onto the cell, and grays it out. |
-| `getCellClassName` | `(info: CellInfo) => string` | Return extra CSS classes for a cell from custom logic (unavailability styling, on-call windows, etc.). Receives the same `CellInfo` as `onCellClick`. Unlike `isCellDisabled`, this is purely visual: cells stay clickable and keep accepting drops. Return `''` for cells you do not want to style. |
-| `onMoreEventsClick` | `(day: IsoDateString, events: CalendarEvent[]) => void` | Called when the "+N more" overflow indicator in a day cell is clicked, receiving the cell's day ISO string and its full event list. Replaces the built-in overflow dialog; alternatively swap [`slots.moreEventsDialog`](/docs/customization/components#supported-region-slots). |
-| `onViewChange` | `(view: CalendarView) => void` | Called when the calendar view changes. `CalendarView` is `string`, so plugin views (e.g. `'agenda'`, `'year'`) are included |
-| `onEventAdd` | `(event: CalendarEvent) => void` | Called when a new event is created |
-| `onEventUpdate` | `(event: CalendarEvent) => void` | Called when an existing event is updated |
-| `onEventDelete` | `(event: CalendarEvent) => void` | Called when an event is deleted |
-| `onEventsChange` | `(change: EventsChange) => void` | Called once per user action with every stored row it touched (`added`, `updated`, `deleted`), for saving a recurring edit as one unit. The per-row callbacks above still fire. See [onEventsChange](#oneventschange) |
-| `onDateChange` | `(date: IsoDateString, range: DateRange) => void` | Called when the calendar date changes or the view changes, through the buttons, the date picker or `selectDate`, `nextPeriod`, `prevPeriod`, `today` and `setView` on the ref or the hook. `setCurrentDate` does not call it. The `range` contains the visible date range for the current view (trimmed to visible days when `hiddenDays` is set). When date and view change together (e.g. clicking a day in the year view), it fires once with the final date and range. |
-
-## Examples
-
-### With Event Handlers
-
-```tsx title="Event Handlers Example"
-import { IlamyCalendar } from '@ilamy/calendar/react';
-
-function MyCalendar() {
-  const handleEventClick = (event) => {
-    console.log('Event clicked:', event);
-    // Open event details modal, navigate to event page, etc.
-  };
-
-  const handleDateClick = (info) => {
-    console.log('Date clicked:', info.start, info.end);
-    // Create new event, switch to day view, etc.
-    // info contains: { start: IsoDateString, end: IsoDateString, resource?: Resource, allDay?: boolean }
-  };
-
-  const handleViewChange = (view) => {
-    console.log('View changed to:', view);
-    // Update URL, track analytics, etc.
-  };
-
-  return (
-    <IlamyCalendar
-      events={events}
-      firstDayOfWeek="monday"
-      onEventClick={handleEventClick}
-      onCellClick={handleDateClick}
-      onViewChange={handleViewChange}
-    />
-  );
-}
-```
-
-### Internationalization
-
-The calendar supports comprehensive internationalization including locale-based formatting, partial translation objects, and custom `translations` functions. For detailed documentation and examples, see the [Internationalization guide](/docs/features/internationalization).
-
-### Time Format Configuration
-
-Configure whether times are displayed in 12-hour or 24-hour format in week and day views.
-
-```tsx title="12-Hour and 24-Hour Time Formats"
-import { IlamyCalendar } from '@ilamy/calendar/react';
-
-function MyCalendar() {
-  return (
-    <>
-      {/* 12-hour format (default): displays as "1:00 PM", "2:30 PM" */}
-      <IlamyCalendar
-        events={events}
-        initialView="week"
-        timeFormat="12-hour"
-      />
-
-      {/* 24-hour format: bars and the form show "13:00", "14:30"; the hour gutter shows "13", "14" */}
-      <IlamyCalendar
-        events={events}
-        initialView="week"
-        timeFormat="24-hour"
-      />
-    </>
-  );
-}
-```
-
-### Custom Event Rendering
-
-```tsx title="Custom Event Slot"
-import type { EventSlotContext } from '@ilamy/calendar';
-import { IlamyCalendar } from '@ilamy/calendar/react';
-
-function CustomEvent({ event }: EventSlotContext) {
-  return (
-    <div className="px-2 py-1 rounded bg-blue-100 text-blue-800">
-      <div className="font-semibold">{event.title}</div>
-      <div className="text-xs">{event.description}</div>
-    </div>
-  );
-}
-
-function CustomCalendar() {
-  return (
-    <IlamyCalendar
-      events={events}
-      slots={{ event: CustomEvent }}
-      onEventClick={(event) => alert(`Clicked: ${event.title}`)}
-      onCellClick={(info) => console.log('Selected date:', info.start, info.end)}
-    />
-  );
-}
-```
-
-### Drawing a cut event
-
-A booking longer than the row it starts in is drawn as one bar per row, and
-`slots.event` runs once for each. `segment` says which slice you have,
-so you can square the cut edge and round the real one:
-
-```tsx
-<IlamyCalendar
-  events={events}
-  slots={{
-    event: ({ event, segment }) => (
-      <div
-        className={cn(
-          'px-2 py-1 bg-blue-100 text-blue-800',
-          segment.isStart ? 'rounded-l' : 'rounded-l-none',
-          segment.isEnd ? 'rounded-r' : 'rounded-r-none'
-        )}
-      >
-        {event.title}
-      </div>
-    ),
-  }}
-/>
-```
-
-`isStart` is `true` when this bar holds the event's real start, `isEnd` when it
-holds the real end. Both are `true` for an event that fits in one row. The names
-and their meaning match FullCalendar's event render hook, so a renderer written
-against that behaves the same here.
-
-### Keeping the title in view
-
-When a long event is scrolled partly out of view (a booking that started
-before the visible part of a resource timeline, or a shift that began above
-the scrolled time grid), the default event content keeps its title on the
-visible part of the bar. The title slides along the bar and stops at its end,
-never past it, and the mirror drawn while you drag the event does the same.
-FullCalendar's default event content behaves the same way. The title also
-stays in view when a calendar taller than the window scrolls with the page,
-below the view header if `stickyViewHeader` pins it there. FullCalendar only
-does that with `height: 'auto'`, where it has no scroller of its own.
-
-A custom `slots.event` owns its markup, so nothing in it sticks unless you ask.
-Each grid publishes, as two CSS custom properties on its scroll viewport, how
-far into it the reader cannot see: past its own sticky resource column and
-header, and past whatever hides it from outside (the top of the window, or a
-view header pinned there, when a calendar taller than the window scrolls with
-the page):
-
-| Property | Value |
-|---|---|
-| `--ilamy-sticky-left` | The widest sticky column (the resource column, the time or date gutter, or the "All day" label), or how far the grid is scrolled off the left of the window, whichever is further |
-| `--ilamy-sticky-top` | The sticky view header, or how far the page has scrolled the grid under the window's top or a header pinned there, whichever is further; `0px` when nothing covers it |
-
-They update as the page or any scrolling container around the calendar scrolls.
-
-Offset a sticky title by them. Offsetting it by `0` would pin it under the
-resource column instead of beside it:
-
-```tsx
-<IlamyCalendar
-  events={events}
-  slots={{
-    event: ({ event }) => (
-      <div className="h-full px-1 bg-blue-100 text-blue-800">
-        <span className="sticky left-(--ilamy-sticky-left) top-(--ilamy-sticky-top) inline-block max-w-full">
-          {event.title}
-        </span>
-      </div>
-    ),
-  }}
-/>
-```
-
-- **`inline-block max-w-full`**: a title as wide as its bar has no room to slide.
-- **No `overflow: hidden` between the title and the bar.** A sticky element
-  sticks to its nearest ancestor with `overflow` set to `hidden`, `scroll`,
-  `auto` or `overlay`
-  ([MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/position#sticky)).
-  Under one of those it never moves. Use `overflow: clip` to hide overflow instead.
-- **Outside a grid (the "+N more" dialog, the drag overlay) the properties are
-  unset.** There `left`/`top` fall back to `auto`, so the title stays where it is.
-
-### Custom Event Bar Height
-
-By default, event bars in month view are 24px tall — enough for a single line of text. Use `eventHeight` to increase the height and show more content, such as a title and time range on separate lines. Pair with `slots.event` for full control over what's displayed.
-
-```tsx title="Multi-Line Event Bars"
-import { IlamyCalendar } from '@ilamy/calendar/react';
-
-function MyCalendar() {
-  return (
-    <IlamyCalendar
-      events={events}
-      eventHeight={48}
-      slots={{
-        event: ({ event }) => (
-          <div className="h-full w-full bg-blue-500 text-white px-1 rounded-md overflow-clip">
-            <p className="text-xs font-semibold">{event.title}</p>
-            <p className="text-[10px] opacity-80">
-              {new Date(event.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} –{' '}
-              {new Date(event.end).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-            </p>
-          </div>
-        ),
-      }}
-    />
-  );
-}
-```
-
-:::note
-`eventHeight` affects month view, resource month view, and resource week horizontal view. Day and week views use percentage-based heights that scale with event duration and are unaffected.
-:::
-
-### Loading events
-
-Pass a function as `events` and the calendar calls it with the visible range, so you load only what is on screen. In month view the range includes the leading and trailing days of the neighbouring months, and `end` is exclusive.
-
-```tsx title="Events from an API"
-import type { EventsFetcher } from '@ilamy/calendar';
-import { IlamyCalendar } from '@ilamy/calendar/react';
-import { useState } from 'react';
-
-const fetchEvents: EventsFetcher = async ({ startStr, endStr }, { signal }) => {
-  const response = await fetch(`/api/events?start=${startStr}&end=${endStr}`, { signal });
-  if (!response.ok) throw new Error('Could not load events');
-  return response.json();
-};
-
-function LoadedCalendar() {
-  const [isLoading, setIsLoading] = useState(false);
-
-  return (
-    <>
-      {isLoading && <Spinner />}
-      <IlamyCalendar
-        events={fetchEvents}
-        loading={setIsLoading}
-        onEventsError={(error) => console.error(error)}
-      />
-    </>
-  );
-}
-```
-
-- The calendar fetches again when you navigate outside the range it last fetched, when `timezone` changes, and when you call `refetchEvents()` from [`useIlamyCalendarContext`](/docs/components/use-ilamy-calendar-context). Set `lazyFetching={false}` to fetch on every navigation.
-- A request that is replaced by a newer one is aborted through `signal` and its result is ignored, even if your function never looks at the signal.
-- If a fetch fails, the events already on screen stay and `onEventsError` is called. The next navigation tries again.
-- Edits made in the calendar show immediately and are reported through `onEventAdd`, `onEventUpdate`, `onEventDelete` and `onEventsChange`. The next fetch replaces what the calendar holds with what your function returns, so save changes to your server before it runs.
-- Passing a new function on each render does not refetch. Call `refetchEvents()` when your query changes (a filter, a different calendar).
-- If `events` becomes an array while a fetch is in flight, that fetch's result is dropped and never lands on the array. Switching back to a function fetches again.
-- With the recurrence plugin, return the series rows (with their overrides and `exdates`) whose recurrence intersects the range, not only rows whose first occurrence overlaps it. The calendar expands a series from its row, so a series your function leaves out disappears, including its later occurrences.
-- Several event sources and JSON feed URLs are not supported.
-
-### Controlling the calendar from outside
-
-Pass a `ref` to drive the calendar from your own toolbar, a sidebar or a "jump to" button. `ref.current` is the same object [`useIlamyCalendarContext`](/docs/components/use-ilamy-calendar-context) returns, so the names are the same.
-
-:::note[Using Vue, Svelte, Solid, or Angular?]
-Other frameworks expose native equivalents instead of a React hook: Vue template refs (`VueIlamyCalendarExposed`) & `useIlamyCalendar`, Svelte `mountIlamyCalendar` & `createIlamyCalendar`, Solid `ref` (`MountedCalendar`) & `createIlamyCalendar`, and Angular `#cal` (`IlamyCalendarElement`) & `createAngularCalendar`. See [Framework Alternatives](/docs/components/use-ilamy-calendar-context#using-vue-svelte-solid-or-angular).
-:::
-
-```tsx title="A toolbar outside the calendar"
-import { IlamyCalendar, type IlamyCalendarApi } from '@ilamy/calendar/react';
-import { useRef } from 'react';
-
-function Planner() {
-  const calendarRef = useRef<IlamyCalendarApi>(null);
-
-  return (
-    <>
-      <button onClick={() => calendarRef.current?.prevPeriod()}>Back</button>
-      <button onClick={() => calendarRef.current?.today()}>Today</button>
-      <button onClick={() => calendarRef.current?.nextPeriod()}>Forward</button>
-      <button onClick={() => calendarRef.current?.setView('week')}>Week</button>
-      <button onClick={() => calendarRef.current?.scrollToTime('13:30')}>
-        Jump to 1:30 pm
-      </button>
-      <IlamyCalendar events={events} ref={calendarRef} />
-    </>
-  );
-}
-```
-
-- `ref` is a regular prop in React 19, so no `forwardRef` is needed.
-- `ref.current` is `null` until the calendar has mounted. Read it in event handlers and effects, not while rendering.
-- It always holds the latest state: `ref.current.currentDate` is the new date after `nextPeriod()`. `ref.current.events` holds the events in the visible range, the same as the hook's `events`.
-- To jump to a date, call `selectDate(date)` (FullCalendar's `gotoDate`): it calls `onDateChange`, so a URL or sidebar kept in sync from that callback follows. `setCurrentDate(date)` moves the calendar silently and never calls `onDateChange`.
-- `scrollToTime` acts on the view that is showing. A view you open afterwards starts where `scrollTime` puts it.
-
-### Initial View and Event Lifecycle
-
-```tsx title="Advanced Calendar Configuration"
-import { IlamyCalendar } from '@ilamy/calendar/react';
-import type { CalendarEvent, DateRange, IsoDateString } from '@ilamy/calendar';
-import { useState } from 'react';
-
-function AdvancedCalendar() {
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
-
-  const handleEventAdd = (event: CalendarEvent) => {
-    console.log('New event added:', event);
-    setEvents(prev => [...prev, event]);
-    // Save to your backend API
-  };
-
-  const handleEventUpdate = (updatedEvent: CalendarEvent) => {
-    console.log('Event updated:', updatedEvent);
-    setEvents(prev =>
-      prev.map(event =>
-        event.id === updatedEvent.id ? updatedEvent : event
-      )
-    );
-    // Update in your backend API
-  };
-
-  const handleEventDelete = (deletedEvent: CalendarEvent) => {
-    console.log('Event deleted:', deletedEvent);
-    setEvents(prev =>
-      prev.filter(event => event.id !== deletedEvent.id)
-    );
-    // Delete from your backend API
-  };
-
-  const handleDateChange = (date: IsoDateString, range: DateRange) => {
-    console.log('Date changed to:', date);
-    console.log('Visible range:', range.start, 'to', range.end);
-    // Load events for the visible date range
-    // fetchEventsForRange(range.start, range.end);
-  };
-
-  return (
-    <IlamyCalendar
-      events={events}
-      initialView="week" // Start with week view
-      onEventAdd={handleEventAdd}
-      onEventUpdate={handleEventUpdate}
-      onEventDelete={handleEventDelete}
-      onDateChange={handleDateChange}
-      onEventClick={(event) => console.log('Event clicked:', event)}
-      onCellClick={(info) => console.log('Cell clicked:', info.start, info.end)}
-    />
-  );
-}
-```
-
-## View Options
-
-The calendar supports multiple view modes that you can set using the `initialView` prop.
-
-### Month View
-
-Traditional monthly calendar showing the entire month at a glance.
-
-```tsx
-<IlamyCalendar initialView="month" events={events} />
-```
-
-### Week View
-
-Weekly view showing 7 days with detailed time slots.
-
-```tsx
-<IlamyCalendar initialView="week" events={events} />
-```
-
-### Day View
-
-Single day view with hourly rows, or finer with `slotDuration={30}` or `{15}`, for detailed scheduling.
-
-```tsx
-<IlamyCalendar initialView="day" events={events} />
-```
-
-### Year View
-
-Annual overview showing all 12 months for long-term planning. Provided by the opt-in [`yearPlugin()`](/docs/plugins/year).
-
-```tsx
-import { yearPlugin } from '@ilamy/calendar/plugins/year';
-
-const plugins = [yearPlugin()];
-
-<IlamyCalendar initialView="year" events={events} plugins={plugins} />
-```
-
-## Business Hours
-
-Shade working days and hours on the calendar grid (and optionally hide closed hours with `hideNonBusinessHours`). Matching FullCalendar, `businessHours` provides visual shading only by default — opt into hard enforcement with `disableNonBusinessHours`.
-
-```tsx title="Configuring Business Hours"
-import { IlamyCalendar } from '@ilamy/calendar/react';
-
-function BusinessCalendar() {
-  return (
-    <IlamyCalendar
-      events={events}
-      businessHours={{
-        daysOfWeek: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
-        startTime: 9,  // 9 AM
-        endTime: 17,   // 5 PM
-      }}
-      disableNonBusinessHours
-    />
-  );
-}
-```
-
-### Split Shifts Support
-
-You can define multiple business hour ranges for the same day (split shifts) by providing an array of `BusinessHours` objects. This allows for scheduled breaks or multiple working sessions. Sub-hour `'HH:mm'` boundaries work here too (e.g. a `'09:15'`–`'12:15'` morning shift).
-
-Note that each range is checked independently — adjacent ranges do not merge. A time slot that straddles the seam between two touching ranges (e.g. an hour slot over 12:00–13:00 with ranges ending and starting at `'12:30'`) counts as non-business. If the combined window is really one continuous range, define it as one.
-
-```tsx title="Configuring Split Shifts"
-<IlamyCalendar
-  events={events}
-  businessHours={[
-    {
-      daysOfWeek: ['monday', 'wednesday', 'friday'],
-      startTime: 9,  // Morning shift
-      endTime: 12,
-    },
-    {
-      daysOfWeek: ['monday', 'wednesday', 'friday'],
-      startTime: 14, // Afternoon shift
-      endTime: 18,
-    }
-  ]}
-/>
-```
-
-### daysOfWeek
-
-Array of day names that count as business days.
-
-**Type:** `WeekDays[]` (`'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday'`)
-**Default:** `['monday', 'tuesday', 'wednesday', 'thursday', 'friday']` (when passing a single `BusinessHours` object)
-
-When passing an **array** of `BusinessHours` objects, each entry must include `daysOfWeek` (entries that omit it are ignored, matching FullCalendar).
-
-### startTime
-
-Inclusive start boundary. Use a whole number (`0`–`24`) for on-the-hour boundaries or an `'HH:mm'` string for sub-hour boundaries such as `'09:15'`. Fractional numbers are not supported and round to the nearest whole hour. Outside hours are shaded, and blocked when `disableNonBusinessHours` is set.
-
-**Type:** `number (0-24) | string ('HH:mm')`
-**Default:** `9`
-
-### endTime
-
-Exclusive end boundary (`'24:00'` or `24` represents end of day). Accepts the same formats as `startTime`.
-
-**Type:** `number (0-24) | string ('HH:mm')`
-**Default:** `17`
-
-Malformed or out-of-range strings (`'9am'`, `'9:99'`, `'25:00'`) are ignored and fall back to the defaults (9 for `startTime`, 17 for `endTime`).
-
-```tsx title="Sub-Hour Business Hours"
-<IlamyCalendar
-  events={events}
-  slotDuration={15}
-  businessHours={{
-    daysOfWeek: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
-    startTime: '09:15',
-    endTime: '17:15',
-  }}
-/>
-```
-
-A time slot is interactive only when it fits entirely inside business hours. On grids coarser than the boundary — for example default one-hour cells with a `'09:15'` start — the partially-covered slot counts as non-business, so the calendar never allows a booking that violates the boundary. Set `slotDuration` to match your finest boundary (as above) for exact behavior.
-
-### hideNonBusinessHours
-
-When enabled, the calendar will only display the hours defined in the `businessHours` configuration, hiding the rest of the day. This is supported in Day and Week views (both vertical and horizontal orientations). With sub-hour boundaries, the hour rows hosting a boundary stay visible (a `'09:15'` start keeps the 9:00 row on screen); slots outside the boundary within those rows are simply disabled.
-
-**Type:** `boolean`
-**Default:** `false`
-
-```tsx title="Hiding Non-Business Hours"
-<IlamyCalendar
-  events={events}
-  hideNonBusinessHours={true}
-  businessHours={{
-    daysOfWeek: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
-    startTime: 8,
-    endTime: 18,
-  }}
-/>
-```
-
-## Visible hours
-
-`slotMinTime` and `slotMaxTime` choose the clock range the hour grids show: day, week, and the resource hour views in both orientations. Month, year, agenda and `weekViewGranularity: 'daily'` are unaffected. `slotMaxTime` is exclusive, so `'18:00'` ends after the 5 PM row.
-
-```tsx title="Showing 8 AM to 6 PM"
-<IlamyCalendar events={events} slotMinTime="08:00" slotMaxTime="18:00" />
-```
-
-- An event outside the range is not drawn. One that crosses an edge is clipped to it; the event itself keeps its real start and end.
-- A bound inside an hour (`'08:30'`) shows that whole hour row.
-- Combined with `hideNonBusinessHours`, the grid shows the overlap of the two ranges.
-- The current-time line is drawn only while now is inside the range, and a `scrollTime` before `slotMinTime` opens at the top.
-- Values run from `'00:00'` to `'24:00'` within one day. An invalid value, or a `slotMaxTime` that is not after `slotMinTime`, shows the whole day and logs one `console.warn` naming the prop.
-
-## Hidden Days
-
-Hide specific weekdays. A hidden day gets no column or row, and the remaining days expand to fill the available space. It applies to the month, week and day views, with or without resources and in every orientation, but not to the year view or the agenda view.
-
-In the day view, previous, next and today skip hidden days, and the view opens on the next visible day when it is given a hidden one. In the week view the title names only the days that are drawn.
-
-```tsx title="Hiding Weekends"
-import { IlamyCalendar } from '@ilamy/calendar/react';
-
-function BusinessWeekCalendar() {
-  return (
-    <IlamyCalendar
-      events={events}
-      initialView="week"
-      hiddenDays={['saturday', 'sunday']}
-    />
-  );
-}
-```
-
-```tsx title="Hiding a Single Day"
-<IlamyCalendar
-  events={events}
-  initialView="week"
-  hiddenDays={['friday']}
-/>
-```
-
-`weekends={false}` is shorthand for hiding Saturday and Sunday:
-
-```tsx title="Hiding Weekends with weekends"
-<IlamyCalendar events={events} initialView="month" weekends={false} />
-```
-
-An event that runs across a hidden day is drawn as one bar over the days that are drawn. One that starts or ends on a hidden day is cut at the nearest day that is drawn (`isStart` or `isEnd` in `slots.event`'s `segment` is `false` there), and one that lies wholly on hidden days is not drawn.
-
-:::note
-Events that fall on hidden days are not deleted — they simply aren't visible while those days are hidden. They are still returned by your callbacks and shown by the year view and the agenda view.
-:::
-
-## Moving and resizing events
-
-Events can be dragged to another time, day or resource, resized by dragging an edge, and created by dragging across empty cells using `@ilamy/calendar/plugins/interaction` (`interactionPlugin`). Without the plugin, events remain clickable (`onEventClick`) and read-only to pointer drags.
-
-```tsx title="Enable drag, resize, and drag-to-create with interactionPlugin"
-import { IlamyCalendar } from '@ilamy/calendar/react';
-import { interactionPlugin } from '@ilamy/calendar/plugins/interaction';
-
-const plugins = [
-  interactionPlugin({
-    draggableEvents: true,
-    resizableEvents: 'end',
-    dragToCreate: true,
-  }),
-];
-
-export function InteractiveCalendar() {
-  return (
-    <IlamyCalendar
-      events={[
-        { id: 'locked', title: 'Booked', start: '2025-03-12T09:00:00.000Z', end: '2025-03-12T10:00:00.000Z', editable: false },
-        { id: 'free', title: 'Tentative', start: '2025-03-12T11:00:00.000Z', end: '2025-03-12T12:00:00.000Z' },
-      ]}
-      plugins={plugins}
-    />
-  );
-}
-```
-
-| Where | Option / Flag | Controls |
 |---|---|---|
-| Plugin (`interactionPlugin`) | `draggableEvents`, `resizableEvents` (`'none' \| 'start' \| 'end' \| 'both'`), `dragToCreate`, `snapDuration` | Moving (`true` by default), edge handles (`'end'` by default), range selection (`false` by default), and pointer snap size |
-| Event (`CalendarEvent`) | `editable`, `startEditable`, `durationEditable` | Per-event overrides (`false` disables moving/resizing even when the plugin enables them) |
-
-Drag an event's end edge (revealed with a 3-dot grip on hover) to change when it ends, or set `resizableEvents: 'start'` / `'both'` in `interactionPlugin`. Time grids snap the edge to the slot, day grids to whole days. A resize stays in its grid and keeps the event's resource. Resizing needs a mouse or a pen; on a touch screen events can be moved but not resized.
-
-`snapDuration` in `interactionPlugin` (`15` or `30` minutes) lets drags, resizes, and range selections snap finer than the slot. It applies in the vertical time grids and in the horizontal resource timeline. With `slotDuration={60}` and `snapDuration: 15` an event dropped halfway down an hour row lands on the half hour. See [Interaction Plugin](/docs/plugins/interaction) for full option details.
-
-```tsx title="Resizable from both edges, quarter-hour snapping"
-const plugins = [
-  interactionPlugin({
-    resizableEvents: 'both',
-    snapDuration: 15,
-  }),
-];
-
-<IlamyCalendar
-  events={events}
-  initialView="week"
-  slotDuration={60}
-  plugins={plugins}
-/>
-```
-
-`eventAllow` vetoes a placement while an event is dragged or resized, and again when it is dropped. `dropInfo` is `{ start, end, allDay, resourceId? }` and `draggedEvent` is the event before the drag. A refused placement draws no preview and shows the not-allowed cursor, and releasing there changes nothing. It does not apply to the event form or to drag-to-create.
-
-```tsx title="No placements in the past, and none on a closed room"
-const plugins = [interactionPlugin()];
-
-<IlamyCalendar
-  events={events}
-  resources={rooms}
-  plugins={plugins}
-  eventAllow={(dropInfo) =>
-    new Date(dropInfo.start) >= new Date() && dropInfo.resourceId !== 'closed-room'
-  }
-/>
-```
-
-What a drop does:
-
-- **A move keeps the event's length on the clock.** An event moved across a daylight-saving change does not grow or shrink by an hour, and `delta` equals `endDelta` in [`onEventsChange`](#oneventschange).
-- **An all-day event dropped on a time slot becomes a timed event** that starts at that slot and lasts one hour, wherever on the bar you grabbed it. The hour is fixed, as FullCalendar's `defaultTimedEventDuration` is by default.
-- **A timed event dropped on the all-day row becomes all-day** and covers that one day, ending at the next midnight.
-- **A multi-day all-day event keeps its whole days** when it moves.
-- **Dropping an event where it already is changes nothing.** No callback fires and the recurring scope dialog does not open.
-- **A disabled cell or constraint refuses the drop**: a cell `isCellDisabled` returns `true` for, or outside `businessHours` when `disableNonBusinessHours` is set.
-
-An event bar can be focused with the keyboard, and Enter or Space opens it, the same as a click (`onEventClick` runs, and `disableEventClick` is honoured). A key pressed inside your own `slots.event` content is left to that content. Moving and resizing need a pointer for now.
-
-## Formatting times and dates
-
-Six props change how the calendar writes times and dates. Each takes `Intl.DateTimeFormat` options and uses the calendar's `locale` and `timezone`. Leave one unset and that text is written as it always was.
-
-| Prop | Formats |
-|---|---|
-| `slotHeaderFormat` | The hour labels in the time gutter |
-| `eventTimeFormat` | The time on an event bar |
-| `displayEventTime` / `displayEventEnd` | Whether the bar shows a time (`true` by default), and whether it runs to the end (`false` in month, `true` in time-grid by default) |
-| `dayHeaderFormat` | The day headers. The formatted text is the whole header, so `{ weekday: 'long' }` gives "Wednesday" with no day number |
-| `titleFormat` | The title in the header. A week or a custom range is written with `formatRange`; month view formats its first to last day, year view its whole year |
-
-```tsx title="French week view with 24-hour labels and end times"
-<IlamyCalendar
-  events={events}
-  initialView="week"
-  locale="fr"
-  slotHeaderFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
-  eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
-  displayEventEnd
-  dayHeaderFormat={{ weekday: 'short', day: 'numeric' }}
-  titleFormat={{ month: 'long', year: 'numeric' }}
-/>
-```
-
-Only the options object is supported: no format strings or functions. Use `slots.hour` or `slots.event` for anything else.
-
-`weekNumbers` and `weekNumberCalculation` control week numbers. By default the week and resource-week headers show one and the month view shows none; `weekNumbers` adds a number to each month row and `weekNumbers={false}` removes them all. A week is numbered by its first drawn day, so the header, the month row and a `hiddenDays` week agree. `weekNumberCalculation="ISO"` counts ISO 8601 weeks; it does not make weeks start on Monday, `firstDayOfWeek` does.
-
-```tsx
-<IlamyCalendar events={events} weekNumbers weekNumberCalculation="ISO" firstDayOfWeek="monday" />
-```
-
-## Custom Hour Labels
-
-Customize how hour labels are displayed in the time gutter of day and week views using `slots.hour`:
-
-```tsx title="Custom Hour Labels"
-import type { HourSlotContext } from '@ilamy/calendar';
-import { IlamyCalendar } from '@ilamy/calendar/react';
-
-function CustomHour({ date }: HourSlotContext) {
-  const d = new Date(date);
-  return (
-    <div className="flex flex-col items-center">
-      <span className="text-sm font-medium">
-        {d.toLocaleTimeString([], { hour: 'numeric', hour12: true })}
-      </span>
-      <span className="text-xs text-muted-foreground">
-        {d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
-      </span>
-    </div>
-  );
-}
-
-function MyCalendar() {
-  return (
-    <IlamyCalendar
-      events={events}
-      initialView="week"
-      slots={{ hour: CustomHour }}
-    />
-  );
-}
-```
-
-## Custom Current Time Indicator
-
-You can fully customize the "current time" line that appears in day and week views using `slots.currentTimeIndicator`.
-
-Branch on `axis`: horizontal resource hour grids (resource day/week horizontal) pass `axis === 'horizontal'` and expect a **vertical** line positioned with `left`; vertical day/week grids pass `axis === 'vertical'` and expect a **horizontal** line positioned with `top`. Ignoring `axis` draws a horizontal line in every view, which renders incorrectly in horizontal resource grids.
-
-```tsx title="Resource-Aware Custom Current Time Indicator"
-import type { CurrentTimeIndicatorSlotContext } from '@ilamy/calendar';
-import { IlamyCalendar } from '@ilamy/calendar/react';
-
-const CustomIndicator = ({ currentTime, resource, axis }: CurrentTimeIndicatorSlotContext) => {
-  const label = new Date(currentTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  // The indicator renders once per resource row, so show the badge only for the
-  // first resource to avoid repeating identical time badges. Non-resource
-  // calendars have no `resource`, so the badge still shows there.
-  const showBadge = !resource || resource.id === 'primary';
-
-  if (axis === 'horizontal') {
-    // Vertical line for horizontal resource hour grids
-    return (
-      <div className="relative h-full w-0.5 pointer-events-none flex flex-col items-center">
-        {showBadge && (
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 bg-red-500 text-white text-xs px-1.5 py-0.5 rounded-b-md">
-            {label}
-          </div>
-        )}
-        <div className="flex-1 w-0.5 bg-red-500" />
-      </div>
-    );
-  }
-
-  // Horizontal line for vertical day/week grids
-  return (
-    <div className="relative w-full h-0.5 pointer-events-none flex items-center">
-      {showBadge && (
-        <div className="absolute left-0 top-1/2 -translate-y-1/2 bg-red-500 text-white text-xs px-1.5 py-0.5 rounded-r-md">
-          {label}
-        </div>
-      )}
-      <div className="flex-1 h-0.5 bg-red-500" />
-    </div>
-  );
-};
-
-<IlamyCalendar
-  nowIndicator
-  slots={{ currentTimeIndicator: CustomIndicator }}
-/>
-```
-
-### CurrentTimeIndicatorSlotContext
-
-The slot receives a context object with the following properties:
-
-- `currentTime` - Current date/time as an `IsoDateString`
-- `rangeStart` - Start of the current view range (`IsoDateString`)
-- `rangeEnd` - End of the current view range (`IsoDateString`)
-- `progress` - Percentage (0-100) representing the current time's position within the grid
-- `resource` - The current resource (in resource calendars)
-- `view` - The active view name ('day' or 'week')
-- `axis` - `'vertical' | 'horizontal'`. Vertical draws across vertical day/week grids; horizontal draws vertically inside horizontal resource hour grids. The positioning wrapper (`top: ${progress}%` or `left: ${progress}%`) is applied automatically.
-
-## Custom Event Form
-
-Replace the default event form with your own custom implementation using `slots.eventForm`. This gives you full control over the event creation and editing experience.
-
-```tsx title="Custom Event Form Implementation"
-import type { CalendarEvent, EventFormSlotContext } from '@ilamy/calendar';
-import { IlamyCalendar } from '@ilamy/calendar/react';
-
-const CustomEventForm = ({
-  open,
-  event,
-  initialStart,
-  initialEnd,
-  onAdd,
-  onUpdate,
-  onDelete,
-  onClose,
-}: EventFormSlotContext) => {
-  if (!open) return null;
-
-  const handleSubmit = (formData: FormData) => {
-    const payload = {
-      title: String(formData.get('title') ?? ''),
-      start: initialStart,
-      end: initialEnd,
-    };
-
-    if (event) {
-      onUpdate(event.id, payload);
-    } else {
-      onAdd(payload);
-    }
-    onClose();
-  };
-
-  return (
-    <dialog open={open} className="modal">
-      <form onSubmit={(e) => {
-        e.preventDefault();
-        handleSubmit(new FormData(e.currentTarget));
-      }}>
-        <input
-          name="title"
-          defaultValue={event?.title}
-          placeholder="Event title"
-        />
-        <div className="actions">
-          {event && onDelete && (
-            <button type="button" onClick={() => {
-              onDelete(event.id);
-              onClose();
-            }}>Delete</button>
-          )}
-          <button type="button" onClick={onClose}>Cancel</button>
-          <button type="submit">
-            {event ? 'Update' : 'Create'}
-          </button>
-        </div>
-      </form>
-    </dialog>
-  );
-};
-
-function MyCalendar() {
-  return (
-    <IlamyCalendar
-      events={events}
-      slots={{ eventForm: CustomEventForm }}
-    />
-  );
-}
-```
-
-### EventFormSlotContext Properties
-
-- `open` - Boolean indicating if the form should be visible
-- `event` - The event being edited (`null` for new events)
-- `initialStart` / `initialEnd` / `initialAllDay` / `initialResourceId` - Prefilled bounds for the dialog
-- `onAdd` - Callback to create a new event
-- `onUpdate` - Callback to update an existing event `(id, updates) => void`
-- `onDelete` - Callback to delete an event `(id) => void`
-- `onClose` - Callback to close the form (required)
-
-## Event Lifecycle Callbacks
-
-Handle event creation, updates, and deletion with powerful callback functions. These callbacks are essential for maintaining your event data and integrating with backend APIs.
-
-### Event Management Callbacks
-
-#### onEventAdd
-
-Triggered when a user creates a new event through the calendar interface.
-
-**Type:** `(event: CalendarEvent) => void`
-
-#### onEventUpdate
-
-Called when an existing event is modified (e.g., dragged or edited).
-
-**Type:** `(event: CalendarEvent) => void`
-
-#### onEventDelete
-
-Invoked when a user deletes an event from the calendar.
-
-**Type:** `(event: CalendarEvent) => void`
-
-#### onEventsChange
-
-Called once per user action, with every stored row the action touched. The three callbacks above report those rows one at a time, and a recurring edit touches several: "edit all events" updates the series and deletes the occurrences that were moved, and "edit this event" updates the series and adds an override. `onEventsChange` reports them together, so a backend can save the action in one transaction, or refuse it as a whole. FullCalendar reports an action once the same way (`eventChange` with `relatedEvents`).
-
-The per-row callbacks still fire. Use one or the other.
-
-**Type:** `(change: EventsChange) => void`
-
-```ts
-interface EventsChange {
-  action: 'add' | 'update' | 'delete' // what the user did
-  event: CalendarEvent                // the event the user acted on, as it was shown before the change
-  scope?: unknown                     // the scope chosen in the plugin's dialog, if any
-  added: CalendarEvent[]              // the rows onEventAdd receives
-  updated: CalendarEvent[]            // the rows onEventUpdate receives
-  deleted: CalendarEvent[]            // the rows onEventDelete receives
-  delta?: { days: number; milliseconds: number } // 'update' only: how far the start moved
-  endDelta?: { days: number; milliseconds: number } // 'update' only: how far the end moved
-  revert: () => void                  // undo the whole action in the calendar's own store
-}
-```
-
-`delta` says how far the event's start moved: whole calendar days plus the change in the time of day on the wall clock (zero when only the title changed). It is `undefined` for an add and a delete. A timed event dropped on an all-day row is measured from the start of its own day. `endDelta` says how far the end moved, the same way: dragging an event's end edge sets only `endDelta`, dragging the start edge sets only `delta`, and moving an event sets both to the same amount (a timed event moved onto the all-day row measures `delta` from the start of its day, so the two can differ). A move keeps the event's length on the clock, so across a daylight-saving change `delta` and `endDelta` are equal. Dropping an event where it already is reports nothing. There is no separate resize callback: a resize is one `onEventsChange` action with its `endDelta`. `event` is the event as it was before the change; the new rows are in `updated`.
-
-`revert()` undoes the action in the calendar's own store: it removes `added`, restores the previous version of every row in `updated` and puts `deleted` back, and it fires no callbacks. If a later action edited one of those rows, that edit is overwritten; rows other actions added or changed are kept. Calling it a second time does nothing. Call it when your server rejects a save. If you control `events`, restore your own state instead, because a new `events` prop replaces the calendar's rows.
-
-With the recurrence plugin, `scope` is a `RecurrenceEditScope` (`'this' | 'following' | 'all'`), exported from `@ilamy/calendar/plugins/recurrence`. The `'all'` scope keeps the series on its weekday, so dragging an occurrence to another day reports only the change in time of day.
-
-```tsx title="Saving each action as one request"
-const plugins = [recurrencePlugin()]
-
-<IlamyCalendar
-  events={events}
-  plugins={plugins}
-  onEventsChange={async (change) => {
-    await fetch('/api/events/changes', {
-      method: 'POST',
-      body: JSON.stringify(change),
-    })
-  }}
-/>
-```
-
-#### onDateChange
-
-Fired when the user navigates to a different date or time period, or when the view changes, and by `selectDate`, `nextPeriod`, `prevPeriod`, `today` and `setView` called from the ref or the hook. It is not fired by `setCurrentDate`, which moves the calendar silently. The second argument provides the visible date range for the current view, enabling efficient data fetching.
-
-**Type:** `(date: IsoDateString, range: DateRange) => void`
-
-### Complete Integration Example
-
-```tsx title="Full Event Lifecycle Management"
-import { IlamyCalendar } from '@ilamy/calendar/react';
-import type { CalendarEvent, DateRange, IsoDateString } from '@ilamy/calendar';
-import { useState } from 'react';
-
-function CalendarWithAPI() {
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  // Handle new event creation
-  const handleEventAdd = async (event: CalendarEvent) => {
-    setLoading(true);
-    try {
-      // Save to backend
-      const response = await fetch('/api/events', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(event)
-      });
-
-      if (response.ok) {
-        const savedEvent = await response.json();
-        setEvents(prev => [...prev, savedEvent]);
-        console.log('Event created successfully:', savedEvent);
-      }
-    } catch (error) {
-      console.error('Failed to create event:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Handle event updates
-  const handleEventUpdate = async (updatedEvent: CalendarEvent) => {
-    setLoading(true);
-    try {
-      const response = await fetch('/api/events/' + updatedEvent.id, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updatedEvent)
-      });
-
-      if (response.ok) {
-        setEvents(prev =>
-          prev.map(event =>
-            event.id === updatedEvent.id ? updatedEvent : event
-          )
-        );
-        console.log('Event updated successfully:', updatedEvent);
-      }
-    } catch (error) {
-      console.error('Failed to update event:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Handle event deletion
-  const handleEventDelete = async (deletedEvent: CalendarEvent) => {
-    setLoading(true);
-    try {
-      const response = await fetch('/api/events/' + deletedEvent.id, {
-        method: 'DELETE'
-      });
-
-      if (response.ok) {
-        setEvents(prev =>
-          prev.filter(event => event.id !== deletedEvent.id)
-        );
-        console.log('Event deleted successfully:', deletedEvent);
-      }
-    } catch (error) {
-      console.error('Failed to delete event:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Handle date navigation and view changes
-  const handleDateChange = async (date: IsoDateString, range: DateRange) => {
-    console.log('Navigating to:', date);
-
-    // Load events for the visible date range
-    try {
-      const response = await fetch(
-        '/api/events?start=' + encodeURIComponent(range.start) +
-        '&end=' + encodeURIComponent(range.end)
-      );
-
-      if (response.ok) {
-        const monthEvents = await response.json();
-        setEvents(monthEvents);
-      }
-    } catch (error) {
-      console.error('Failed to load events for date:', error);
-    }
-  };
-
-  return (
-    <div className="relative">
-      {loading && (
-        <div className="absolute inset-0 bg-white/50 flex items-center justify-center z-10">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-        </div>
-      )}
-
-      <IlamyCalendar
-        events={events}
-        initialView="month"
-        onEventAdd={handleEventAdd}
-        onEventUpdate={handleEventUpdate}
-        onEventDelete={handleEventDelete}
-        onDateChange={handleDateChange}
-        onEventClick={(event) => {
-          // Navigate to event details or open modal
-          console.log('Event clicked:', event);
-        }}
-      />
-    </div>
-  );
-}
-```
-
-## Types
-
-### CalendarEvent Interface
-
-The main event object used throughout the calendar. All events passed to the calendar should conform to this interface.
-
-:::caution[`end` is exclusive]
-An event runs up to, but not including, its `end` (matching [RFC 5545 §3.6.1 `DTEND`](https://www.rfc-editor.org/rfc/rfc5545#section-3.6.1) and the Google Calendar API). For example, an all-day event covering **Jan 13 only** starts at `'2026-01-13T00:00:00Z'` and ends at `'2026-01-14T00:00:00Z'`.
-:::
-
-```typescript title="CalendarEvent (events prop input & output)"
-interface CalendarEvent {
-  id: string | number;     // Unique identifier for the event
-  title: string;           // Display title of the event
-  start: IsoDateString;    // Start (inclusive) — ISO 8601 string with explicit offset (prop inputs also accept Date)
-  end: IsoDateString;      // End (EXCLUSIVE) — ISO 8601 string with explicit offset (prop inputs also accept Date)
-  timezone?: string;       // Optional per-event IANA timezone (e.g. 'America/New_York')
-  description?: string;    // Optional description text
-  location?: string;       // Optional location
-  uid?: string;            // Optional iCalendar UID (used to group recurring series)
-  color?: string;          // Optional text color (hex, rgb, named colors, class names)
-  backgroundColor?: string; // Optional background color (hex, rgb, named colors, class names)
-  allDay?: boolean;        // Whether this is an all-day event
-  resourceId?: string | number;  // Single resource assignment (for resource calendars)
-  resourceIds?: (string | number)[]; // Multiple resource assignment (for cross-resource events)
-  data?: Record<string, unknown>; // Optional custom data (narrow or cast when reading)
-  editable?: boolean;      // Whether this event can be moved and resized. Overrides interactionPlugin defaults
-  startEditable?: boolean; // Whether this event can be moved. Overrides `editable` and interactionPlugin defaults
-  durationEditable?: boolean; // Whether this event can be resized. Overrides `editable` and interactionPlugin defaults
-}
-```
-
-The `events` prop accepts `start` / `end` as an ISO 8601 string or a native `Date`; the calendar normalizes them to canonical ISO 8601 strings with explicit offset (`IsoDateString`), so callbacks and `useIlamyCalendarContext()` always return `IsoDateString`. With the recurrence plugin registered, `rrule`, `recurrenceId`, and `exdates` are also available on this type (see [Recurring Events](/docs/plugins/recurrence)).
-
-### Event Properties Explained
-
-#### Required Properties
-
-- `id` - Must be unique across all events. Used for drag-and-drop and event updates.
-- `title` - The text displayed on the event in the calendar.
-- `start` - When the event begins. Pass an ISO 8601 string or a native `Date`.
-- `end` - When the event ends. Pass an ISO 8601 string or a native `Date`.
-
-#### Optional Properties
-
-- `description` - Additional text shown in custom event renderers and event forms.
-- `backgroundColor` - Bar fill color (e.g. `'#3b82f6'`, `'rgb(59, 130, 246)'`, or Tailwind class).
-- `color` - Bar text color (e.g. `'#ffffff'`).
-- `allDay` - When `true`, the event spans whole days and appears in the all-day row.
-- `editable`, `startEditable`, `durationEditable` - Per-event overrides for moving and resizing. See [Moving and resizing events](#moving-and-resizing-events).
-
-#### `end` is exclusive
-
-An event runs up to, but not including, its `end`, matching [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545) (`DTEND`) and the [Google Calendar API](https://developers.google.com/workspace/calendar/api/v3/reference/events).
-
-| Event | Days it covers |
-|---|---|
-| `2026-01-01T00:00:00Z` to `2026-01-02T00:00:00Z` | Jan 1 |
-| `2026-01-01T00:00:00Z` to `2026-01-02T09:00:00Z` | Jan 1 and Jan 2 |
-| All-day Jan 1 through Jan 3 | `start` Jan 1, `end` Jan 4 |
-
-The built-in event form shows the last day an all-day event covers and stores the exclusive midnight value for you.
-
-### Example Event Objects
-
-```typescript title="Various Event Types"
-// Regular timed event
-const meeting = {
-  id: 'meeting-1',
-  title: 'Team Standup',
-  start: '2026-01-15T09:00:00-05:00',
-  end: '2026-01-15T09:30:00-05:00',
-  description: 'Daily team sync meeting',
-  backgroundColor: '#3b82f6',
-  color: '#ffffff',
-};
-
-// All-day event covering Jan 1. `end` is exclusive, so it is Jan 2.
-const holiday = {
-  id: 'holiday-1',
-  title: 'National Holiday',
-  start: '2026-01-01T00:00:00-05:00',
-  end: '2026-01-02T00:00:00-05:00',
-  allDay: true,
-  backgroundColor: '#ef4444',
-  color: '#ffffff',
-};
-
-// Multi-day event
-const conference = {
-  id: 'conf-1',
-  title: 'Tech Conference',
-  start: '2026-01-20T08:00:00-05:00',
-  end: '2026-01-22T18:00:00-05:00',
-  description: 'Annual technology conference',
-  backgroundColor: '#10b981',
-  color: '#ffffff',
-};
-```
-
-### BusinessHours Interface
-
-Configuration object for highlighting or restricting working days and time ranges. Used with the `businessHours` prop (single object or array for split shifts).
-
-```typescript title="BusinessHours Type Definition"
-interface BusinessHours {
-  // Business days (defaults to Monday–Friday in single-object form)
-  daysOfWeek?: ('monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday')[];
-
-  // When business hours start (inclusive): an hour 0-24, or 'HH:mm'. Default 9
-  startTime?: number | string;
-
-  // When business hours end (exclusive): an hour 0-24, or 'HH:mm'. Default 17
-  endTime?: number | string;
-}
-```
-
-#### Usage Examples
-
-**Standard business hours** (same for all days):
-
-```typescript
-import type { BusinessHours } from '@ilamy/calendar';
-
-const businessHours: BusinessHours = {
-  daysOfWeek: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
-  startTime: 9,
-  endTime: 17,
-};
-
-<IlamyCalendar
-  events={events}
-  businessHours={businessHours}
-/>
-```
-
-**Different hours per day or Split Shifts** (array format):
-
-```typescript
-import type { BusinessHours } from '@ilamy/calendar';
-
-const businessHours: BusinessHours[] = [
-  // Regular shift for some days
-  {
-    daysOfWeek: ['tuesday', 'thursday'],
-    startTime: 10,
-    endTime: 18,
-  },
-  // Split shift (Morning)
-  {
-    daysOfWeek: ['monday', 'wednesday'],
-    startTime: 9,
-    endTime: 12,
-  },
-  // Split shift (Afternoon)
-  {
-    daysOfWeek: ['monday', 'wednesday'],
-    startTime: 14,
-    endTime: 18,
-  },
-  // Weekend hours
-  {
-    daysOfWeek: ['saturday'],
-    startTime: 11,
-    endTime: 15,
-  },
-];
-
-<IlamyCalendar
-  events={events}
-  businessHours={businessHours}
-/>
-```
-
-### CellInfo Interface
-
-Information passed to the `onCellClick`, `isCellDisabled`, and `getCellClassName` callbacks. Uses named properties for better extensibility and clarity.
-
-```typescript title="CellInfo Type Definition"
-interface CellInfo {
-  // Start date/time of the clicked cell (ISO 8601 string with offset)
-  start: IsoDateString;
-
-  // End date/time of the clicked cell (exclusive: the next boundary)
-  end: IsoDateString;
-
-  // Full resource object when clicking a resource calendar cell;
-  // undefined in a regular calendar (optional)
-  resource?: Resource;
-
-  // Whether the clicked cell is an all-day cell (optional). True for month
-  // cells, daily resource grids, and the all-day row of week/day views;
-  // false for timed hour-grid cells
-  allDay?: boolean;
-
-  // True when a month-view cell belongs to the preceding or following month
-  isOutsideMonth?: boolean;
-}
-```
-
-#### Usage Example
-
-Handle cell clicks with the CellInfo object:
-
-```typescript
-import { useIlamyCalendarContext } from '@ilamy/calendar/react';
-import type { CellInfo } from '@ilamy/calendar';
-
-// Inside a component rendered by the calendar (see useIlamyCalendarContext)
-const { openEventForm } = useIlamyCalendarContext();
-
-const handleCellClick = (info: CellInfo) => {
-  const { start, end, resource, allDay } = info;
-  console.log('Cell clicked from', start, 'to', end);
-
-  if (allDay) {
-    console.log('Clicked an all-day cell');
-  }
-
-  // For resource calendars, the full resource object is available
-  if (resource) {
-    console.log('On resource:', resource.id);
-  }
-
-  // Create a new event — assign it to the cell's resource via resourceId
-  openEventForm({ start, end, resourceId: resource?.id, allDay });
-};
-
-<IlamyCalendar
-  events={events}
-  onCellClick={handleCellClick}
-/>
-```
-
-#### Disabling Cells
-
-Use `isCellDisabled` to block interactions on specific cells (holidays, days off,
-past dates, on-call windows, per-resource availability). Returning `true` blocks
-event-creation clicks, rejects drag-and-drop onto the cell, and grays it out.
-
-```typescript
-import type { IsoDateString } from '@ilamy/calendar';
-
-const isHoliday = (dateIso: IsoDateString) =>
-  holidays.includes(dateIso.slice(0, 10));
-
-<IlamyCalendar
-  events={events}
-  isCellDisabled={(info) => isHoliday(info.start)}
-/>
-```
-
-#### Styling Cells
-
-Use `getCellClassName` to add CSS classes to specific cells based on custom logic
-(unavailability styling, on-call windows, highlighting). Unlike `isCellDisabled`,
-this is purely visual: cells stay clickable and keep accepting drops. Return an
-empty string for cells you do not want to style.
-
-```typescript
-import type { IsoDateString } from '@ilamy/calendar';
-
-const isWeekend = (dateIso: IsoDateString) => {
-  const day = new Date(dateIso).getDay();
-  return day === 0 || day === 6;
-};
-
-<IlamyCalendar
-  events={events}
-  getCellClassName={(info) => (isWeekend(info.start) ? 'bg-amber-50' : '')}
-/>
-```
-
-### Styling Parts with `slotProps`
-
-Customize disabled cells, headers, grid cells, event bars, dialogs, or theme variables across any framework using [`slotProps` and `--ilamy-*` CSS tokens](/docs/customization/styling):
-
-```tsx
-import type { CalendarSlotProps } from '@ilamy/calendar';
-
-const slotProps: CalendarSlotProps = {
-  cellDisabled: {
-    className: 'opacity-30 bg-gray-100 cursor-not-allowed',
-  },
-  viewHeader: {
-    className: 'tracking-tight',
-  },
-};
-
-<IlamyCalendar
-  events={events}
-  businessHours={{
-    daysOfWeek: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
-    startTime: 9,
-    endTime: 17,
-  }}
-  slotProps={slotProps}
-/>
-```
+| `onEventClick` | `(event: CalendarEvent) => void` | Fires when an event bar is clicked or activated via keyboard. |
+| `onCellClick` | `(info: CellInfo) => void` | Fires when a date/time cell is clicked (`start`, `end`, `allDay`, `isOutsideMonth`, `resource?`). |
+| `onRangeSelect` | `(selection: CellInfo, openEventForm: (input: OpenEventFormInput) => void) => void` | Overrides default form opening when `dragToCreate` completes in `interactionPlugin`. |
+| `isCellDisabled` | `(info: CellInfo) => boolean` | Return `true` to dim the cell, block creation clicks, and reject drops. |
+| `getCellClassName` | `(info: CellInfo) => string` | Returns visual-only CSS class names per cell (cells stay interactive). |
+| `onMoreEventsClick` | `(day: IsoDateString, events: CalendarEvent[]) => void` | Intercepts `"+N more"` clicks, bypassing the default overflow dialog. |
+| `onViewChange` | `(view: CalendarView) => void` | Fires when the active view changes. |
+| `onDateChange` | `(date: IsoDateString, range: DateRange) => void` | Fires on navigation or view switch (not called by `setCurrentDate`). |
+| `onEventAdd` | `(event: CalendarEvent) => void` | Fires when a new event is created. |
+| `onEventUpdate` | `(event: CalendarEvent) => void` | Fires when an event is edited, moved, or resized. |
+| `onEventDelete` | `(event: CalendarEvent) => void` | Fires when an event is deleted. |
+| `onEventsChange` | `(change: EventsChange) => void` | Transactional summary (`added`, `updated`, `deleted`, `delta`, `endDelta`, `revert`) once per action. See [`onEventsChange`](/docs/core/events-and-loading#oneventschange). |
+
+## Core Types
+
+All core types export directly from `@ilamy/calendar` (`import type { ... } from '@ilamy/calendar'`):
+
+- **`CalendarEvent` / `CalendarEventInput`** & **`EventsChange`** & **`CellInfo`** — documented in [Events & Async Loading](/docs/core/events-and-loading).
+- **`BusinessHours`** (`daysOfWeek`, `startTime`, `endTime`) — documented in [Views & Working Hours](/docs/core/views-and-hours#business-hours).
+- **`Resource`** — documented in [Resource Calendar](/docs/components/resource-calendar#resource-interface).
+- **`IlamyCalendarApi`** & **`HeadlessCalendarController`** — documented in [Calendar API](/docs/calendar-api).
+- **`CalendarSlotProps`** & **Region Slot Contexts** — documented in [Styling & Themes](/docs/customization/styling) and [Slots & Custom UI](/docs/customization/components).

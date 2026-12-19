@@ -615,7 +615,6 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 					const toolbar = header.firstElementChild as HTMLElement
 					const [nav, actions] = [...toolbar.children] as HTMLElement[]
 					const headerBox = header.getBoundingClientRect()
-					const headerCenter = (headerBox.left + headerBox.right) / 2
 					const clusterBounds = (el: HTMLElement) => {
 						const boxes = [...el.children]
 							.filter((c) => (c as HTMLElement).offsetParent !== null)
@@ -627,6 +626,12 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 					}
 					const navBox = clusterBounds(nav)
 					const actBox = clusterBounds(actions)
+					const todayBtn = header.querySelector(
+						'[data-ilamy-part="today-btn"]'
+					) as HTMLElement | null
+					const overflowMenu = header.querySelector(
+						'[data-ilamy-part="overflow-menu"]'
+					) as HTMLElement | null
 					const exportLabel = header.querySelector(
 						'[data-ilamy-part="export-btn-label"]'
 					) as HTMLElement | null
@@ -645,11 +650,11 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 							getComputedStyle(toolbar).flexDirection === 'row'
 								? Math.max(0, Math.round(navBox.right - actBox.left))
 								: 0,
-						navCenterOffset: Math.round(
-							Math.abs((navBox.left + navBox.right) / 2 - headerCenter)
+						todayVisible: Boolean(
+							todayBtn && getComputedStyle(todayBtn).display !== 'none'
 						),
-						actionsCenterOffset: Math.round(
-							Math.abs((actBox.left + actBox.right) / 2 - headerCenter)
+						overflowMenuVisible: Boolean(
+							overflowMenu && getComputedStyle(overflowMenu).display !== 'none'
 						),
 						exportLabelVisible: Boolean(
 							exportLabel && getComputedStyle(exportLabel).display !== 'none'
@@ -661,12 +666,32 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 				})
 			)
 
-		// 1. Standard mode across mobile (375 -> 317px), compact row (700 -> 610px), labeled row (780 -> 690px), desktop (1280 -> 826px)
+		// 1. Standard mode stays single-row at every width: <32rem overflow menu, 32–41.99rem inline Today/Export icons, >=42rem labels
 		for (const viewport of [
-			{ width: 375, height: 812, expectRow: false, expectLabels: false },
-			{ width: 700, height: 800, expectRow: true, expectLabels: false },
-			{ width: 780, height: 800, expectRow: true, expectLabels: true },
-			{ width: 1280, height: 900, expectRow: true, expectLabels: true },
+			{
+				width: 375,
+				height: 812,
+				expectOverflow: true,
+				expectLabels: false,
+			},
+			{
+				width: 700,
+				height: 800,
+				expectOverflow: false,
+				expectLabels: false,
+			},
+			{
+				width: 780,
+				height: 800,
+				expectOverflow: false,
+				expectLabels: true,
+			},
+			{
+				width: 1280,
+				height: 900,
+				expectOverflow: false,
+				expectLabels: true,
+			},
 		]) {
 			await page.setViewportSize({
 				width: viewport.width,
@@ -675,7 +700,13 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 			const [h] = await readBuiltinHeaderGeometry()
 			expect(h.clippedBy, `${viewport.width}px clippedBy`).toBe(0)
 			expect(h.overlapBy, `${viewport.width}px overlapBy`).toBe(0)
-			expect(h.isRow, `${viewport.width}px isRow`).toBe(viewport.expectRow)
+			expect(h.isRow, `${viewport.width}px isRow`).toBe(true)
+			expect(h.overflowMenuVisible, `${viewport.width}px overflow`).toBe(
+				viewport.expectOverflow
+			)
+			expect(h.todayVisible, `${viewport.width}px todayVisible`).toBe(
+				!viewport.expectOverflow
+			)
 			expect(
 				h.exportLabelVisible,
 				`${viewport.width}px exportLabelVisible`
@@ -683,28 +714,27 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 			expect(h.newLabelVisible, `${viewport.width}px newLabelVisible`).toBe(
 				viewport.expectLabels
 			)
-			if (!h.isRow) {
-				expect(h.navCenterOffset).toBeLessThanOrEqual(4)
-				expect(h.actionsCenterOffset).toBeLessThanOrEqual(4)
-			}
 		}
 
-		// 2. Multi-Zone preset at 1280x900 (~485px panes): stacked centered rows & icon-only Export/New
+		// 2. Multi-Zone preset at 1280x900 (~485px panes): single row with overflow menu & icon-only New
 		await page.setViewportSize({ width: 1280, height: 900 })
 		await page.getByRole('button', { name: 'Multi-Zone', exact: true }).click()
 		await expect(page.getByTestId('calendar-header')).toHaveCount(2)
 		const mzHeaders = await readBuiltinHeaderGeometry()
 		for (const h of mzHeaders) {
 			expect(h.clippedBy).toBe(0)
-			expect(h.isRow).toBe(false)
-			expect(h.navCenterOffset).toBeLessThanOrEqual(4)
-			expect(h.actionsCenterOffset).toBeLessThanOrEqual(4)
-			expect(h.exportLabelVisible).toBe(false)
+			expect(h.overlapBy).toBe(0)
+			expect(h.isRow).toBe(true)
+			expect(h.overflowMenuVisible).toBe(true)
+			expect(h.todayVisible).toBe(false)
 			expect(h.newLabelVisible).toBe(false)
 		}
 
-		// 3. Radix UI, Base UI, and MUI custom headers match Built-in responsive layout across Multi-Zone, mobile, and desktop
-		const assertHeaderParity = async (selector: string, expectRow: boolean) => {
+		// 3. Radix UI, Base UI, and MUI custom headers match Built-in single-row Option A layout
+		const assertHeaderParity = async (
+			selector: string,
+			expectWide: boolean
+		) => {
 			const stats = await page
 				.locator(`[data-testid="calendar-header"] ${selector}`)
 				.evaluateAll((els) =>
@@ -722,7 +752,12 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 						const navR = Math.max(...navBoxes.map((b) => b.right))
 						const actL = Math.min(...actBoxes.map((b) => b.left))
 						const actR = Math.max(...actBoxes.map((b) => b.right))
-						const hCenter = hRect ? (hRect.left + hRect.right) / 2 : 0
+						const todayBtn = el.querySelector(
+							'[data-ilamy-part="today-btn"]'
+						) as HTMLElement | null
+						const overflowMenu = el.querySelector(
+							'[data-ilamy-part="overflow-menu"]'
+						) as HTMLElement | null
 						const switcher = el.querySelector(
 							'[data-ilamy-slot="view-switcher"]'
 						) as HTMLElement | null
@@ -745,11 +780,12 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 								getComputedStyle(el).flexDirection === 'row'
 									? Math.max(0, Math.round(navR - actL))
 									: 0,
-							navCenterOffset: Math.round(
-								Math.abs((navL + navR) / 2 - hCenter)
+							todayVisible: Boolean(
+								todayBtn && getComputedStyle(todayBtn).display !== 'none'
 							),
-							actionsCenterOffset: Math.round(
-								Math.abs((actL + actR) / 2 - hCenter)
+							overflowMenuVisible: Boolean(
+								overflowMenu &&
+								getComputedStyle(overflowMenu).display !== 'none'
 							),
 							switcherVisible: Boolean(
 								switcher && getComputedStyle(switcher).display !== 'none'
@@ -767,14 +803,12 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 			for (const s of stats) {
 				expect(s.clippedBy).toBe(0)
 				expect(s.overlapBy).toBe(0)
-				expect(s.isRow).toBe(expectRow)
-				expect(s.switcherVisible).toBe(expectRow)
-				expect(s.viewMenuVisible).toBe(!expectRow)
-				expect(s.newLabelVisible).toBe(expectRow)
-				if (!expectRow) {
-					expect(s.navCenterOffset).toBeLessThanOrEqual(4)
-					expect(s.actionsCenterOffset).toBeLessThanOrEqual(4)
-				}
+				expect(s.isRow).toBe(true)
+				expect(s.switcherVisible).toBe(expectWide)
+				expect(s.viewMenuVisible).toBe(!expectWide)
+				expect(s.overflowMenuVisible).toBe(!expectWide)
+				expect(s.todayVisible).toBe(expectWide)
+				expect(s.newLabelVisible).toBe(expectWide)
 			}
 		}
 
@@ -786,7 +820,7 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 			await page.setViewportSize({ width: 1280, height: 900 })
 			await page.getByTestId(btnTestId).click()
 			await expect(page.locator(selector).first()).toBeVisible()
-			// In Multi-Zone at 1280x900 (~485px panes), custom headers stack centered & icon-only
+			// In Multi-Zone at 1280x900 (~485px panes), custom headers stay single-row with overflow menu
 			await assertHeaderParity(selector, false)
 
 			await page.setViewportSize({ width: 375, height: 812 })
@@ -803,7 +837,7 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 				.click()
 		}
 
-		// 4. Spot-check non-React frameworks in Multi-Zone (1280x900): stacked centered, icon-only Export/New
+		// 4. Spot-check non-React frameworks in Multi-Zone (1280x900): single-row with overflow menu, icon-only Export/New
 		await page.getByTestId('components-native').click()
 		for (const fwTestId of [
 			'framework-vue',
@@ -816,14 +850,12 @@ test.describe('QA Protocol: 3-Axis Playground (Framework x CSS x Component Libra
 			const fwHeaders = await readBuiltinHeaderGeometry()
 			for (const h of fwHeaders) {
 				expect(h.clippedBy, `${fwTestId} clippedBy`).toBe(0)
-				expect(h.isRow, `${fwTestId} isRow`).toBe(false)
-				expect(h.navCenterOffset, `${fwTestId} navCenter`).toBeLessThanOrEqual(
-					4
+				expect(h.overlapBy, `${fwTestId} overlapBy`).toBe(0)
+				expect(h.isRow, `${fwTestId} isRow`).toBe(true)
+				expect(h.todayVisible, `${fwTestId} todayVisible`).toBe(false)
+				expect(h.overflowMenuVisible, `${fwTestId} overflowMenuVisible`).toBe(
+					true
 				)
-				expect(
-					h.actionsCenterOffset,
-					`${fwTestId} actionsCenter`
-				).toBeLessThanOrEqual(4)
 				expect(h.exportLabelVisible, `${fwTestId} exportLabel`).toBe(false)
 				expect(h.newLabelVisible, `${fwTestId} newLabel`).toBe(false)
 			}

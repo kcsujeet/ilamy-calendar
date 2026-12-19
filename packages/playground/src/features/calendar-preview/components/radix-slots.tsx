@@ -39,11 +39,12 @@ export function RadixHeaderSlot(props: HeaderSlotContext) {
 							aria-expanded={open}
 							aria-haspopup="dialog"
 							className={triggerClassName}
+							data-part="title"
 							data-testid="calendar-title"
 							type="button"
 						>
-							<span>{title}</span>
-							<ChevronDown className="size-3.5 opacity-60" />
+							<span className="truncate">{title}</span>
+							<ChevronDown className="size-3.5 shrink-0 opacity-60" />
 						</button>
 					</Popover.Trigger>
 					<Popover.Portal>

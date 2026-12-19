@@ -1,189 +1,142 @@
 ---
-import { Button } from '@/components'
+import { Check, Heart } from 'lucide-react'
 import MainLayout from '@/layouts/main-layout.astro'
 import { SUPPORT_URL } from '@/lib/constants'
+
+const included = [
+	'Adapters for React, Vue, Svelte, Solid, Angular, and headless TypeScript',
+	'Month, Week, Day, and Resource Timeline views',
+	'TC39 Temporal timezone and DST support',
+	'Opt-in plugins for interaction, recurrence, agenda, year, and iCal',
+	'Standalone layered CSS and eight persistent region slots',
+	'Native Intl localization and custom translations',
+	'Strict TypeScript definitions across every entry point',
+	'MIT license with zero runtime fees or seat limits',
+]
+
+const faqs = [
+	{
+		question: 'Is ilamy Calendar really free?',
+		answer:
+			'Yes. ilamy Calendar is free and open source under the MIT license, with no licensing fees or usage restrictions.',
+	},
+	{
+		question: 'Can I use it in commercial products?',
+		answer:
+			'Yes. The MIT license permits personal and commercial use, modification, and distribution.',
+	},
+	{
+		question: 'What kind of support is available?',
+		answer:
+			'Documentation and community support are available through GitHub issues and discussions.',
+	},
+	{
+		question: 'Will the core calendar stay open source?',
+		answer:
+			'Yes. The core library and its framework adapters remain MIT-licensed and donation-supported.',
+	},
+	{
+		question: 'How can I contribute?',
+		answer:
+			'Report bugs, propose improvements, open pull requests, improve documentation, or sponsor ongoing maintenance.',
+	},
+]
 ---
 
-<MainLayout>
-  <div class="container mx-auto px-4 py-12">
-    <div class="max-w-4xl mx-auto">
-      {/* Page Header */}
-      <div class="text-center mb-16">
-        <h1 class="text-4xl font-bold mb-6">Pricing</h1>
-        <p class="text-xl text-muted-foreground">
-          ilamy Calendar is completely free and open source. Support the project
-          if you find it useful!
+<MainLayout
+  description="ilamy Calendar is 100% free and open source under the MIT license for personal and commercial applications."
+  title="Pricing | ilamy Calendar"
+>
+  <section class="border-b border-(--color-rule) py-12 lg:py-16">
+    <div class="hl-container">
+      <div class="max-w-3xl">
+        <h1 class="mb-4">Pricing</h1>
+        <p class="lead text-(--color-ink-2)">
+          ilamy Calendar is 100% free and open source under the MIT license.
         </p>
       </div>
+    </div>
+  </section>
 
-      {/* Main Content */}
-      <div class="space-y-12">
-        {/* Open Source Section */}
-        <div class="text-center">
-          <h2 class="text-3xl font-bold mb-6">100% Free & Open Source</h2>
-          <p class="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
-            ilamy Calendar is released under the MIT license, which means you
-            can use it freely in personal projects, commercial applications, and
-            everything in between. No restrictions, no hidden costs, no
-            subscription fees.
+  <section class="pt-14 pb-[var(--section-gap-s)]">
+    <div class="hl-container">
+      <div
+        class="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12"
+      >
+        <div class="flex flex-col items-start gap-5">
+          <h2>Included under MIT</h2>
+          <p class="text-(--color-ink-2)">
+            Use the full calendar engine, all five framework adapters, and
+            every plugin in personal or commercial applications with zero hidden
+            costs.
           </p>
-
-          <div
-            class="bg-secondary/20 rounded-xl border border-border/40 p-8 mb-8"
-          >
-            <h3 class="text-xl font-semibold mb-4">What you get:</h3>
-            <div
-              class="grid grid-cols-1 md:grid-cols-2 gap-4 text-left max-w-2xl mx-auto"
+          <div class="flex flex-wrap gap-3">
+            <a
+              class="hl-key hl-key--primary"
+              href="/docs/getting-started/installation"
             >
-              <div class="flex items-start space-x-3">
-                <span class="text-primary">✓</span>
-                <span>Full calendar component</span>
-              </div>
-              <div class="flex items-start space-x-3">
-                <span class="text-primary">✓</span>
-                <span>Multiple views (day, week, month)</span>
-              </div>
-              <div class="flex items-start space-x-3">
-                <span class="text-primary">✓</span>
-                <span>Event management</span>
-              </div>
-              <div class="flex items-start space-x-3">
-                <span class="text-primary">✓</span>
-                <span>Drag and drop support</span>
-              </div>
-              <div class="flex items-start space-x-3">
-                <span class="text-primary">✓</span>
-                <span>Timezone support</span>
-              </div>
-              <div class="flex items-start space-x-3">
-                <span class="text-primary">✓</span>
-                <span>Responsive design</span>
-              </div>
-              <div class="flex items-start space-x-3">
-                <span class="text-primary">✓</span>
-                <span>TypeScript support</span>
-              </div>
-              <div class="flex items-start space-x-3">
-                <span class="text-primary">✓</span>
-                <span>Community support</span>
-              </div>
-            </div>
+              Install package
+            </a>
+            <a class="hl-key" href="/demo">Open demo</a>
           </div>
         </div>
 
-        {/* Support Section */}
-        <div class="text-center">
-          <h2 class="text-3xl font-bold mb-6">Support the Project</h2>
-          <p class="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
-            ilamy Calendar is a passion project maintained in my free time. If
-            you find it useful and want to support its continued development,
-            consider making a donation! ☕
-          </p>
-
-          <div
-            class="bg-linear-to-br from-pink-50 to-purple-50 dark:from-pink-950/20 dark:to-purple-950/20 rounded-xl border border-pink-200/50 dark:border-pink-800/50 p-8"
-          >
-            <div class="flex flex-col items-center space-y-6">
-              <div class="text-6xl">💝</div>
-              <p class="text-lg font-medium">
-                Every contribution helps keep this project alive and growing!
-              </p>
-              <a
-                href={SUPPORT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center gap-2 bg-linear-to-r from-pink-500 to-pink-600 text-white px-8 py-4 rounded-lg hover:from-pink-600 hover:to-pink-700 transition-all shadow-md hover:shadow-lg text-lg font-medium"
-              >
-                <span>💝</span>
-                Support ilamy Calendar
-              </a>
-            </div>
-          </div>
-        </div>
-
-        {/* Getting Started Section */}
-        <div class="text-center">
-          <h2 class="text-3xl font-bold mb-6">Ready to Get Started?</h2>
-          <p class="text-lg text-muted-foreground mb-8">
-            Jump right in and start building with ilamy Calendar today.
-          </p>
-          <div class="flex flex-wrap gap-4 justify-center">
-            <Button asChild size="lg">
-              <a href="/docs/getting-started/installation">Get Started</a>
-            </Button>
-            <Button variant="outline" size="lg" asChild>
-              <a href="/demo">View Demo</a>
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* FAQ Section */}
-      <div class="mt-24 max-w-3xl mx-auto">
-        <h2 class="text-3xl font-bold mb-10 text-center">
-          Frequently Asked Questions
-        </h2>
-
-        <div class="space-y-8">
-          <div>
-            <h3 class="text-xl font-medium mb-2">
-              Is ilamy Calendar really free?
-            </h3>
-            <p class="text-muted-foreground">
-              Yes! ilamy Calendar is completely free and open source under the
-              MIT license. You can use it in personal projects, commercial
-              applications, and anywhere else without any licensing fees or
-              restrictions.
-            </p>
-          </div>
-
-          <div>
-            <h3 class="text-xl font-medium mb-2">
-              Can I use it in commercial products?
-            </h3>
-            <p class="text-muted-foreground">
-              Absolutely! The MIT license allows you to use ilamy Calendar in
-              commercial products without any additional licensing requirements.
-              You're free to modify, distribute, and sell products that include
-              the calendar.
-            </p>
-          </div>
-
-          <div>
-            <h3 class="text-xl font-medium mb-2">
-              What kind of support is available?
-            </h3>
-            <p class="text-muted-foreground">
-              Community support is available through GitHub issues and
-              discussions. The project has comprehensive documentation, and the
-              community is active in helping with questions and bug reports.
-            </p>
-          </div>
-
-          <div>
-            <h3 class="text-xl font-medium mb-2">
-              Will there be paid plans in the future?
-            </h3>
-            <p class="text-muted-foreground">
-              The core ilamy Calendar will always remain free and open source.
-              The project is currently donation-supported and focused on
-              providing the best possible free calendar solution for developers.
-            </p>
-          </div>
-
-          <div>
-            <h3 class="text-xl font-medium mb-2">
-              How can I contribute to the project?
-            </h3>
-            <p class="text-muted-foreground">
-              Besides donations, you can contribute by reporting bugs,
-              suggesting features, submitting pull requests, helping with
-              documentation, or spreading the word about the project. Check out
-              the GitHub repository for contribution guidelines.
-            </p>
-          </div>
+        <div class="hl-cut p-6 md:p-8">
+          <h3 class="mb-5">What you get</h3>
+          <ul class="m-0 grid list-none grid-cols-1 gap-3.5 p-0 sm:grid-cols-2">
+            {included.map((item) => (
+              <li class="flex items-start gap-2.5 text-sm text-(--color-ink-2)">
+                <Check
+                  aria-hidden="true"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-(--color-accent)"
+                />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </div>
-  </div>
+  </section>
+
+  <section class="hl-band-paper2 py-[var(--section-gap-s)]">
+    <div class="hl-container">
+      <div class="hl-cut flex flex-col items-start justify-between gap-6 p-8 md:flex-row md:items-center">
+        <div class="max-w-xl">
+          <h2 class="mb-3">Support the project</h2>
+          <p class="text-(--color-ink-2)">
+            ilamy Calendar is maintained independently. If it saves your team
+            time, consider sponsoring continued development.
+          </p>
+        </div>
+        <a
+          class="hl-key"
+          href={SUPPORT_URL}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          <Heart aria-hidden="true" className="h-4 w-4 shrink-0 text-(--color-accent)" />
+          <span>Sponsor on Ko-fi</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="py-[var(--section-gap-s)]">
+    <div class="hl-container">
+      <div
+        class="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-12"
+      >
+        <h2>Frequently asked questions</h2>
+        <div class="hl-rows">
+          {faqs.map((item) => (
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-8">
+              <h3>{item.question}</h3>
+              <p class="text-(--color-ink-2)">{item.answer}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
 </MainLayout>

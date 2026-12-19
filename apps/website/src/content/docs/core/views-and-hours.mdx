@@ -1,0 +1,147 @@
+---
+title: Views & Working Hours
+description: Configure Month, Week, Day, and Year views, business hours with split shifts, visible time windows, hidden days, and Intl formatting across every framework.
+slug: docs/core/views-and-hours
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+All view, working-hour, hidden-day, and date-formatting options work identically across React, Vue, Svelte, Solid, and Angular.
+
+## View Options
+
+Choose the initial view with `initialView` (`'month' | 'week' | 'day'`, or a plugin view like `'year'` / `'agenda'`) and restrict or reorder toolbar switcher buttons with `views`:
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    <IlamyCalendar
+      events={events}
+      initialView="week"
+      views={['month', 'week', 'day']}
+    />
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <IlamyCalendar
+      :events="events"
+      initial-view="week"
+      :views="['month', 'week', 'day']"
+    />
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <div
+      style="height: 600px"
+      {@attach ilamyCalendar({
+        events,
+        initialView: 'week',
+        views: ['month', 'week', 'day'],
+      })}
+    />
+    ```
+  </TabItem>
+  <TabItem label="Solid">
+    ```tsx
+    <IlamyCalendar
+      events={events()}
+      initialView="week"
+      views={['month', 'week', 'day']}
+    />
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```html
+    <ilamy-calendar
+      [events]="events()"
+      initialView="week"
+      [views]="['month', 'week', 'day']"
+    ></ilamy-calendar>
+    ```
+  </TabItem>
+</Tabs>
+
+- **`month`** — full monthly grid (`dayMaxEvents` controls overflow into `"+N more"`).
+- **`week`** — 7-day grid (or remaining visible days when `hiddenDays` / `weekends={false}` is set) with `slotDuration` intervals.
+- **`day`** — single-day hour grid, down to 15-minute slots (`slotDuration={15}`).
+- **Plugin views** — add [`yearPlugin()`](/docs/plugins/year) for 12-month overview grids (`initialView="year"`) and [`agendaPlugin()`](/docs/plugins/agenda) for upcoming-event lists (`initialView="agenda"`).
+
+## Business Hours
+
+`businessHours` shades non-business days and hours across grids (matching FullCalendar, shading is visual by default). Add `disableNonBusinessHours` to block drags, resizes, range selections, and event-form saves outside working hours, and `hideNonBusinessHours` to collapse closed hours out of Day and Week views.
+
+```ts title="business-hours-config.ts"
+import type { BusinessHours } from '@ilamy/calendar';
+
+export const businessHours: BusinessHours = {
+  daysOfWeek: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
+  startTime: 9,  // inclusive (0–24 or 'HH:mm')
+  endTime: 17,   // exclusive (0–24 or 'HH:mm', '24:00' for end of day)
+};
+```
+
+### Split Shifts & Sub-Hour Boundaries
+
+Pass an array of `BusinessHours` objects to define per-day schedules or multiple shifts on the same day. Each entry in array form must specify `daysOfWeek` (entries omitting it are ignored), and adjacent entries are checked independently without merging across seams:
+
+```ts title="split-shifts.ts"
+import type { BusinessHours } from '@ilamy/calendar';
+
+export const splitShifts: BusinessHours[] = [
+  { daysOfWeek: ['monday', 'wednesday'], startTime: '09:15', endTime: '12:15' },
+  { daysOfWeek: ['monday', 'wednesday'], startTime: 14, endTime: 18 },
+  { daysOfWeek: ['tuesday', 'thursday', 'friday'], startTime: 9, endTime: 17 },
+];
+```
+
+- **Sub-hour boundaries (`'HH:mm'`)**: a slot is interactive only when it fits **entirely** inside `businessHours`. Pair sub-hour limits with matching `slotDuration` (e.g. `15` for `'09:15'`–`'17:15'`) so slots align cleanly.
+- **Validation**: malformed strings (`'9am'`, `'9:99'`, `'25:00'`) fall back to defaults (`9` and `17`).
+- **Hiding closed hours (`hideNonBusinessHours`)**: hides hours outside `businessHours` in vertical and horizontal Day/Week grids; rows containing a sub-hour boundary remain visible with closed sub-slots disabled.
+- **Resource overrides**: individual `Resource` items can also define their own `businessHours` (see [Resource Calendar](/docs/components/resource-calendar#resource-specific-business-hours)).
+
+## Visible Hours & Grid Intervals
+
+Limit the hour range drawn in vertical and horizontal time grids (Day, Week, and hourly Resource views) with `slotMinTime` and `slotMaxTime`, and set row subdivisions with `slotDuration`:
+
+```ts title="visible-hours.ts"
+const gridConfig = {
+  slotMinTime: '08:00', // inclusive ('HH:mm' or 'HH:mm:ss')
+  slotMaxTime: '18:00', // exclusive ('18:00' ends after the 5 PM row)
+  slotDuration: 30 as 15 | 30 | 60,
+  scrollTime: '08:30',  // scrolls halfway into the 8 AM row inside fixed-height containers
+  scrollToNow: true,    // opens on current time when visible, else falls back to scrollTime
+  allDaySlot: true,
+  nowIndicator: true,
+};
+```
+
+- Events partially crossing `slotMinTime` / `slotMaxTime` are visually clipped to the visible window while keeping their true `start` / `end`; events wholly outside are not drawn.
+- Combining `slotMinTime`/`slotMaxTime` with `hideNonBusinessHours` displays the intersection of both ranges.
+- Invalid time strings (or `slotMaxTime <= slotMinTime`) render the full 24-hour day and emit a dev `console.warn`.
+- `allDaySlot={false}` removes the all-day row from Day, Week, and daily/vertical resource time grids (month, year, agenda, and horizontal resource timelines are unaffected).
+
+## Hidden Days & Weekends
+
+Remove specific weekdays with `hiddenDays` (e.g. `['friday']`) or hide Saturday and Sunday with `weekends={false}`:
+
+- Hidden days omit their column or row across Month, Week, and Day views (with or without resources); remaining days expand to fill the grid. Year and Agenda views are unaffected.
+- Day view navigation (`prevPeriod`, `nextPeriod`, `today`) skips hidden days automatically.
+- Events spanning hidden days draw continuously across visible columns/rows or clip cleanly (`segment.isStart` / `segment.isEnd` are `false` at trimmed edges). Hidden events are never deleted and still appear in callbacks, Year view, and Agenda view.
+- Passing all 7 days in `hiddenDays` is ignored with a dev warning.
+
+## Formatting Times & Dates
+
+Customize all displayed times, headers, and titles using standard `Intl.DateTimeFormatOptions` (evaluated against your active `locale` and `timezone`) plus `timeFormat` (`'12-hour' | '24-hour'`):
+
+| Prop | Formats |
+|---|---|
+| `slotHeaderFormat` | Hour gutter labels (respects `timeFormat` unless `hour12`/`hourCycle` is set; overridden by `slots.hour`) |
+| `eventTimeFormat` | Event bar times (overridden by `slots.event`) |
+| `displayEventTime` / `displayEventEnd` | Show start time (`true` default; never on all-day bars) and end time (`false` in month, `true` in time grids) |
+| `dayHeaderFormat` | Day column/row headers (replaces default weekday + day-number split with the formatted string) |
+| `titleFormat` | Toolbar title (`Intl.DateTimeFormat#formatRange` across the visible range) |
+| `weekNumbers` / `weekNumberCalculation` | Show/hide week numbers (`'local' \| 'ISO'`). Set `firstDayOfWeek="monday"` alongside `'ISO'` for Monday-start ISO weeks |
+
+Format strings and formatter callbacks are intentionally omitted in favor of standard `Intl.DateTimeFormatOptions` or custom [`slots.hour` / `slots.event`](/docs/customization/components).

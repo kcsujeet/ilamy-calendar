@@ -3,6 +3,7 @@ import { parseDate } from '../../utils/temporal'
 import {
 	createCalendarFormatters,
 	formatCalendarHeaderTitle,
+	formatCompactCalendarHeaderTitle,
 } from './utils/format.utils'
 
 describe('lib/renderer format.utils', () => {
@@ -97,5 +98,35 @@ describe('lib/renderer format.utils', () => {
 				formatters: rangeFmt,
 			})
 		).toContain('Mar')
+	})
+
+	it('produces compact header titles for week, day, and plugin views unless month, year, or custom titleFormat', () => {
+		const base = {
+			currentDateIso: '2026-12-18T09:00:00+00:00',
+			timezone: 'UTC',
+			locale: 'en-US',
+		}
+		expect(formatCompactCalendarHeaderTitle({ ...base, view: 'week' })).toBe(
+			'Dec 2026'
+		)
+		expect(formatCompactCalendarHeaderTitle({ ...base, view: 'day' })).toBe(
+			'Dec 18'
+		)
+		expect(formatCompactCalendarHeaderTitle({ ...base, view: 'agenda' })).toBe(
+			'Dec 2026'
+		)
+		expect(
+			formatCompactCalendarHeaderTitle({ ...base, view: 'month' })
+		).toBeUndefined()
+		expect(
+			formatCompactCalendarHeaderTitle({ ...base, view: 'year' })
+		).toBeUndefined()
+		expect(
+			formatCompactCalendarHeaderTitle({
+				...base,
+				view: 'week',
+				hasCustomTitleFormat: true,
+			})
+		).toBeUndefined()
 	})
 })

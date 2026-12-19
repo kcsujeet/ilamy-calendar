@@ -19,6 +19,7 @@ import { buildSlotProps } from '../../utils/slot-props.utils'
 
 interface HeaderDatePickerProps {
 	title: string
+	compactTitle?: string
 	currentDateIso: string
 	view: string
 	timezone: string
@@ -29,9 +30,66 @@ interface HeaderDatePickerProps {
 	onSelectDate: (iso: string) => void
 }
 
+const DatePickerContent = ({
+	view,
+	selected,
+	locale,
+	firstDayOfWeek,
+	onSelect,
+}: {
+	view: string
+	selected: ZonedDate
+	locale: string
+	firstDayOfWeek: number
+	onSelect: (picked: ZonedDate) => void
+}) => {
+	if (view === 'year') {
+		return <YearPickerGrid onSelect={onSelect} selected={selected} />
+	}
+	if (view === 'month') {
+		return (
+			<MonthPickerGrid
+				locale={locale}
+				onSelect={onSelect}
+				selected={selected}
+			/>
+		)
+	}
+	return (
+		<DayPickerGrid
+			firstDayOfWeek={firstDayOfWeek}
+			highlightedWeek={view === 'week'}
+			locale={locale}
+			onSelect={onSelect}
+			selected={selected}
+		/>
+	)
+}
+
+const HeaderTitleLabel = ({
+	title,
+	compactTitle,
+}: {
+	title: string
+	compactTitle?: string
+}) => {
+	const hasCompact = Boolean(compactTitle && compactTitle !== title)
+	return (
+		<span
+			data-compact-title={hasCompact ? compactTitle : undefined}
+			data-ilamy-part="title-label"
+		>
+			<span data-ilamy-part={hasCompact ? 'title-full' : undefined}>
+				{title}
+			</span>
+		</span>
+	)
+}
+
 /** Clickable period title button that opens a view-appropriate date/month/year popover. */
 export const HeaderDatePicker = ({
 	title,
+	compactTitle,
 	currentDateIso,
 	view,
 	timezone,
@@ -45,37 +103,20 @@ export const HeaderDatePicker = ({
 	const triggerRef = useRef<HTMLButtonElement>(null)
 	const titleSlot = buildSlotProps(slotProps, 'navButton', ownerState)
 	const current = parseDate(currentDateIso, timezone) ?? now(timezone)
-
 	const handleClose = useCallback(() => setOpen(false), [])
 	const handlePick = (picked: ZonedDate) => {
 		onSelectDate(toOffsetIso(picked))
 		setOpen(false)
 	}
-
-	const pickerContent =
-		view === 'year' ? (
-			<YearPickerGrid onSelect={handlePick} selected={current} />
-		) : view === 'month' ? (
-			<MonthPickerGrid
-				locale={locale}
-				onSelect={handlePick}
-				selected={current}
-			/>
-		) : (
-			<DayPickerGrid
-				firstDayOfWeek={firstDayOfWeek}
-				highlightedWeek={view === 'week'}
-				locale={locale}
-				onSelect={handlePick}
-				selected={current}
-			/>
-		)
+	const hasCompactTitle = Boolean(compactTitle && compactTitle !== title)
+	const popoverMinWidth = view === 'day' || view === 'week' ? 260 : 220
 
 	return (
 		<>
 			<button
 				aria-expanded={open}
 				aria-haspopup="dialog"
+				aria-label={hasCompactTitle ? title : undefined}
 				className={titleSlot.className}
 				data-ilamy-slot="nav-button"
 				data-part="title"
@@ -85,16 +126,22 @@ export const HeaderDatePicker = ({
 				style={titleSlot.style}
 				type="button"
 			>
-				<span>{title}</span>
+				<HeaderTitleLabel compactTitle={compactTitle} title={title} />
 				<ChevronDownIcon opacity={0.5} size={16} />
 			</button>
 			<PopoverShell
 				anchorRef={triggerRef}
-				minWidth={view === 'day' || view === 'week' ? 260 : 220}
+				minWidth={popoverMinWidth}
 				onClose={handleClose}
 				open={open}
 			>
-				{pickerContent}
+				<DatePickerContent
+					firstDayOfWeek={firstDayOfWeek}
+					locale={locale}
+					onSelect={handlePick}
+					selected={current}
+					view={view}
+				/>
 			</PopoverShell>
 		</>
 	)

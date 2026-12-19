@@ -79,10 +79,11 @@ export function BaseUiHeaderSlot(props: HeaderSlotContext) {
 						aria-expanded={open}
 						aria-haspopup="dialog"
 						className={triggerClassName}
+						data-part="title"
 						data-testid="calendar-title"
 					>
-						<span>{title}</span>
-						<ChevronDown className="size-3.5 opacity-60" />
+						<span className="truncate">{title}</span>
+						<ChevronDown className="size-3.5 shrink-0 opacity-60" />
 					</Popover.Trigger>
 					<Popover.Portal>
 						<Popover.Positioner align="start" className="z-50" sideOffset={6}>

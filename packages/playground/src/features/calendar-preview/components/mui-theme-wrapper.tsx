@@ -27,7 +27,13 @@ import TextField from '@mui/material/TextField'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
-import { ChevronDown, Plus } from 'lucide-react'
+import {
+	CalendarCheck,
+	Check,
+	ChevronDown,
+	MoreHorizontal,
+	Plus,
+} from 'lucide-react'
 import {
 	type FormEvent,
 	type ReactNode,
@@ -42,6 +48,7 @@ import { HeaderDatePickerGrid } from './header-date-picker-grid'
 import {
 	RECURRENCE_SCOPE_ITEMS,
 	SlotPreviewOptionsContext,
+	VIEW_ICONS,
 } from './primitive-slot-chrome'
 
 /** Maps a MUI Theme object purely into `--ilamy-*` CSS variables (zero calendar dependency). */
@@ -232,8 +239,12 @@ export function MuiHeaderSlot({
 	const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLButtonElement | null>(
 		null
 	)
+	const [overflowAnchorEl, setOverflowAnchorEl] =
+		useState<HTMLButtonElement | null>(null)
 	const pickerOpen = Boolean(anchorEl)
 	const menuOpen = Boolean(menuAnchorEl)
+	const overflowOpen = Boolean(overflowAnchorEl)
+	const ActiveViewIcon = VIEW_ICONS[view]
 
 	return (
 		<Box
@@ -258,9 +269,18 @@ export function MuiHeaderSlot({
 					</Button>
 				</ButtonGroup>
 				<Button
+					data-ilamy-part="today-btn"
 					onClick={today}
 					size="small"
-					sx={{ height: 36, textTransform: 'none', fontWeight: 500 }}
+					sx={{
+						height: 36,
+						textTransform: 'none',
+						fontWeight: 500,
+						display: 'none',
+						'@container ilamy-header (min-width: 32rem)': {
+							display: 'inline-flex',
+						},
+					}}
 					variant="outlined"
 				>
 					{t('today')}
@@ -268,14 +288,33 @@ export function MuiHeaderSlot({
 				<Button
 					aria-expanded={pickerOpen}
 					aria-haspopup="dialog"
+					data-part="title"
 					data-testid="calendar-title"
 					endIcon={<ChevronDown size={14} />}
 					onClick={(evt) => setAnchorEl(evt.currentTarget)}
 					size="small"
-					sx={{ height: 36, textTransform: 'none', fontWeight: 600 }}
+					sx={{
+						height: 36,
+						minWidth: 0,
+						justifyContent: 'flex-start',
+						overflow: 'hidden',
+						textOverflow: 'ellipsis',
+						whiteSpace: 'nowrap',
+						textTransform: 'none',
+						fontWeight: 500,
+					}}
 					variant="outlined"
 				>
-					{title}
+					<span
+						style={{
+							overflow: 'hidden',
+							textOverflow: 'ellipsis',
+							whiteSpace: 'nowrap',
+							minWidth: 0,
+						}}
+					>
+						{title}
+					</span>
 				</Button>
 				<Popover
 					anchorEl={anchorEl}
@@ -345,9 +384,19 @@ export function MuiHeaderSlot({
 						endIcon={<ChevronDown size={14} />}
 						onClick={(evt) => setMenuAnchorEl(evt.currentTarget)}
 						size="small"
-						sx={{ height: 36, textTransform: 'none', fontWeight: 500 }}
+						sx={{
+							height: 36,
+							gap: 0.75,
+							textTransform: 'none',
+							fontWeight: 500,
+						}}
 						variant="outlined"
 					>
+						{ActiveViewIcon && (
+							<span data-ilamy-part="view-menu-trigger-icon">
+								<ActiveViewIcon aria-hidden="true" size={16} />
+							</span>
+						)}
 						{t(view)}
 					</Button>
 					<Popover
@@ -357,22 +406,27 @@ export function MuiHeaderSlot({
 						open={menuOpen}
 						transformOrigin={{ vertical: 'top', horizontal: 'right' }}
 					>
-						<List dense role="menu" sx={{ minWidth: 144, p: 0.5 }}>
-							{views.map((item) => (
-								<ListItemButton
-									data-testid={`view-menu-item-${item}`}
-									key={item}
-									onClick={() => {
-										setView(item)
-										setMenuAnchorEl(null)
-									}}
-									role="menuitemradio"
-									selected={view === item}
-									sx={{ borderRadius: 1 }}
-								>
-									<ListItemText primary={t(item)} />
-								</ListItemButton>
-							))}
+						<List dense role="menu" sx={{ minWidth: 160, p: 0.5 }}>
+							{views.map((item) => {
+								const Icon = VIEW_ICONS[item]
+								return (
+									<ListItemButton
+										data-testid={`view-menu-item-${item}`}
+										key={item}
+										onClick={() => {
+											setView(item)
+											setMenuAnchorEl(null)
+										}}
+										role="menuitemradio"
+										selected={view === item}
+										sx={{ borderRadius: 1, gap: 1 }}
+									>
+										{Icon && <Icon aria-hidden="true" size={16} />}
+										<ListItemText primary={t(item)} />
+										{view === item && <Check aria-hidden="true" size={16} />}
+									</ListItemButton>
+								)
+							})}
 						</List>
 					</Popover>
 				</Box>
@@ -388,7 +442,7 @@ export function MuiHeaderSlot({
 							px: 1.5,
 							gap: 0.75,
 							textTransform: 'none',
-							fontWeight: 600,
+							fontWeight: 500,
 						}}
 						variant="contained"
 					>
@@ -396,6 +450,42 @@ export function MuiHeaderSlot({
 						<span data-ilamy-part="new-btn-label">{t('new')}</span>
 					</Button>
 				)}
+				<Box data-ilamy-part="overflow-menu">
+					<Button
+						aria-expanded={overflowOpen}
+						aria-haspopup="menu"
+						aria-label="More actions"
+						data-testid="header-overflow-btn"
+						onClick={(evt) => setOverflowAnchorEl(evt.currentTarget)}
+						size="small"
+						sx={{ height: 36, minWidth: 36, px: 1 }}
+						variant="outlined"
+					>
+						<MoreHorizontal size={16} />
+					</Button>
+					<Popover
+						anchorEl={overflowAnchorEl}
+						anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+						onClose={() => setOverflowAnchorEl(null)}
+						open={overflowOpen}
+						transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+					>
+						<List dense role="menu" sx={{ minWidth: 144, p: 0.5 }}>
+							<ListItemButton
+								data-testid="overflow-today-btn"
+								onClick={() => {
+									today()
+									setOverflowAnchorEl(null)
+								}}
+								role="menuitem"
+								sx={{ borderRadius: 1, gap: 1 }}
+							>
+								<CalendarCheck aria-hidden="true" size={16} />
+								<ListItemText primary={t('today')} />
+							</ListItemButton>
+						</List>
+					</Popover>
+				</Box>
 			</Box>
 		</Box>
 	)

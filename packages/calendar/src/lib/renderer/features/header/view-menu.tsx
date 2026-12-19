@@ -1,13 +1,30 @@
 /** @jsxImportSource preact */
-import { useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useCallback, useRef, useState } from 'preact/hooks'
 import type {
 	CalendarOwnerState,
 	CalendarSlotProps,
 	CalendarView,
 } from '../../../../index'
-import { ChevronDownIcon } from '../../components/icons'
+import {
+	CheckIcon,
+	ChevronDownIcon,
+	Columns3Icon,
+	Grid2x2Icon,
+	Grid3x3Icon,
+	ListIcon,
+	SquareIcon,
+} from '../../components/icons'
 import { rendererKeys } from '../../utils/keys.utils'
 import { buildSlotProps } from '../../utils/slot-props.utils'
+import { useMenuDismiss } from './use-menu-dismiss'
+
+const VIEW_ICONS: Record<string, typeof SquareIcon> = {
+	day: SquareIcon,
+	week: Columns3Icon,
+	month: Grid3x3Icon,
+	year: Grid2x2Icon,
+	agenda: ListIcon,
+}
 
 interface ViewMenuProps {
 	views: CalendarView[]
@@ -18,7 +35,7 @@ interface ViewMenuProps {
 	onSelectView: (view: CalendarView) => void
 }
 
-/** Compact view dropdown shown inside narrow containers (`@container` below 45rem). */
+/** Compact view dropdown shown inside narrow containers (`@container` below 50rem). */
 export const ViewMenu = ({
 	views,
 	activeView,
@@ -30,29 +47,10 @@ export const ViewMenu = ({
 	const [open, setOpen] = useState(false)
 	const containerRef = useRef<HTMLDivElement>(null)
 	const btnSlot = buildSlotProps(slotProps, 'navButton', ownerState)
+	const ActiveIcon = VIEW_ICONS[activeView]
+	const closeMenu = useCallback(() => setOpen(false), [])
 
-	useLayoutEffect(() => {
-		if (!open) return
-		const handleKey = (evt: KeyboardEvent) => {
-			if (evt.key === 'Escape') {
-				evt.preventDefault()
-				evt.stopPropagation()
-				setOpen(false)
-			}
-		}
-		const handlePointer = (evt: PointerEvent) => {
-			const target = evt.target as Node | null
-			if (target && !containerRef.current?.contains(target)) {
-				setOpen(false)
-			}
-		}
-		document.addEventListener('keydown', handleKey, true)
-		document.addEventListener('pointerdown', handlePointer, true)
-		return () => {
-			document.removeEventListener('keydown', handleKey, true)
-			document.removeEventListener('pointerdown', handlePointer, true)
-		}
-	}, [open])
+	useMenuDismiss(open, containerRef, closeMenu)
 
 	return (
 		<div data-ilamy-part="view-menu" ref={containerRef}>
@@ -66,6 +64,11 @@ export const ViewMenu = ({
 				style={btnSlot.style}
 				type="button"
 			>
+				{ActiveIcon && (
+					<span data-ilamy-part="view-menu-trigger-icon">
+						<ActiveIcon size={16} />
+					</span>
+				)}
 				<span>{getViewLabel(activeView)}</span>
 				<ChevronDownIcon opacity={0.6} size={14} />
 			</button>
@@ -73,6 +76,7 @@ export const ViewMenu = ({
 				<div data-ilamy-part="view-menu-dropdown" role="menu">
 					{views.map((view) => {
 						const active = view === activeView
+						const Icon = VIEW_ICONS[view]
 						return (
 							<button
 								aria-checked={active}
@@ -87,8 +91,11 @@ export const ViewMenu = ({
 								role="menuitemradio"
 								type="button"
 							>
-								<span>{getViewLabel(view)}</span>
-								{active && <span aria-hidden="true">✓</span>}
+								{Icon && <Icon size={16} />}
+								<span data-ilamy-part="view-menu-label">
+									{getViewLabel(view)}
+								</span>
+								{active && <CheckIcon size={16} />}
 							</button>
 						)
 					})}

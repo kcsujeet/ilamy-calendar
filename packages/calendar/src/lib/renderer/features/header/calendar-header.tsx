@@ -27,10 +27,12 @@ import type {
 import {
 	type CalendarFormatters,
 	formatCalendarHeaderTitle,
+	formatCompactCalendarHeaderTitle,
 } from '../../utils/format.utils'
 import { rendererKeys } from '../../utils/keys.utils'
 import { buildSlotProps, joinClassNames } from '../../utils/slot-props.utils'
 import { HeaderDatePicker } from './header-date-picker'
+import { HeaderOverflowMenu } from './header-overflow-menu'
 import { ViewMenu } from './view-menu'
 
 const VIEW_LABELS: Record<string, string> = {
@@ -142,6 +144,14 @@ export const CalendarHeader = ({
 			formatters,
 		})
 
+	const compactTitle = formatCompactCalendarHeaderTitle({
+		currentDateIso: state.currentDate,
+		view: state.view,
+		timezone: state.timezone,
+		locale: state.locale,
+		hasCustomTitleFormat: Boolean(options.titleFormat),
+	})
+
 	const openNewEventForm = useMemo(
 		() => () => {
 			const current =
@@ -209,6 +219,14 @@ export const CalendarHeader = ({
 		[actions, state, t, options.slotProps, ownerState]
 	)
 
+	const mobileToolbarContext = useMemo<PluginToolbarContext>(
+		() => ({
+			...toolbarContext,
+			placement: 'mobile',
+		}),
+		[toolbarContext]
+	)
+
 	const headerSlot = buildSlotProps(options.slotProps, 'header', ownerState)
 
 	if (options.slots?.header) {
@@ -272,6 +290,7 @@ export const CalendarHeader = ({
 					</div>
 					<button
 						className={navBtnSlot.className}
+						data-ilamy-part="today-btn"
 						data-ilamy-slot="nav-button"
 						data-testid="today-btn"
 						onClick={() => controller.today()}
@@ -281,6 +300,7 @@ export const CalendarHeader = ({
 						{t('today')}
 					</button>
 					<HeaderDatePicker
+						compactTitle={compactTitle}
 						currentDateIso={state.currentDate}
 						firstDayOfWeek={state.firstDayOfWeek}
 						locale={state.locale}
@@ -334,11 +354,13 @@ export const CalendarHeader = ({
 						views={views}
 					/>
 
-					<PluginSlotHost
-						context={toolbarContext}
-						plugins={actions.pluginRuntime.plugins}
-						slotName={SLOT_TOOLBAR}
-					/>
+					<div data-ilamy-part="toolbar-plugins">
+						<PluginSlotHost
+							context={toolbarContext}
+							plugins={actions.pluginRuntime.plugins}
+							slotName={SLOT_TOOLBAR}
+						/>
+					</div>
 
 					<button
 						aria-label={t('new')}
@@ -353,6 +375,15 @@ export const CalendarHeader = ({
 						<PlusIcon size={16} />
 						<span data-ilamy-part="new-btn-label">{t('new')}</span>
 					</button>
+
+					<HeaderOverflowMenu
+						onToday={() => controller.today()}
+						ownerState={ownerState}
+						plugins={actions.pluginRuntime.plugins}
+						slotProps={options.slotProps}
+						todayLabel={t('today')}
+						toolbarContext={mobileToolbarContext}
+					/>
 				</div>
 			</div>
 		</header>

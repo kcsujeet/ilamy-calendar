@@ -3,9 +3,12 @@ import { Playground } from '@ilamy/playground'
 import MainLayout from '@/layouts/main-layout.astro'
 ---
 
-<MainLayout>
+<MainLayout
+  description="Interactive ilamy Calendar playground with Month, Week, Day, Resource, Year, and Agenda views across styling presets."
+  title="Interactive Demo | ilamy Calendar"
+>
   <!-- The playground is 100% width; the consumer owns the max-width + centering. -->
-  <div class="container mx-auto">
+  <div class="mx-auto w-full max-w-[1440px] px-2 sm:px-4">
     <Playground client:only="react" />
   </div>
 </MainLayout>

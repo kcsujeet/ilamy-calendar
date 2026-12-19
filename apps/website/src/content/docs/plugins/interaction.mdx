@@ -4,19 +4,20 @@ description: Opt-in drag-and-drop, event resizing, and drag-to-create range sele
 slug: docs/plugins/interaction
 ---
 
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
 The interaction plugin adds pointer and touch **event drag-and-drop**, **event edge resizing**, and **drag-to-create range selection** across month, week, day, and resource views in both orientations.
 
 `@ilamy/calendar` renders a read-only interactive click surface out of the box (`onEventClick`, `onCellClick`). Adding `interactionPlugin()` opts into pointer dragging, resizing, and drag-to-create without bloating the core bundle for read-only calendars.
 
 ## Installation
 
-Import `interactionPlugin` from `@ilamy/calendar/plugins/interaction` and define your `plugins` array outside your component so the same plugin instances are reused across re-renders:
+Import `interactionPlugin` from `@ilamy/calendar/plugins/interaction` and declare your `plugins` array outside renders so the same plugin instance is reused:
 
-```tsx
-import { IlamyCalendar } from '@ilamy/calendar/react';
+```ts title="plugins.ts"
 import { interactionPlugin } from '@ilamy/calendar/plugins/interaction';
 
-const plugins = [
+export const plugins = [
   interactionPlugin({
     draggableEvents: true,
     resizableEvents: 'both',
@@ -24,17 +25,35 @@ const plugins = [
     snapDuration: 15,
   }),
 ];
-
-export default function MyCalendar() {
-  return (
-    <IlamyCalendar
-      events={events}
-      initialView="week"
-      plugins={plugins}
-    />
-  );
-}
 ```
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    <IlamyCalendar events={events} initialView="week" plugins={plugins} />
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <IlamyCalendar :events="events" initial-view="week" :plugins="plugins" />
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <div style="height: 600px" {@attach ilamyCalendar({ events, initialView: 'week', plugins })} />
+    ```
+  </TabItem>
+  <TabItem label="Solid">
+    ```tsx
+    <IlamyCalendar events={events()} initialView="week" plugins={plugins} />
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```html
+    <ilamy-calendar [events]="events()" initialView="week" [plugins]="plugins"></ilamy-calendar>
+    ```
+  </TabItem>
+</Tabs>
 
 :::tip[Why define `plugins` outside your component?]
 Callbacks and constraints (`onRangeSelect`, `eventAllow`, `onEventsChange`, etc.) live on `<IlamyCalendar />` instead of inside plugin options specifically so `plugins` stays pure and can be declared once at module scope with a stable reference.

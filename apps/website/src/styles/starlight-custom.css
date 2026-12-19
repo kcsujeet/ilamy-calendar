@@ -1,33 +1,352 @@
-/* Match header styling with main app */
+/* Cobalt design tokens & docs typography for Starlight (/docs/*) */
 
-/* Logo size - match w-8 h-8 (32px) from main app */
-.site-title img {
-  width: 2rem;
-  height: 2rem;
+:root {
+  --sl-font: "IBM Plex Sans", system-ui, sans-serif;
+  --sl-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --ilamy-docs-display: "Familjen Grotesk", system-ui, sans-serif;
+
+  /* Tighter technical documentation scale */
+  --sl-text-body: 0.9375rem;
+  --sl-text-body-sm: 0.8125rem;
+  --sl-text-code: 0.8125rem;
+  --sl-text-code-sm: 0.75rem;
+  --sl-line-height: 1.65;
+  --sl-line-height-headings: 1.25;
+
+  --sl-text-h1: 1.625rem;
+  --sl-text-h2: 1.375rem;
+  --sl-text-h3: 1.0625rem;
+  --sl-text-h4: 0.9375rem;
+  --sl-text-h5: 0.875rem;
+
+  --sl-nav-height: 3.5rem;
+  --sl-sidebar-width: 16.5rem;
+  --sl-content-width: 48rem;
+
+  /* Dark mode (Starlight default root) mapped to Cobalt dark tokens */
+  --sl-color-white: oklch(94% 0.008 250);
+  --sl-color-gray-1: oklch(90% 0.010 250);
+  --sl-color-gray-2: oklch(82% 0.012 254);
+  --sl-color-gray-3: oklch(68% 0.015 256);
+  --sl-color-gray-4: oklch(37% 0.018 258);
+  --sl-color-gray-5: oklch(26% 0.016 258);
+  --sl-color-gray-6: oklch(18.5% 0.014 258);
+  --sl-color-black: oklch(15% 0.012 258);
+
+  --sl-color-accent-low: oklch(23% 0.04 258);
+  --sl-color-accent: oklch(48% 0.185 258);
+  --sl-color-accent-high: oklch(78% 0.12 254);
+
+  --sl-color-text: var(--sl-color-gray-2);
+  --sl-color-text-accent: var(--sl-color-accent-high);
+  --sl-color-bg: var(--sl-color-black);
+  --sl-color-bg-nav: var(--sl-color-black);
+  --sl-color-bg-sidebar: oklch(16.5% 0.013 258);
+  --sl-color-bg-inline-code: var(--sl-color-gray-6);
+  --sl-color-hairline-light: oklch(29% 0.016 258);
+  --sl-color-hairline: oklch(29% 0.016 258);
+  --sl-color-hairline-shade: oklch(29% 0.016 258);
 }
 
-/* Gap between logo and title - match gap-2 (0.5rem/8px) from main app */
-.site-title {
+@media (min-width: 50em) {
+  :root {
+    --sl-nav-height: 3.5rem;
+    --sl-text-h1: 1.875rem;
+    --sl-text-h2: 1.5rem;
+    --sl-text-h3: 1.0625rem;
+    --sl-text-h4: 0.9375rem;
+    --sl-text-h5: 0.875rem;
+  }
+}
+
+:root[data-theme='light'],
+[data-theme='light'] ::backdrop {
+  /* Light mode mapped to Cobalt light tokens */
+  --sl-color-white: oklch(21% 0.028 262);
+  --sl-color-gray-1: oklch(26% 0.025 262);
+  --sl-color-gray-2: oklch(36% 0.022 260);
+  --sl-color-gray-3: oklch(48% 0.018 258);
+  --sl-color-gray-4: oklch(58% 0.016 258);
+  --sl-color-gray-5: oklch(83% 0.012 252);
+  --sl-color-gray-6: oklch(90% 0.009 252);
+  --sl-color-gray-7: oklch(96.2% 0.008 252);
+  --sl-color-black: oklch(98.6% 0.005 250);
+
+  --sl-color-accent-low: oklch(95% 0.028 256);
+  --sl-color-accent: oklch(47% 0.195 258);
+  --sl-color-accent-high: oklch(39% 0.16 260);
+
+  --sl-color-text: var(--sl-color-gray-2);
+  --sl-color-text-accent: var(--sl-color-accent);
+  --sl-color-text-invert: var(--sl-color-black);
+  --sl-color-bg: var(--sl-color-black);
+  --sl-color-bg-nav: var(--sl-color-black);
+  --sl-color-bg-sidebar: var(--sl-color-gray-7);
+  --sl-color-bg-inline-code: var(--sl-color-gray-7);
+  --sl-color-bg-accent: var(--sl-color-accent);
+  --sl-color-hairline-light: var(--sl-color-gray-6);
+  --sl-color-hairline: var(--sl-color-gray-6);
+  --sl-color-hairline-shade: var(--sl-color-gray-6);
+}
+
+/* Display typography & heading rhythm */
+.site-title,
+.sl-markdown-content :is(h1, h2, h3, h4),
+main h1#_top {
+  font-family: var(--ilamy-docs-display);
+  letter-spacing: -0.024em;
+}
+
+.sl-markdown-content > .sl-heading-wrapper.level-h2 {
+  margin-top: 2.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--sl-color-hairline);
+}
+
+.sl-markdown-content > .sl-heading-wrapper.level-h2:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.sl-markdown-content > hr + .sl-heading-wrapper.level-h2 {
+  margin-top: 1.5rem;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.sl-markdown-content .sl-heading-wrapper.level-h3 {
+  margin-top: 1.5rem;
+}
+
+.sl-markdown-content .sl-heading-wrapper.level-h2 + .sl-heading-wrapper.level-h3 {
+  margin-top: 1rem;
+}
+
+.sl-markdown-content h3 {
+  color: var(--sl-color-gray-1);
+}
+
+.sl-markdown-content h4 {
+  color: var(--sl-color-gray-2);
+}
+
+/* Inline code in prose & headings */
+.sl-markdown-content code:not(pre code) {
+  background-color: var(--sl-color-bg-inline-code);
+  padding: 0.125rem 0.375rem;
+  border: 0;
+  border-radius: 4px;
+  font-size: 0.85em;
+}
+
+.sl-markdown-content :is(h1, h2, h3, h4) code {
+  font-size: 0.86em;
+  font-weight: 500;
+  padding: 0.05em 0.3em;
+  border: 0;
+  vertical-align: baseline;
+}
+
+/* Compact Cobalt cards */
+.sl-markdown-content .card {
+  padding: 1.125rem 1.25rem;
   gap: 0.5rem;
+  border-color: var(--sl-color-hairline);
+  border-radius: 8px;
 }
 
-/* Title font size - match text-xl (1.25rem) from main app */
-.site-title a {
-  font-size: 1.25rem;
-  line-height: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+.sl-markdown-content .card .title {
+  font-family: var(--ilamy-docs-display);
+  font-size: 1rem;
+  line-height: 1.3;
+  gap: 0.625rem;
 }
 
-/* Social icons - match w-5 h-5 (20px) from main app */
-.social-icons a svg {
-  width: 1.25rem;
-  height: 1.25rem;
+.sl-markdown-content .card .icon {
+  font-size: 1rem;
+  padding: 0.25rem;
 }
 
-table {
-  overflow-x: auto;
+.sl-markdown-content .card .body {
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+/* Harmonized compact asides */
+.sl-markdown-content .starlight-aside {
+  padding: 0.875rem 1rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.sl-markdown-content .starlight-aside--tip {
+  border-color: var(--sl-color-accent);
+  background-color: var(--sl-color-accent-low);
+}
+
+.sl-markdown-content .starlight-aside--tip .starlight-aside__title {
+  color: var(--sl-color-text-accent);
+}
+
+/* Scrollable documentation tables (contained inside content column, readable widths) */
+.sl-markdown-content table {
   display: block;
+  overflow-x: auto;
+  max-width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+.sl-markdown-content :is(th, td) {
+  padding: 0.625rem 0.875rem;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.sl-markdown-content th {
+  font-family: var(--ilamy-docs-display);
+  font-weight: 500;
+  font-size: 0.8125rem;
+  color: var(--sl-color-gray-3);
   white-space: nowrap;
-  font-size: small;
+}
+
+.sl-markdown-content table:has(thead th:nth-child(3)) :is(th, td):first-child {
+  min-width: 6.5rem;
+}
+
+@media (max-width: 48rem) {
+  .sl-markdown-content table:has(thead th:nth-child(3)) :is(th, td):not(:first-child) {
+    min-width: 8.5rem;
+  }
+}
+
+.sl-markdown-content table:has(thead th:nth-child(4)) td:last-child {
+  min-width: 12.5rem;
+}
+
+.sl-markdown-content table:has(thead th:nth-child(5)) :is(th, td) {
+  min-width: 10.5rem;
+}
+
+/* Prominent Cobalt segmented tabs (framework / package / CSS switchers) */
+.sl-markdown-content starlight-tabs {
+  margin-top: 1.25rem;
+}
+
+.sl-markdown-content starlight-tabs .tablist-wrapper {
+  overflow-x: auto;
+}
+
+.sl-markdown-content starlight-tabs [role='tablist'] {
+  display: inline-flex;
+  min-width: 100%;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin: 0;
+  list-style: none;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 8px;
+  background-color: var(--sl-color-bg-sidebar);
+}
+
+.sl-markdown-content starlight-tabs .tab > [role='tab'] {
+  padding: 0.375rem 0.875rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  box-shadow: none;
+  font-family: var(--ilamy-docs-display);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--sl-color-gray-3);
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.sl-markdown-content starlight-tabs .tab > [role='tab']:hover {
+  color: var(--sl-color-white);
+}
+
+.sl-markdown-content starlight-tabs .tab > [role='tab'][aria-selected='true'] {
+  background-color: var(--sl-color-accent-low);
+  border-color: var(--sl-color-accent);
+  color: var(--sl-color-text-accent);
+  font-weight: 600;
+}
+
+.sl-markdown-content starlight-tabs .tablist-wrapper ~ [role='tabpanel'] {
+  margin-top: 1rem;
+}
+
+/* Compact sidebar links & header chrome */
+nav.sidebar a,
+nav.sidebar .large {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  padding-block: 0.3rem;
+}
+
+.site-title {
+  gap: 0.625rem;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--sl-color-white);
+}
+
+.site-title img {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.social-icons a svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* Compact Cobalt pagination links */
+.pagination-links a {
+  padding: 0.75rem 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--sl-color-gray-3);
+  box-shadow: none;
+}
+
+.pagination-links .link-title {
+  display: inline-block;
+  margin-top: 0.125rem;
+  font-family: var(--ilamy-docs-display);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--sl-color-white);
+}
+
+.pagination-links a > svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* Always show code block copy buttons */
+.sl-markdown-content .expressive-code .copy button {
+  opacity: 0.75;
+}
+
+.sl-markdown-content .expressive-code .copy button:hover,
+.sl-markdown-content .expressive-code .copy button:focus-visible,
+.sl-markdown-content .expressive-code .copy button:active {
+  opacity: 1;
+}
+
+:where(a, button, summary, input, select):focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
 }

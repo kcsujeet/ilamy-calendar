@@ -14,8 +14,8 @@ ilamy Calendar separates **styling** (CSS stylesheets, `--ilamy-*` tokens, and `
 
 Choose **one** way to load `@ilamy/calendar/styles.css` depending on whether you use Tailwind CSS v4:
 
-<Tabs>
-  <TabItem label="Standard (No Tailwind)">
+<Tabs syncKey="css">
+  <TabItem label="Standard CSS">
     Import `@ilamy/calendar/styles.css` once in your application entry (for example `main.tsx`):
 
     ```ts title="main.tsx"
@@ -237,7 +237,7 @@ export function MuiStyledCalendar({ events }: { events: CalendarEvent[] }) {
 }
 ```
 
-Combine this styling helper with native dialogs or with an MUI `Dialog` in [`slots.eventForm`](/docs/customization/components#material-ui-dialog-react).
+Combine this styling helper with native dialogs or with an MUI `Dialog` in [`slots.eventForm`](/docs/customization/components#wiring-slots-by-framework).
 
 ---
 

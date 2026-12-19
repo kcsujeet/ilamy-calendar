@@ -1,0 +1,324 @@
+---
+title: Calendar API
+description: Read calendar state and drive navigation, events, resources, and modals programmatically across React, Vue, Svelte, Solid, Angular, and Headless JS/TS.
+slug: docs/calendar-api
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+`@ilamy/calendar` exposes one unified state and control API across React, Vue, Svelte, Solid, Angular, and Headless JS/TS (`IlamyCalendarApi` on mounted adapters, `HeadlessCalendarController` in core).
+
+The API shape is unified whether or not `resources` are configured: `resources`, `getEventsForResource`, and `refetchResources` are always present (with `resources` defaulting to `[]` when unused). There is no separate resource-calendar API.
+
+## How to Access the API
+
+Every framework adapter exposes the same state fields and action methods through three patterns matching where your code runs:
+
+1. **Inside custom UI (`slots`)** — custom slot renderers receive typed state and action callbacks directly as slot props (`HeaderSlotContext`, `EventFormSlotContext`, etc.). See [Components & Region Slots](/docs/customization/components#slot-context-reference).
+2. **Imperatively from outside** — use a component `ref` or imperative mount handle to trigger navigation, scroll to a time, or mutate events from external buttons.
+3. **Reactive external store** — create a framework-native controller store and share its `controller` with the mounted calendar to bind external UI to live calendar state.
+
+| Framework | Inside slots | Imperative handle | Reactive store |
+| --- | --- | --- | --- |
+| **React** | `slots` props or `useIlamyCalendarContext()` | `ref` (`IlamyCalendarApi`) | `useIlamyCalendarContext()` |
+| **Vue 3.5+** | Scoped slots (`#header`, `#event-form`, ...) | Template `ref` (`VueIlamyCalendarExposed`) | `useIlamyCalendar()` (`ShallowRef` + `ComputedRef`) |
+| **Svelte 5** | `$props()` in slot components | `mountIlamyCalendar()` | `createIlamyCalendar()` (`$derived` / `$effect`) |
+| **Solid 2.0** | `Accessor<Ctx>` in slot functions | `ref` / `mountSolidCalendar()` | `createIlamyCalendar()` (`Accessor` signals) |
+| **Angular 22** | `SlotMount` `props` | `#cal` / `mountAngularCalendar()` | `createAngularCalendar()` (`Signal`s + `destroy()`) |
+| **Headless** | Render your own UI | `createCalendarController()` | `controller.subscribe()` + `getState()` |
+
+### Code Examples by Framework
+
+Select your framework below to see how to read state and trigger actions inside custom slots, from external refs, or via a reactive store:
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    In **React**, pass `ref` (`useRef<IlamyCalendarApi>(null)`) to drive the calendar from external controls, or call `useIlamyCalendarContext()` inside components passed via `slots`:
+
+    ```tsx title="ReactCalendarApi.tsx"
+    import { IlamyCalendar, useIlamyCalendarContext, type IlamyCalendarApi } from '@ilamy/calendar/react'
+    import { useRef } from 'react'
+
+    function CustomHeader() {
+      const { currentDate, prevPeriod, today, nextPeriod } = useIlamyCalendarContext()
+      return (
+        <div>
+          <button onClick={prevPeriod}>Prev</button>
+          <button onClick={today}>Today</button>
+          <button onClick={nextPeriod}>Next</button>
+          <span>{currentDate}</span>
+        </div>
+      )
+    }
+
+    export function Planner({ events }) {
+      const calendarRef = useRef<IlamyCalendarApi>(null)
+
+      return (
+        <>
+          <button onClick={() => calendarRef.current?.setView('week')}>Week</button>
+          <button onClick={() => calendarRef.current?.scrollToTime('09:00')}>9 AM</button>
+          <div style={{ height: '600px' }}>
+            <IlamyCalendar ref={calendarRef} events={events} slots={{ header: CustomHeader }} />
+          </div>
+        </>
+      )
+    }
+    ```
+
+    See the [React 19 Guide](/docs/frameworks/react#state--programmatic-control) for hook context rules (`slots` requirement and children caveat).
+  </TabItem>
+  <TabItem label="Vue">
+    In **Vue 3.5+**, use **scoped slots** inside custom UI (no hook needed), a **template `ref`** for external commands, or `useIlamyCalendar()` when building reactive external controls:
+
+    ```vue title="VueCalendarApi.vue"
+    <script setup lang="ts">
+    import { IlamyCalendar, useIlamyCalendar } from '@ilamy/calendar/vue'
+
+    // Reactive store synced with <IlamyCalendar> via :controller="cal.controller"
+    const cal = useIlamyCalendar({
+      initialView: 'month',
+      timezone: 'America/New_York',
+    })
+    </script>
+
+    <template>
+      <div class="controls">
+        <span>{{ cal.view.value }} — {{ cal.currentDate.value }}</span>
+        <button @click="cal.prevPeriod()">Prev</button>
+        <button @click="cal.today()">Today</button>
+        <button @click="cal.nextPeriod()">Next</button>
+      </div>
+
+      <div style="height: 600px">
+        <IlamyCalendar :controller="cal.controller" :events="events">
+          <!-- Scoped slots receive typed context + actions directly -->
+          <template #header="{ title, nextPeriod, prevPeriod, setView }">
+            <header>
+              <button @click="prevPeriod()">Prev</button>
+              <strong>{{ title }}</strong>
+              <button @click="nextPeriod()">Next</button>
+              <button @click="setView('week')">Week</button>
+            </header>
+          </template>
+        </IlamyCalendar>
+      </div>
+    </template>
+    ```
+
+    See the full [Vue 3.5 Guide](/docs/frameworks/vue).
+  </TabItem>
+  <TabItem label="Svelte">
+    In **Svelte 5**, slot components receive context as `$props()`. From outside the calendar, use `createIlamyCalendar()` with `controller` (or `mountIlamyCalendar()` for `scrollToTime` and event mutations):
+
+    ```svelte title="SvelteCalendarApi.svelte"
+    <script lang="ts">
+      import { createIlamyCalendar, ilamyCalendar } from '@ilamy/calendar/svelte'
+      import CustomHeader from './CustomHeader.svelte' // receives HeaderSlotContext via $props()
+
+      const cal = createIlamyCalendar({
+        initialView: 'month',
+        timezone: 'America/New_York',
+      })
+    </script>
+
+    <div class="controls">
+      <span>{cal.view} — {cal.currentDate}</span>
+      <button onclick={() => cal.prevPeriod()}>Prev</button>
+      <button onclick={() => cal.today()}>Today</button>
+      <button onclick={() => cal.nextPeriod()}>Next</button>
+    </div>
+
+    <div
+      style="height: 600px"
+      {@attach ilamyCalendar({
+        controller: cal.controller,
+        events,
+        slots: { header: CustomHeader },
+      })}
+    />
+    ```
+
+    See the full [Svelte 5 Guide](/docs/frameworks/svelte).
+  </TabItem>
+  <TabItem label="Solid">
+    In **Solid 2.0**, slot functions receive `Accessor<Ctx>` directly (`ctx().nextPeriod()`). For external control, pass `ref={(cal) => ...}` to `<IlamyCalendar />` (it receives `MountedCalendar`) or pair `createIlamyCalendar()` with `mountSolidCalendar()`:
+
+    ```tsx title="SolidCalendarApi.tsx"
+    import type { HeaderSlotContext, MountedCalendar } from '@ilamy/calendar'
+    import { IlamyCalendar } from '@ilamy/calendar/solid'
+    import type { Accessor } from 'solid-js'
+
+    function CustomHeader(ctx: Accessor<HeaderSlotContext>) {
+      return (
+        <div>
+          <button onClick={() => ctx().prevPeriod()}>Prev</button>
+          <span>{ctx().title}</span>
+          <button onClick={() => ctx().nextPeriod()}>Next</button>
+        </div>
+      ) as unknown as Node
+    }
+
+    export function Planner() {
+      let calendar: MountedCalendar | undefined
+      return (
+        <>
+          <button onClick={() => calendar?.controller.today()}>Today</button>
+          <button onClick={() => calendar?.scrollToTime('09:00')}>9 AM</button>
+          <div style={{ height: '600px' }}>
+            <IlamyCalendar
+              ref={(mounted) => (calendar = mounted)}
+              events={events}
+              slots={{ header: CustomHeader }}
+            />
+          </div>
+        </>
+      )
+    }
+    ```
+
+    See the full [Solid 2.0 Guide](/docs/frameworks/solid).
+  </TabItem>
+  <TabItem label="Angular">
+    In **Angular 22**, pass `SlotMount<P>` objects into `slots` for custom UI. For external control, query `#cal` (`IlamyCalendarElement`) via `viewChild` or bind a `createAngularCalendar()` Signals store through `[controller]="cal.controller"`:
+
+    ```ts title="angular-calendar-api.component.ts"
+    import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject } from '@angular/core'
+    import { createAngularCalendar, registerIlamyCalendarElement } from '@ilamy/calendar/angular'
+
+    registerIlamyCalendarElement()
+
+    @Component({
+      selector: 'app-planner',
+      standalone: true,
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      template: `
+        <div class="controls">
+          <span>{{ cal.view() }} — {{ cal.currentDate() }}</span>
+          <button (click)="cal.prevPeriod()">Prev</button>
+          <button (click)="cal.today()">Today</button>
+          <button (click)="cal.nextPeriod()">Next</button>
+        </div>
+        <ilamy-calendar
+          style="display: block; height: 600px"
+          [controller]="cal.controller"
+          [events]="events"
+        ></ilamy-calendar>
+      `,
+    })
+    export class PlannerComponent {
+      readonly cal = createAngularCalendar({ initialView: 'month', timezone: 'America/New_York' })
+      events = [/* ... */]
+
+      constructor() {
+        inject(DestroyRef).onDestroy(() => this.cal.destroy())
+      }
+    }
+    ```
+
+    See the full [Angular 22 Guide](/docs/frameworks/angular).
+  </TabItem>
+  <TabItem label="Headless">
+    In **Headless JS/TS**, use `createCalendarController()` from `@ilamy/calendar` directly with `subscribe()` and `getState()`:
+
+    ```ts title="headless-api.ts"
+    import { createCalendarController } from '@ilamy/calendar'
+
+    const controller = createCalendarController({
+      initialView: 'month',
+      timezone: 'America/New_York',
+      events: [/* ... */],
+    })
+
+    const unsubscribe = controller.subscribe(() => {
+      const { currentDate, visibleRange, view, events } = controller.getState()
+      renderCustomView({ currentDate, visibleRange, view, events })
+    })
+
+    controller.nextPeriod()
+    controller.setView('week')
+    unsubscribe()
+    ```
+
+    See the full [Headless Core Guide](/docs/frameworks/headless).
+  </TabItem>
+</Tabs>
+
+## State Reference
+
+`HeadlessCalendarState` exposes the core snapshot (`currentDate`, `visibleRange`, `view`, `events`, `resources`, `timezone`, `locale`, `firstDayOfWeek`, `hiddenDays`). Mounted framework adapters (`IlamyCalendarApi`) add `currentRange`, `rawEvents`, resource-axis flags, modal state, and resolved display/business-hour options:
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `currentDate` | `IsoDateString` | Currently displayed anchor date as an ISO 8601 string with offset |
+| `currentRange` | `DateRange` (`{ start: IsoDateString; end: IsoDateString }`) | Visible date range of the active view (`visibleRange` on `HeadlessCalendarState`) |
+| `view` | `CalendarView` (`string`) | Active view name (`'month'`, `'week'`, `'day'`, or registered plugin view) |
+| `events` | `CalendarEvent[]` | Expanded events for the current view (includes recurring instances when `recurrencePlugin()` is registered) |
+| `rawEvents` | `CalendarEvent[]` | Unexpanded source events as passed in; use this to find a base recurring series by `uid` |
+| `resources` | `Resource[]` | Resources configured on the calendar (`[]` when none are set) |
+| `hasResourceAxis` | `boolean` | `true` when resources are set or still loading from an async `resources` function |
+| `orientation` | `'horizontal' \| 'vertical'` | Axis resources lay out along (defaults to `'horizontal'`) |
+| `isEventFormOpen` | `boolean` | Whether the built-in event form modal is open |
+| `selectedEvent` | `CalendarEvent \| null` | Currently selected event, if any |
+| `selectedDate` | `IsoDateString \| null` | Currently selected date as an ISO 8601 string, if any |
+| `firstDayOfWeek` | `number` | First day of the week (`0` = Sunday) |
+| `timeFormat` | `TimeFormat` | `'12-hour'` or `'24-hour'` |
+| `timezone` | `string \| undefined` | Configured IANA timezone, if any (`locale` / `timezone` on `HeadlessCalendarState` are always strings) |
+| `currentLocale` | `string` | Active BCP 47 locale tag |
+| `businessHours` | `BusinessHours \| BusinessHours[] \| undefined` | Configured business hours |
+| `disableNonBusinessHours` | `boolean \| undefined` | When `true`, blocks drags, resizes, range selections, and form saves outside `businessHours` |
+
+## Methods Reference
+
+### Navigation & Views
+
+| Method | Type | Description |
+| --- | --- | --- |
+| `nextPeriod` | `() => void` | Navigate to the next period (`step` optional on `HeadlessCalendarController`) |
+| `prevPeriod` | `() => void` | Navigate to the previous period (`step` optional on `HeadlessCalendarController`) |
+| `today` | `() => void` | Navigate to today's date |
+| `selectDate` | `(date: PublicDateInput) => void` | Move to `date` (`string \| Date`) and fire `onDateChange` with the view range (FullCalendar `gotoDate` equivalent) |
+| `setCurrentDate` | `(date: PublicDateInput) => void` | Move to `date` without firing `onDateChange` |
+| `setView` | `(view: CalendarView, date?: PublicDateInput) => void` | Switch views, optionally jumping to `date` in the same update (fires one `onDateChange`) |
+| `scrollToTime` | `(time: string) => void` | Scroll hour grids to `'HH:mm'` or `'HH:mm:ss'` (no-op in views without an hour axis, such as month) |
+| `getViews` | `() => PluginView[]` | Return all registered views (built-in plus plugin) |
+
+### Events & Resources
+
+| Method | Type | Description |
+| --- | --- | --- |
+| `addEvent` | `(event: CalendarEventInput) => void` | Add a new event to the calendar |
+| `updateEvent` | `(id: string \| number, updates: Partial<CalendarEventInput>) => void` | Update an existing event |
+| `deleteEvent` | `(id: string \| number) => void` | Delete an event by ID |
+| `refetchEvents` | `() => void` | Re-run an async `events` function for the visible range, bypassing `lazyFetching` (existing events stay visible until resolved) |
+| `getEventsForDateRange` | `(start: PublicDateInput, end: PublicDateInput) => CalendarEvent[]` | Return events overlapping a date range (`getEventsInRange` on `HeadlessCalendarController`) |
+| `getEventsForResource` | `(resourceId: string \| number) => CalendarEvent[]` | Return events matching a resource ID (always defined; filters by `resourceId` / `resourceIds`) |
+| `refetchResources` | `() => void` | Re-run an async `resources` function (existing resources stay visible until resolved) |
+
+On `HeadlessCalendarController`, you also have `setEvents(events)`, `setResources(resources)`, `updateConfig(config)`, and `getEventsInRange(start, end)`.
+
+### Recurrence (Scoped Mutations)
+
+| Method | Type | Description |
+| --- | --- | --- |
+| `applyScopedEdit` | `(event: CalendarEvent, updates: Partial<CalendarEventInput>, scope: unknown) => void` | Apply a `'this' \| 'following' \| 'all'` edit through the recurrence plugin |
+| `applyScopedDelete` | `(event: CalendarEvent, scope: unknown) => void` | Apply a `'this' \| 'following' \| 'all'` delete through the recurrence plugin |
+
+To look up the base series row from a recurring occurrence, search `rawEvents` by `uid`:
+
+```ts
+const baseEvent = api.rawEvents.find(
+  (e) => e.uid === instance.uid && e.rrule !== undefined
+)
+```
+
+### Dialogs & Utilities
+
+| Method | Type | Description |
+| --- | --- | --- |
+| `openEventForm` | `(eventData?: OpenEventFormInput) => void` | Open the built-in event form modal with optional pre-populated fields |
+| `closeEventForm` | `() => void` | Close the built-in event form modal |
+| `onEventClick` | `(event: CalendarEvent) => void` | Trigger the calendar's event-click flow for `event` |
+| `t` | `TranslatorFunction` | Translate a key using the active locale and `translations` overrides |
+
+Mounted adapters also expose lower-level plugin helpers (`getEventManager`, `renderSlot`, and `collect`) used by plugins such as `@ilamy/calendar/plugins/ical` when collecting recurring series metadata.

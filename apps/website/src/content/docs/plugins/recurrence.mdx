@@ -4,6 +4,8 @@ description: Create and manage repeating events with powerful RRULE-based recurr
 slug: docs/plugins/recurrence
 ---
 
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
 Create and manage repeating events with powerful RRULE-based recurrence patterns following the iCalendar specification.
 
 The recurrence system in ilamy Calendar supports creating repeating events using RRULE (Recurrence Rule) patterns based on the iCalendar RFC 5545 specification. Under the hood, it uses the powerful [rrule.js](https://github.com/jakubroztocil/rrule) library to generate recurring event instances, ensuring robust and reliable recurrence handling.
@@ -19,16 +21,39 @@ npm install rrule   # or: bun add rrule
 
 Import `recurrencePlugin` from `@ilamy/calendar/plugins/recurrence` and pass it in `plugins` (without the plugin, `rrule` events render only as a single unexpanded occurrence):
 
-```tsx
-import { IlamyCalendar } from '@ilamy/calendar/react';
+```ts
 import { recurrencePlugin } from '@ilamy/calendar/plugins/recurrence';
 
 const plugins = [recurrencePlugin()];
-
-export function RecurringCalendar() {
-  return <IlamyCalendar events={events} plugins={plugins} />;
-}
 ```
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    <IlamyCalendar events={events} plugins={plugins} />
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <IlamyCalendar :events="events" :plugins="plugins" />
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <div style="height: 600px" {@attach ilamyCalendar({ events, plugins })} />
+    ```
+  </TabItem>
+  <TabItem label="Solid">
+    ```tsx
+    <IlamyCalendar events={events()} plugins={plugins} />
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```html
+    <ilamy-calendar [events]="events()" [plugins]="plugins"></ilamy-calendar>
+    ```
+  </TabItem>
+</Tabs>
 
 Importing from `@ilamy/calendar/plugins/recurrence` also enables `rrule`, `recurrenceId`, and `exdates` on `CalendarEvent` via TypeScript declaration merging.
 :::
@@ -251,7 +276,7 @@ export function SyncedCalendar() {
 }
 ```
 
-The arrays hold stored rows, not occurrences: a daily series over a whole year is one row, so they stay small. See [`onEventsChange`](/docs/components/calendar#oneventschange).
+The arrays hold stored rows, not occurrences: a daily series over a whole year is one row, so they stay small. See [`onEventsChange`](/docs/core/events-and-loading#oneventschange).
 
 ## RRULE Properties
 

@@ -77,11 +77,11 @@ Pass an async function as `events`. It is called with the visible range (`startS
 />
 ```
 
-See [Loading events](/docs/components/calendar#loading-events). Resources can be loaded the same way ([Loading resources](/docs/components/resource-calendar#loading-resources)).
+See [Events & Async Loading](/docs/core/events-and-loading#async-event-loading). Resources can be loaded the same way ([Loading resources](/docs/components/resource-calendar#loading-resources)).
 
 ### How do I control the calendar from outside?
 
-Pass a `ref` and call `nextPeriod()`, `prevPeriod()`, `today()`, `selectDate()`, `setView()`, or `scrollToTime()`. See [Controlling the calendar from outside](/docs/components/calendar#controlling-the-calendar-from-outside).
+Pass a `ref` (React/Vue/Solid) or controller store and call `nextPeriod()`, `prevPeriod()`, `today()`, `selectDate()`, `setView()`, or `scrollToTime()`. See [Calendar API](/docs/calendar-api#how-to-access-the-api).
 
 ### Can I open events with the keyboard?
 
@@ -104,6 +104,21 @@ export default function CalendarPage() {
 ```
 
 Make sure `@import '@ilamy/calendar/styles.css';` is imported once in your global CSS (before `@import 'tailwindcss';` if using Tailwind v4) or root client entry.
+
+### Can I use this with TanStack Start?
+
+Yes. Load `@ilamy/calendar/styles.css` via your root route `head()` `links` (`?url`) and wrap `<IlamyCalendar />` in `<ClientOnly>` from `@tanstack/react-router` (or set `ssr: false` on `createFileRoute`):
+
+```tsx
+import { ClientOnly } from '@tanstack/react-router';
+import { IlamyCalendar } from '@ilamy/calendar/react';
+
+<ClientOnly fallback={<div style={{ height: '600px' }} />}>
+  <IlamyCalendar events={events} />
+</ClientOnly>
+```
+
+See the [TanStack Start setup guide](/docs/frameworks/react#tanstack-start).
 
 ### Can I use this with Astro?
 
@@ -137,7 +152,7 @@ Yes — install `rrule` and register [`recurrencePlugin()`](/docs/plugins/recurr
 
 ### How do I make scoped edits to a recurring series from a custom form?
 
-Use `applyScopedEdit` and `applyScopedDelete` from [`useIlamyCalendarContext()`](/docs/components/use-ilamy-calendar-context):
+Use `applyScopedEdit` and `applyScopedDelete` from the [Calendar API](/docs/calendar-api#recurrence-scoped-mutations) (e.g. via `useIlamyCalendarContext()` or `ref.current` in React):
 
 ```tsx
 const { applyScopedEdit, getEventManager, updateEvent } = useIlamyCalendarContext();

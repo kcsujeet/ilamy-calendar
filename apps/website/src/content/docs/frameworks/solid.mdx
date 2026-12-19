@@ -44,9 +44,9 @@ export function CalendarApp() {
 }
 ```
 
-## Alternatives to React's `useIlamyCalendarContext`
+## State & Programmatic Control
 
-Solid has fine-grained signals and does not use `useIlamyCalendarContext()`. Use one of these three patterns instead:
+In Solid 2.0, read fine-grained reactive signals via `Accessor` slot props, `ref` (`MountedCalendar`), or `createIlamyCalendar()`:
 
 ### 1. Inside Custom UI: Signal-Backed `slots` Functions
 

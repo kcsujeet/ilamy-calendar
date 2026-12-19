@@ -230,3 +230,33 @@ export const formatCalendarHeaderTitle = (
 		) ?? formatDate(current, { month: 'short', year: 'numeric' }, params.locale)
 	)
 }
+
+interface CompactTitleParams {
+	currentDateIso: string
+	view: string
+	timezone: string
+	locale: string
+	hasCustomTitleFormat?: boolean
+}
+
+export const formatCompactCalendarHeaderTitle = (
+	params: CompactTitleParams
+): string | undefined => {
+	if (
+		params.hasCustomTitleFormat ||
+		params.view === 'month' ||
+		params.view === 'year'
+	) {
+		return undefined
+	}
+	const current =
+		parseDate(params.currentDateIso, params.timezone) ?? now(params.timezone)
+	if (params.view === 'day') {
+		return formatDate(
+			current,
+			{ month: 'short', day: 'numeric' },
+			params.locale
+		)
+	}
+	return formatDate(current, { month: 'short', year: 'numeric' }, params.locale)
+}

@@ -1,51 +1,77 @@
 import { Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Button } from '@/components'
 
-type Theme = 'dark' | 'light' | 'system'
-const defaultTheme: Theme = 'dark'
+type ThemeMode = 'light' | 'dark'
 const storageKey = 'ilamy-calendar-theme'
 
+const applyMode = (mode: ThemeMode, persist: boolean) => {
+	const root = document.documentElement
+	root.classList.remove('light', 'dark')
+	root.classList.add(mode)
+	root.dataset.mode = mode
+
+	const meta = document.querySelector('meta[name="color-scheme"]')
+	if (meta) {
+		meta.setAttribute('content', mode)
+	}
+
+	if (persist) {
+		try {
+			localStorage.setItem(storageKey, mode)
+		} catch {
+			// Ignore storage failures in restricted browsing modes.
+		}
+	}
+}
+
 export function ModeToggle() {
-	const [theme, setTheme] = useState<Theme>(() => defaultTheme)
+	const [mode, setMode] = useState<ThemeMode>('light')
 
 	useEffect(() => {
-		const saved = localStorage.getItem(storageKey) as Theme
-		if (saved) setTheme(saved)
+		const root = document.documentElement
+		const isDark =
+			root.classList.contains('dark') ||
+			root.dataset.mode === 'dark' ||
+			(!root.dataset.mode &&
+				window.matchMedia('(prefers-color-scheme: dark)').matches)
+		setMode(isDark ? 'dark' : 'light')
+
+		const handleStorage = (event: StorageEvent) => {
+			if (
+				event.key === storageKey &&
+				(event.newValue === 'light' || event.newValue === 'dark')
+			) {
+				applyMode(event.newValue, false)
+				setMode(event.newValue)
+			}
+		}
+
+		window.addEventListener('storage', handleStorage)
+		return () => window.removeEventListener('storage', handleStorage)
 	}, [])
 
 	const toggleTheme = () => {
-		const root = window.document.documentElement
-		const nextTheme: Theme = theme === 'dark' ? 'light' : 'dark'
-		root.classList.remove('light', 'dark')
-		root.classList.add(nextTheme)
-
-		localStorage.setItem(storageKey, nextTheme)
-		setTheme(nextTheme)
+		const nextMode: ThemeMode = mode === 'dark' ? 'light' : 'dark'
+		applyMode(nextMode, true)
+		setMode(nextMode)
 	}
 
-	// Determine the icon to display based on current theme
-	const getThemeIcon = () => {
-		switch (theme) {
-			case 'light':
-				return <Sun className="h-4 w-4 transition-all text-amber-500" />
-			case 'dark':
-				return <Moon className="h-4 w-4 transition-all text-indigo-400" />
-			default:
-				return <Sun className="h-4 w-4 transition-all text-amber-500" />
-		}
-	}
+	const label =
+		mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
 
 	return (
-		<Button
-			aria-label="Toggle theme"
-			className="bg-white/20 dark:bg-white/10 border-white/20 dark:border-white/10 backdrop-blur-sm hover:bg-white/30 dark:hover:bg-white/20 p-1.5 rounded-full h-auto w-auto"
+		<button
+			aria-label={label}
+			className="hl-key hl-key--sm px-2.5"
 			onClick={toggleTheme}
-			size="icon"
-			variant="outline"
+			title={label}
+			type="button"
 		>
-			{getThemeIcon()}
-			<span className="sr-only">Toggle theme</span>
-		</Button>
+			{mode === 'dark' ? (
+				<Sun aria-hidden="true" className="h-4 w-4 shrink-0" />
+			) : (
+				<Moon aria-hidden="true" className="h-4 w-4 shrink-0" />
+			)}
+		</button>
 	)
 }

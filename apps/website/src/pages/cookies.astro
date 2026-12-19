@@ -1,314 +1,171 @@
 ---
 import MainLayout from '@/layouts/main-layout.astro'
 
-const lastUpdated = 'July 2025'
+const lastUpdated = 'December 2026'
+
+const storageItems = [
+	{
+		title: 'Essential cookies & local storage',
+		detail:
+			'Remember your light/dark theme preference (ilamy-calendar-theme, starlight-theme), keep your selected docs framework tab (starlight-synced-tabs__*) in sync across pages, and preserve demo state.',
+	},
+	{
+		title: 'Basic site analytics',
+		detail:
+			'Measure aggregated page views, documentation traffic, and playground usage patterns to guide maintenance—without advertising networks or behavioral profiling.',
+	},
+]
+
+const neverUsed = [
+	{
+		title: 'No advertising cookies',
+		detail:
+			'We never serve targeted ads, retargeting cookies, or sponsored tracking scripts.',
+	},
+	{
+		title: 'No cross-site tracking',
+		detail:
+			'Your activity on ilamy.dev is never correlated across other websites or third-party services.',
+	},
+	{
+		title: 'No marketing pixels or profiling',
+		detail:
+			'No third-party marketing pixels, social beacons, or visitor fingerprint profiles are used.',
+	},
+]
+
+const controls = [
+	{
+		title: 'Desktop browsers',
+		items: [
+			'Chrome: Settings → Privacy and security → Cookies and site data',
+			'Firefox: Settings → Privacy & Security',
+			'Safari: Settings → Privacy',
+			'Edge: Settings → Cookies and site permissions',
+		],
+	},
+	{
+		title: 'Mobile browsers',
+		items: [
+			'iOS Safari: Settings → Safari → Privacy & Security',
+			'Android Chrome: Menu → Settings → Site settings',
+			'Firefox Mobile: Menu → Settings → Data collection & tracking',
+		],
+	},
+]
 ---
 
-<MainLayout>
-  <div class="container mx-auto px-4 py-12">
-    <div class="max-w-4xl mx-auto">
-      <!-- Header -->
-      <div class="text-center mb-12">
-        <h1
-          class="text-4xl font-bold mb-4 bg-clip-text text-transparent bg-primary"
-        >
-          Cookie Policy
-        </h1>
-        <p class="text-xl text-muted-foreground mb-2">
-          How I Use Cookies & Tracking
+<MainLayout
+  description="How ilamy Calendar uses cookies and browser local storage."
+  title="Cookie Policy | ilamy Calendar"
+>
+  <section class="border-b border-(--color-rule) py-12 lg:py-16">
+    <div class="hl-container">
+      <div class="max-w-3xl">
+        <p class="hl-label mb-3">Last updated: {lastUpdated}</p>
+        <h1 class="mb-4">Cookie Policy</h1>
+        <p class="lead text-(--color-ink-2)">
+          Minimal storage for theme settings, documentation preferences, and
+          basic site analytics.
         </p>
-        <p class="text-sm text-muted-foreground">
-          Last updated: {lastUpdated}
-        </p>
-      </div>
-
-      <div class="space-y-12">
-        <!-- Introduction -->
-        <section>
-          <div class="flex items-center gap-3 mb-6">
-            <div
-              class="w-10 h-10 rounded-lg bg-linear-to-br from-orange-500 to-orange-600 flex items-center justify-center"
-            >
-              <span class="text-white font-bold text-lg">🍪</span>
-            </div>
-            <div>
-              <h2 class="text-2xl font-semibold">What Are Cookies?</h2>
-            </div>
-          </div>
-
-          <div
-            class="bg-linear-to-r from-orange-50 to-yellow-50 dark:from-orange-950/20 dark:to-yellow-950/20 rounded-lg p-6 border"
-          >
-            <p class="text-lg leading-relaxed mb-4">
-              Cookies are small text files stored on your device when you visit
-              a website. They help me understand how you use ilamy Calendar and
-              improve your experience.
-            </p>
-            <p class="text-muted-foreground">
-              I believe in transparency, so here's exactly what cookies I use
-              and why. Spoiler alert: it's minimal!
-            </p>
-          </div>
-        </section>
-
-        <!-- Types of Cookies -->
-        <section>
-          <div class="flex items-center gap-3 mb-6">
-            <div
-              class="w-10 h-10 rounded-lg bg-linear-to-br from-blue-500 to-blue-600 flex items-center justify-center"
-            >
-              <span class="text-white font-bold text-lg">📋</span>
-            </div>
-            <div>
-              <h2 class="text-2xl font-semibold">Types of Cookies I Use</h2>
-            </div>
-          </div>
-
-          <div class="grid md:grid-cols-2 gap-6">
-            <!-- Essential Cookies -->
-            <div
-              class="bg-white/70 dark:bg-gray-800/70 rounded-lg p-6 border hover:shadow-md transition-shadow"
-            >
-              <h3
-                class="font-semibold text-green-600 dark:text-green-400 mb-3 flex items-center gap-2"
-              >
-                <span>✅</span> Essential Cookies
-              </h3>
-              <p class="text-sm text-muted-foreground mb-3">
-                These are required for the site to work properly.
-              </p>
-              <ul class="space-y-2 text-sm text-muted-foreground">
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 bg-green-500 rounded-full"></span>
-                  Theme preference (dark/light mode)
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 bg-green-500 rounded-full"></span>
-                  Session state for demo interactions
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 bg-green-500 rounded-full"></span>
-                  Basic security measures
-                </li>
-              </ul>
-            </div>
-
-            <!-- Analytics Cookies -->
-            <div
-              class="bg-white/70 dark:bg-gray-800/70 rounded-lg p-6 border hover:shadow-md transition-shadow"
-            >
-              <h3
-                class="font-semibold text-blue-600 dark:text-blue-400 mb-3 flex items-center gap-2"
-              >
-                <span>📊</span> Analytics Cookies
-              </h3>
-              <p class="text-sm text-muted-foreground mb-3">
-                Help me understand which pages are most useful.
-              </p>
-              <ul class="space-y-2 text-sm text-muted-foreground">
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
-                  Page views and popular content
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
-                  Time spent on documentation
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
-                  Demo usage patterns
-                </li>
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        <!-- What I Don't Use -->
-        <section>
-          <div class="flex items-center gap-3 mb-6">
-            <div
-              class="w-10 h-10 rounded-lg bg-linear-to-br from-red-500 to-red-600 flex items-center justify-center"
-            >
-              <span class="text-white font-bold text-lg">🚫</span>
-            </div>
-            <div>
-              <h2 class="text-2xl font-semibold">What I Don't Use</h2>
-            </div>
-          </div>
-
-          <div class="bg-card border rounded-lg p-6">
-            <p class="text-lg leading-relaxed mb-6">
-              As a solo developer focused on providing a great developer
-              experience, I avoid the typical tracking and advertising cookies
-              you'll find on corporate sites:
-            </p>
-            <div class="grid sm:grid-cols-2 gap-4">
-              <div class="flex items-center gap-3 text-muted-foreground">
-                <span class="text-red-500">✗</span>
-                <span>Advertising cookies</span>
-              </div>
-              <div class="flex items-center gap-3 text-muted-foreground">
-                <span class="text-red-500">✗</span>
-                <span>Cross-site tracking</span>
-              </div>
-              <div class="flex items-center gap-3 text-muted-foreground">
-                <span class="text-red-500">✗</span>
-                <span>Third-party marketing pixels</span>
-              </div>
-              <div class="flex items-center gap-3 text-muted-foreground">
-                <span class="text-red-500">✗</span>
-                <span>Behavioral profiling</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Browser Control -->
-        <section>
-          <div class="flex items-center gap-3 mb-6">
-            <div
-              class="w-10 h-10 rounded-lg bg-linear-to-br from-purple-500 to-purple-600 flex items-center justify-center"
-            >
-              <span class="text-white font-bold text-lg">⚙️</span>
-            </div>
-            <div>
-              <h2 class="text-2xl font-semibold">Managing Cookies</h2>
-            </div>
-          </div>
-
-          <div class="bg-card border rounded-lg p-6">
-            <p class="text-lg leading-relaxed mb-6">
-              You have full control over cookies. Here's how to manage them in
-              different browsers:
-            </p>
-
-            <div class="grid md:grid-cols-2 gap-6">
-              <div class="space-y-3">
-                <h4 class="font-semibold flex items-center gap-2">
-                  <span class="text-blue-500">🌐</span>
-                  Desktop Browsers
-                </h4>
-                <div class="space-y-2 text-sm text-muted-foreground">
-                  <div>
-                    <strong>Chrome:</strong> Settings → Privacy → Cookies
-                  </div>
-                  <div>
-                    <strong>Firefox:</strong> Settings → Privacy & Security
-                  </div>
-                  <div><strong>Safari:</strong> Preferences → Privacy</div>
-                  <div>
-                    <strong>Edge:</strong> Settings → Cookies and site data
-                  </div>
-                </div>
-              </div>
-
-              <div class="space-y-3">
-                <h4 class="font-semibold flex items-center gap-2">
-                  <span class="text-green-500">📱</span>
-                  Mobile Browsers
-                </h4>
-                <div class="space-y-2 text-sm text-muted-foreground">
-                  <div>
-                    <strong>iOS Safari:</strong> Settings → Safari → Privacy
-                  </div>
-                  <div>
-                    <strong>Android Chrome:</strong> Menu → Settings → Privacy
-                  </div>
-                  <div>
-                    <strong>Firefox Mobile:</strong> Menu → Settings → Privacy
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Local Storage -->
-        <section>
-          <div class="flex items-center gap-3 mb-6">
-            <div
-              class="w-10 h-10 rounded-lg bg-linear-to-br from-indigo-500 to-indigo-600 flex items-center justify-center"
-            >
-              <span class="text-white font-bold text-lg">💾</span>
-            </div>
-            <div>
-              <h2 class="text-2xl font-semibold">Local Storage</h2>
-            </div>
-          </div>
-
-          <div class="bg-card border rounded-lg p-6">
-            <p class="text-lg leading-relaxed mb-4">
-              In addition to cookies, I use browser local storage to remember
-              your demo preferences and theme settings between visits.
-            </p>
-            <p class="text-muted-foreground mb-4">
-              This data stays on your device and is never sent to any servers.
-              You can clear it anytime through your browser's developer tools or
-              by clearing your browsing data.
-            </p>
-            <div
-              class="inline-flex items-center gap-2 text-sm text-muted-foreground bg-muted/50 px-3 py-2 rounded"
-            >
-              <span>💡</span>
-              <span
-                >Pro tip: Clearing cookies will reset your theme preference</span
-              >
-            </div>
-          </div>
-        </section>
-
-        <!-- Updates -->
-        <section>
-          <div class="flex items-center gap-3 mb-6">
-            <div
-              class="w-10 h-10 rounded-lg bg-linear-to-br from-teal-500 to-teal-600 flex items-center justify-center"
-            >
-              <span class="text-white font-bold text-lg">🔄</span>
-            </div>
-            <div>
-              <h2 class="text-2xl font-semibold">Policy Updates</h2>
-            </div>
-          </div>
-
-          <div class="bg-card border rounded-lg p-6">
-            <p class="text-lg leading-relaxed">
-              I may update this cookie policy from time to time. Any changes
-              will be reflected by updating the "Last updated" date. Since I
-              keep cookie usage minimal, changes are likely to be infrequent and
-              minor.
-            </p>
-          </div>
-        </section>
-
-        <!-- Questions -->
-        <section>
-          <div
-            class="bg-linear-to-r from-orange-50 to-yellow-50 dark:from-orange-950/20 dark:to-yellow-950/20 rounded-lg p-8 border text-center"
-          >
-            <h2 class="text-2xl font-semibold mb-4">
-              Questions About Cookies?
-            </h2>
-            <p class="text-muted-foreground mb-6 max-w-2xl mx-auto">
-              If you have any questions about how I use cookies or want more
-              information about data handling, feel free to reach out!
-            </p>
-            <div class="flex flex-col sm:flex-row gap-3 justify-center">
-              <a
-                href="/support"
-                class="inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3 rounded-lg hover:bg-primary/90 transition-colors"
-              >
-                Contact Support
-              </a>
-              <a
-                href="/privacy"
-                class="inline-flex items-center gap-2 border border-primary text-primary px-6 py-3 rounded-lg hover:bg-primary/10 transition-colors"
-              >
-                View Privacy Policy
-              </a>
-            </div>
-          </div>
-        </section>
       </div>
     </div>
-  </div>
+  </section>
+
+  <section class="pt-14 pb-[var(--section-gap-s)]">
+    <div class="hl-container">
+      <div
+        class="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-12"
+      >
+        <div>
+          <h2 class="mb-3">What we store</h2>
+          <p class="text-(--color-ink-2)">
+            Cookies and browser local storage are small entries kept on your
+            device so UI preferences persist across visits.
+          </p>
+        </div>
+
+        <div class="hl-rows">
+          {storageItems.map((item) => (
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-8">
+              <h3>{item.title}</h3>
+              <p class="text-(--color-ink-2)">{item.detail}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="hl-band-paper2 py-[var(--section-gap-s)]">
+    <div class="hl-container">
+      <div
+        class="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-12"
+      >
+        <div>
+          <h2 class="mb-3">What we don&apos;t use</h2>
+          <p class="text-(--color-ink-2)">
+            Built for developers reading docs or testing the library—not for ad
+            surveillance.
+          </p>
+        </div>
+
+        <div class="hl-rows">
+          {neverUsed.map((item) => (
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-8">
+              <h3>{item.title}</h3>
+              <p class="text-(--color-ink-2)">{item.detail}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="py-[var(--section-gap-s)]">
+    <div class="hl-container">
+      <div
+        class="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-12"
+      >
+        <div>
+          <h2 class="mb-3">Managing storage &amp; updates</h2>
+          <p class="text-(--color-ink-2)">
+            Local storage data stays on your device and can be cleared anytime.
+            Policy revisions update the date above.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+          {controls.map((group) => (
+            <div class="hl-cut p-6">
+              <h3 class="mb-4">{group.title}</h3>
+              <ul class="m-0 list-none space-y-2.5 p-0 text-sm text-(--color-ink-2)">
+                {group.items.map((line) => (
+                  <li>{line}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="hl-band-graphite py-[var(--section-gap-s)]">
+    <div class="hl-container">
+      <div class="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+        <div class="max-w-xl">
+          <h2 class="mb-3">Questions about cookies?</h2>
+          <p class="hl-muted">
+            Reach out for details on site storage or read the full privacy
+            policy.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <a class="hl-key hl-key--primary" href="/support">Contact Support</a>
+          <a class="hl-key hl-key--graphite" href="/privacy">Privacy Policy</a>
+        </div>
+      </div>
+    </div>
+  </section>
 </MainLayout>

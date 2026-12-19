@@ -81,6 +81,9 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 		expect(baseCss).toMatch(
 			/\[data-ilamy-part=['"]event-label['"]\]\s*>\s*\[data-ilamy-part=['"]event-time['"]\]\)\s*\{[^}]*margin-inline-end:/
 		)
+		expect(baseCss).toMatch(
+			/\[data-ilamy-part=['"]continuation-stripe['"]\]\)\s*\{[^}]*z-index:\s*1;/
+		)
 	})
 
 	it('keeps agenda titles inline-flexed, year-grid 3-col at 48rem, distinct year dots, and 1.5px event borders', () => {
@@ -108,27 +111,72 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 		)
 	})
 
-	it('centers stacked header clusters on narrow widths and scales cleanly across 36rem, 42rem, and 50rem tiers', () => {
+	it('keeps a single-row header across all widths with 26rem compact title, 32rem overflow menu, 42rem labels, and 50rem switcher tiers', () => {
 		expect(baseCss).toMatch(
-			/\[data-ilamy-slot=['"]toolbar['"]\]\)\s*\{[^}]*flex-direction:\s*column;[^}]*align-items:\s*center/
+			/\[data-ilamy-slot=['"]toolbar['"]\]\)\s*\{[^}]*flex-direction:\s*row;[^}]*flex-wrap:\s*nowrap;[^}]*justify-content:\s*space-between/
 		)
 		expect(baseCss).toMatch(
-			/\[data-ilamy-slot=['"]nav-group['"]\]\)\s*\{[^}]*justify-content:\s*center/
+			/\[data-ilamy-slot=['"]nav-group['"]\]\)\s*\{[^}]*flex-wrap:\s*nowrap;[^}]*justify-content:\s*flex-start/
 		)
 		expect(baseCss).toMatch(
-			/\[data-ilamy-slot=['"]actions-group['"]\]\)\s*\{[^}]*justify-content:\s*center/
+			/\[data-ilamy-slot=['"]actions-group['"]\]\)\s*\{[^}]*flex-wrap:\s*nowrap;[^}]*justify-content:\s*flex-end/
+		)
+		expect(baseCss).toMatch(
+			/\[data-ilamy-part=['"]title-full['"]\]\)\s*\{[^}]*display:\s*none/
+		)
+		expect(baseCss).toMatch(
+			/\[data-ilamy-part=['"]title-compact['"]\]\)\s*\{[^}]*display:\s*inline/
+		)
+		expect(baseCss).toMatch(
+			/\[data-ilamy-part=['"]today-btn['"]\]\)\s*\{[^}]*display:\s*none/
+		)
+		expect(baseCss).toMatch(
+			/\[data-ilamy-part=['"]toolbar-plugins['"]\]\)\s*\{[^}]*display:\s*none/
+		)
+		expect(baseCss).toMatch(
+			/\[data-ilamy-part=['"]overflow-menu['"]\]\)\s*\{[^}]*display:\s*inline-flex/
 		)
 		expect(baseCss).toMatch(
 			/\[data-ilamy-part=['"]new-btn-label['"]\],\s*\[data-ilamy-part=['"]export-btn-label['"]\]\)\s*\{[^}]*display:\s*none/
 		)
 		expect(baseCss).toMatch(
-			/@container ilamy-header \(min-width:\s*36rem\)\s*\{[^}]*\[data-ilamy-slot=['"]toolbar['"]\]\)\s*\{[^}]*flex-direction:\s*row;[^}]*justify-content:\s*space-between/
+			/@container ilamy-header \(min-width:\s*26rem\)\s*\{[\s\S]*\[data-ilamy-part=['"]title-full['"]\]\)\s*\{[^}]*display:\s*inline[\s\S]*\[data-ilamy-part=['"]title-compact['"]\]\)\s*\{[^}]*display:\s*none/
+		)
+		expect(baseCss).toMatch(
+			/@container ilamy-header \(min-width:\s*32rem\)\s*\{[\s\S]*\[data-ilamy-part=['"]today-btn['"]\]\)\s*\{[^}]*display:\s*inline-flex[\s\S]*\[data-ilamy-part=['"]toolbar-plugins['"]\]\)\s*\{[^}]*display:\s*contents[\s\S]*\[data-ilamy-part=['"]overflow-menu['"]\]\)\s*\{[^}]*display:\s*none/
 		)
 		expect(baseCss).toMatch(
 			/@container ilamy-header \(min-width:\s*42rem\)\s*\{[^}]*\[data-ilamy-part=['"]new-btn-label['"]\],\s*\[data-ilamy-part=['"]export-btn-label['"]\]\)\s*\{[^}]*display:\s*inline/
 		)
 		expect(baseCss).toMatch(
 			/@container ilamy-header \(min-width:\s*50rem\)\s*\{[\s\S]*\[data-ilamy-slot=['"]view-switcher['"]\]\)\s*\{[^}]*display:\s*inline-flex[\s\S]*\[data-ilamy-part=['"]view-menu['"]\]\)\s*\{[^}]*display:\s*none/
+		)
+		expect(baseCss).toMatch(
+			/\[data-ilamy-part=['"]view-menu-dropdown['"]\],\s*\[data-ilamy-part=['"]overflow-menu-dropdown['"]\]\)\s*\{[^}]*inset-inline-end:\s*0/
+		)
+		expect(baseCss).toMatch(
+			/\[data-ilamy-part=['"]view-menu-item['"]\],\s*\[data-ilamy-part=['"]overflow-menu-item['"]\]\)\s*\{[^}]*justify-content:\s*flex-start;[^}]*gap:\s*0\.5rem/
+		)
+		expect(baseCss).toMatch(
+			/\[data-ilamy-part=['"]view-menu-label['"]\]\)\s*\{[^}]*flex:\s*1\s+1\s+auto/
+		)
+		expect(baseCss).toMatch(
+			/\[data-ilamy-part=['"]view-menu-trigger-icon['"]\]\)\s*\{[^}]*display:\s*none/
+		)
+		expect(baseCss).toMatch(
+			/@container ilamy-header \(min-width:\s*26rem\)\s*\{[\s\S]*\[data-ilamy-part=['"]view-menu-trigger-icon['"]\]\)\s*\{[^}]*display:\s*inline-flex/
+		)
+		const compactNavIndex = themeCss.indexOf(
+			'@container ilamy-header (max-width: 25.99rem)'
+		)
+		const overflowItemMatch = themeCss.match(
+			/\[data-ilamy-part=['"]overflow-menu-dropdown['"]\]\s*\[data-ilamy-slot=['"]nav-button['"]\]\)\s*\{[^}]*gap:\s*0\.5rem/
+		)
+		expect(compactNavIndex).toBeGreaterThan(-1)
+		expect(overflowItemMatch).not.toBeNull()
+		expect(overflowItemMatch?.index ?? -1).toBeGreaterThan(compactNavIndex)
+		expect(themeCss).not.toMatch(
+			/\[data-ilamy-slot=['"]nav-button['"]\]\[data-part=['"]title['"]\]\)\s*\{[^}]*font-weight:\s*600/
 		)
 	})
 

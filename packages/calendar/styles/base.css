@@ -197,29 +197,69 @@
 	:where([data-ilamy-slot='toolbar']) {
 		width: 100%;
 		display: flex;
-		flex-direction: column;
+		flex-direction: row;
+		flex-wrap: nowrap;
 		align-items: center;
-		gap: 0.5rem;
+		justify-content: space-between;
+		gap: 0.25rem;
 	}
 
 	:where([data-ilamy-slot='nav-group']) {
 		display: flex;
-		flex-wrap: wrap;
+		flex-wrap: nowrap;
 		align-items: center;
-		justify-content: center;
-		gap: 0.5rem;
+		justify-content: flex-start;
+		gap: 0.25rem;
+		flex: 1 1 auto;
 		min-width: 0;
 		max-width: 100%;
+	}
+
+	:where([data-ilamy-slot='nav-group'] > [data-part='title']) {
+		min-width: 0;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	:where([data-ilamy-slot='nav-group'] > [data-part='title'] > span) {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	:where([data-ilamy-part='title-full']) {
+		display: none;
+	}
+
+	:where([data-ilamy-part='view-menu-trigger-icon']) {
+		display: none;
+		align-items: center;
+	}
+
+	:where([data-ilamy-part='title-compact']) {
+		display: inline;
 	}
 
 	:where([data-ilamy-slot='actions-group']) {
 		display: flex;
 		flex-wrap: nowrap;
 		align-items: center;
-		justify-content: center;
-		gap: 0.5rem;
+		justify-content: flex-end;
+		gap: 0.25rem;
+		flex-shrink: 0;
 		min-width: 0;
 		max-width: 100%;
+	}
+
+	:where([data-ilamy-part='toolbar-plugins']) {
+		display: none;
+	}
+
+	:where([data-ilamy-part='overflow-menu']) {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
 	}
 
 	:where([data-ilamy-part='new-btn-label'], [data-ilamy-part='export-btn-label']) {
@@ -252,6 +292,10 @@
 		cursor: pointer;
 	}
 
+	:where([data-ilamy-part='today-btn']) {
+		display: none;
+	}
+
 	:where([data-ilamy-slot='arrow-group']) > :where([data-ilamy-slot='nav-button']) {
 		height: 100%;
 	}
@@ -269,19 +313,32 @@
 		align-items: center;
 	}
 
-	@container ilamy-header (min-width: 36rem) {
-		:where([data-ilamy-slot='toolbar']) {
-			flex-direction: row;
-			flex-wrap: nowrap;
-			align-items: center;
-			justify-content: space-between;
+	@container ilamy-header (min-width: 26rem) {
+		:where([data-ilamy-part='title-full']) {
+			display: inline;
 		}
-		:where([data-ilamy-slot='nav-group']) {
-			flex-wrap: nowrap;
-			justify-content: flex-start;
+		:where([data-ilamy-part='title-compact']) {
+			display: none;
 		}
+		:where([data-ilamy-part='view-menu-trigger-icon']) {
+			display: inline-flex;
+		}
+	}
+
+	@container ilamy-header (min-width: 32rem) {
+		:where([data-ilamy-slot='toolbar']),
+		:where([data-ilamy-slot='nav-group']),
 		:where([data-ilamy-slot='actions-group']) {
-			justify-content: flex-end;
+			gap: 0.5rem;
+		}
+		:where([data-ilamy-part='today-btn']) {
+			display: inline-flex;
+		}
+		:where([data-ilamy-part='toolbar-plugins']) {
+			display: contents;
+		}
+		:where([data-ilamy-part='overflow-menu']) {
+			display: none;
 		}
 	}
 
@@ -309,24 +366,40 @@
 		cursor: pointer;
 	}
 
-	:where([data-ilamy-part='view-menu-dropdown']) {
+	:where([data-ilamy-part='view-menu-dropdown'], [data-ilamy-part='overflow-menu-dropdown']) {
 		position: absolute;
 		inset-block-start: calc(100% + 0.25rem);
 		inset-inline-end: 0;
 		z-index: 60;
-		min-width: 9rem;
+		min-width: 10rem;
 		display: flex;
 		flex-direction: column;
 		gap: 0.125rem;
 	}
 
-	:where([data-ilamy-part='view-menu-item']) {
+	:where([data-ilamy-part='overflow-menu-dropdown'] [data-ilamy-slot='nav-button']) {
+		width: 100%;
+		justify-content: flex-start;
+		gap: 0.5rem;
+		height: auto;
+	}
+
+	:where([data-ilamy-part='overflow-menu-dropdown'] [data-ilamy-part='export-btn-label']) {
+		display: inline;
+	}
+
+	:where([data-ilamy-part='view-menu-item'], [data-ilamy-part='overflow-menu-item']) {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
+		justify-content: flex-start;
+		gap: 0.5rem;
 		width: 100%;
 		cursor: pointer;
 		text-align: left;
+	}
+
+	:where([data-ilamy-part='view-menu-label']) {
+		flex: 1 1 auto;
 	}
 
 	/* Calendar body & independent scroll viewport */
@@ -836,6 +909,7 @@
 		position: absolute;
 		top: 0;
 		bottom: 0;
+		z-index: 1;
 		width: 2px;
 		pointer-events: none;
 	}

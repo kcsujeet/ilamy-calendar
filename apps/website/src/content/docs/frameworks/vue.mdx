@@ -63,9 +63,9 @@ const plugins = [interactionPlugin({ dragToCreate: true })]
 | `@view-change` | `CalendarView` | Active view changed |
 | `@date-change` | `(date: IsoDateString, range: DateRange)` | Current date or visible range changed |
 
-## Alternatives to React's `useIlamyCalendarContext`
+## State & Programmatic Control
 
-In React, components read calendar state via `useIlamyCalendarContext()`. In Vue 3.5+, you have three cleaner, framework-native options:
+In Vue 3.5+, read calendar state and trigger actions through scoped slots, a template `ref`, or `useIlamyCalendar()`:
 
 ### 1. Inside Custom UI: Use Scoped Slots Directly
 

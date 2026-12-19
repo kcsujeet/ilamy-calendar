@@ -1,350 +1,162 @@
 ---
 import MainLayout from '@/layouts/main-layout.astro'
 
-const lastUpdated = 'July 2025'
+const lastUpdated = 'December 2026'
+
+const collected = [
+	{
+		title: 'Basic analytics',
+		detail:
+			'Aggregated page views, documentation traffic, browser/device summaries, and referral sources used to improve guides and examples.',
+	},
+	{
+		title: 'Contact & GitHub details',
+		detail:
+			'Information you explicitly provide when emailing support, opening GitHub issues, or submitting feedback.',
+	},
+]
+
+const boundaries = [
+	{
+		title: 'No data sales or ads',
+		detail:
+			'We never sell your information, share it with advertisers, or track you across third-party websites.',
+	},
+	{
+		title: 'No unsolicited mail',
+		detail:
+			'We do not send marketing newsletters or promotional emails—replies only go out in response to direct inquiries.',
+	},
+	{
+		title: 'Minimal surface area',
+		detail:
+			'Hosted over HTTPS without user accounts, passwords, or payment forms on the documentation site.',
+	},
+]
+
+const rights = [
+	{
+		title: 'Access',
+		detail: 'Request a copy of any personal details you have shared directly.',
+	},
+	{
+		title: 'Correct',
+		detail: 'Ask us to update or fix inaccurate contact information.',
+	},
+	{
+		title: 'Delete',
+		detail: 'Request removal of past support emails or shared details.',
+	},
+]
 ---
 
-<MainLayout>
-  <div class="container mx-auto px-4 py-12">
-    <div class="max-w-4xl mx-auto">
-      <!-- Header -->
-      <div class="text-center mb-12">
-        <h1
-          class="text-4xl font-bold mb-4 bg-clip-text text-transparent bg-linear-to-r from-green-600 to-teal-600"
-        >
-          Privacy Policy
-        </h1>
-        <p class="text-xl text-muted-foreground mb-2">How I Handle Your Data</p>
-        <p class="text-sm text-muted-foreground">
-          Last updated: {lastUpdated}
+<MainLayout
+  description="How ilamy Calendar handles website analytics and optional contact data."
+  title="Privacy Policy | ilamy Calendar"
+>
+  <section class="border-b border-(--color-rule) py-12 lg:py-16">
+    <div class="hl-container">
+      <div class="max-w-3xl">
+        <p class="hl-label mb-3">Last updated: {lastUpdated}</p>
+        <h1 class="mb-4">Privacy Policy</h1>
+        <p class="lead text-(--color-ink-2)">
+          Documentation and open-source software first—minimal collection, no
+          data brokerage, and HTTPS throughout.
         </p>
       </div>
+    </div>
+  </section>
 
-      <div class="space-y-12">
-        <!-- Introduction -->
-        <section>
-          <div class="flex items-center gap-3 mb-6">
-            <div
-              class="w-10 h-10 rounded-lg bg-linear-to-br from-green-500 to-green-600 flex items-center justify-center"
-            >
-              <span class="text-white font-bold text-lg">🔒</span>
-            </div>
-            <div>
-              <h2 class="text-2xl font-semibold">Introduction</h2>
-            </div>
-          </div>
+  <section class="pt-14 pb-[var(--section-gap-s)]">
+    <div class="hl-container">
+      <div
+        class="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-12"
+      >
+        <div>
+          <h2 class="mb-3">What we collect</h2>
+          <p class="text-(--color-ink-2)">
+            Information is gathered only to keep the documentation useful and
+            respond when you reach out.
+          </p>
+        </div>
 
-          <div
-            class="bg-linear-to-r from-green-50 to-teal-50 dark:from-green-950/20 dark:to-teal-950/20 rounded-lg p-6 border"
-          >
-            <p class="text-lg leading-relaxed mb-4">
-              Welcome to ilamy Calendar! As a solo developer, I take your
-              privacy seriously. This policy explains how I handle any
-              information when you use this website and documentation.
-            </p>
-            <p class="text-muted-foreground">
-              The good news: since this is primarily a documentation site for an
-              open-source component, I collect very little personal information.
-            </p>
-          </div>
-        </section>
-
-        <!-- What I Collect -->
-        <section>
-          <div class="flex items-center gap-3 mb-6">
-            <div
-              class="w-10 h-10 rounded-lg bg-linear-to-br from-blue-500 to-blue-600 flex items-center justify-center"
-            >
-              <span class="text-white font-bold text-lg">📊</span>
+        <div class="hl-rows">
+          {collected.map((item) => (
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-8">
+              <h3>{item.title}</h3>
+              <p class="text-(--color-ink-2)">{item.detail}</p>
             </div>
-            <div>
-              <h2 class="text-2xl font-semibold">What I Collect</h2>
-            </div>
-          </div>
-
-          <div class="grid md:grid-cols-2 gap-6">
-            <div
-              class="bg-white/70 dark:bg-gray-800/70 rounded-lg p-6 border hover:shadow-md transition-shadow"
-            >
-              <h3
-                class="font-semibold text-green-600 dark:text-green-400 mb-3 flex items-center gap-2"
-              >
-                <span>📈</span> Basic Analytics
-              </h3>
-              <ul class="space-y-2 text-sm text-muted-foreground">
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 bg-green-500 rounded-full"></span>
-                  Page views and popular content
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 bg-green-500 rounded-full"></span>
-                  Browser type and device info
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 bg-green-500 rounded-full"></span>
-                  Referral sources
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 bg-green-500 rounded-full"></span>
-                  Time spent on pages
-                </li>
-              </ul>
-            </div>
-
-            <div
-              class="bg-white/70 dark:bg-gray-800/70 rounded-lg p-6 border hover:shadow-md transition-shadow"
-            >
-              <h3
-                class="font-semibold text-blue-600 dark:text-blue-400 mb-3 flex items-center gap-2"
-              >
-                <span>✉️</span> Contact Info (Optional)
-              </h3>
-              <ul class="space-y-2 text-sm text-muted-foreground">
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
-                  Email if you contact me
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
-                  Name if you provide it
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
-                  GitHub username for issues
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
-                  Feedback and comments
-                </li>
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        <!-- How I Use Data -->
-        <section>
-          <div class="flex items-center gap-3 mb-6">
-            <div
-              class="w-10 h-10 rounded-lg bg-linear-to-br from-purple-500 to-purple-600 flex items-center justify-center"
-            >
-              <span class="text-white font-bold text-lg">🎯</span>
-            </div>
-            <div>
-              <h2 class="text-2xl font-semibold">How I Use Your Data</h2>
-            </div>
-          </div>
-
-          <div class="bg-card border rounded-lg p-6">
-            <p class="text-lg leading-relaxed mb-4">
-              I use any collected information solely to improve the
-              documentation and user experience. This includes understanding
-              which pages are most helpful and responding to requests.
-            </p>
-            <div class="grid sm:grid-cols-2 gap-4 mt-6">
-              <div class="flex items-center gap-3 text-muted-foreground">
-                <span class="text-green-500">✓</span>
-                <span>Improve documentation</span>
-              </div>
-              <div class="flex items-center gap-3 text-muted-foreground">
-                <span class="text-green-500">✓</span>
-                <span>Respond to questions</span>
-              </div>
-              <div class="flex items-center gap-3 text-muted-foreground">
-                <span class="text-green-500">✓</span>
-                <span>Fix bugs and issues</span>
-              </div>
-              <div class="flex items-center gap-3 text-muted-foreground">
-                <span class="text-green-500">✓</span>
-                <span>Understand usage patterns</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Data Sharing -->
-        <section>
-          <div class="flex items-center gap-3 mb-6">
-            <div
-              class="w-10 h-10 rounded-lg bg-linear-to-br from-red-500 to-red-600 flex items-center justify-center"
-            >
-              <span class="text-white font-bold text-lg">🚫</span>
-            </div>
-            <div>
-              <h2 class="text-2xl font-semibold">What I Don't Do</h2>
-            </div>
-          </div>
-
-          <div class="bg-card border rounded-lg p-6">
-            <p class="text-lg leading-relaxed mb-6">
-              As a developer running a documentation site, I keep things
-              simple:
-            </p>
-            <div class="grid sm:grid-cols-2 gap-4">
-              <div class="flex items-center gap-3 text-muted-foreground">
-                <span class="text-red-500">✗</span>
-                <span>Sell your data</span>
-              </div>
-              <div class="flex items-center gap-3 text-muted-foreground">
-                <span class="text-red-500">✗</span>
-                <span>Share with advertisers</span>
-              </div>
-              <div class="flex items-center gap-3 text-muted-foreground">
-                <span class="text-red-500">✗</span>
-                <span>Send promotional emails</span>
-              </div>
-              <div class="flex items-center gap-3 text-muted-foreground">
-                <span class="text-red-500">✗</span>
-                <span>Track across websites</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Your Rights -->
-        <section>
-          <div class="flex items-center gap-3 mb-6">
-            <div
-              class="w-10 h-10 rounded-lg bg-linear-to-br from-indigo-500 to-indigo-600 flex items-center justify-center"
-            >
-              <span class="text-white font-bold text-lg">👤</span>
-            </div>
-            <div>
-              <h2 class="text-2xl font-semibold">Your Rights</h2>
-            </div>
-          </div>
-
-          <div class="grid md:grid-cols-3 gap-6">
-            <div
-              class="bg-white/70 dark:bg-gray-800/70 rounded-lg p-6 border hover:shadow-md transition-shadow text-center"
-            >
-              <div class="text-2xl mb-3">📥</div>
-              <h3 class="font-semibold mb-2">Access</h3>
-              <p class="text-sm text-muted-foreground">
-                Request what data I have about you
-              </p>
-            </div>
-            <div
-              class="bg-white/70 dark:bg-gray-800/70 rounded-lg p-6 border hover:shadow-md transition-shadow text-center"
-            >
-              <div class="text-2xl mb-3">✏️</div>
-              <h3 class="font-semibold mb-2">Correct</h3>
-              <p class="text-sm text-muted-foreground">
-                Fix any incorrect information
-              </p>
-            </div>
-            <div
-              class="bg-white/70 dark:bg-gray-800/70 rounded-lg p-6 border hover:shadow-md transition-shadow text-center"
-            >
-              <div class="text-2xl mb-3">🗑️</div>
-              <h3 class="font-semibold mb-2">Delete</h3>
-              <p class="text-sm text-muted-foreground">
-                Remove your data entirely
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <!-- Cookies -->
-        <section>
-          <div class="flex items-center gap-3 mb-6">
-            <div
-              class="w-10 h-10 rounded-lg bg-linear-to-br from-orange-500 to-orange-600 flex items-center justify-center"
-            >
-              <span class="text-white font-bold text-lg">🍪</span>
-            </div>
-            <div>
-              <h2 class="text-2xl font-semibold">Cookies</h2>
-            </div>
-          </div>
-
-          <div class="bg-card border rounded-lg p-6">
-            <p class="text-lg leading-relaxed mb-4">
-              I use minimal cookies for basic functionality like remembering
-              your theme preference (dark/light mode) and basic analytics.
-            </p>
-            <p class="text-muted-foreground mb-4">
-              No tracking cookies or third-party advertising cookies are used.
-            </p>
-            <a
-              href="/cookies"
-              class="text-primary hover:underline inline-flex items-center gap-2"
-            >
-              See our Cookie Policy
-              <span>→</span>
-            </a>
-          </div>
-        </section>
-
-        <!-- Security -->
-        <section>
-          <div class="flex items-center gap-3 mb-6">
-            <div
-              class="w-10 h-10 rounded-lg bg-linear-to-br from-teal-500 to-teal-600 flex items-center justify-center"
-            >
-              <span class="text-white font-bold text-lg">🛡️</span>
-            </div>
-            <div>
-              <h2 class="text-2xl font-semibold">Security</h2>
-            </div>
-          </div>
-
-          <div class="bg-card border rounded-lg p-6">
-            <p class="text-lg leading-relaxed mb-4">
-              This site uses HTTPS encryption and follows modern web security
-              practices. However, no method of transmission over the internet is
-              100% secure.
-            </p>
-            <p class="text-muted-foreground">
-              Since this is mainly a documentation site with minimal data
-              collection, security risks are naturally low.
-            </p>
-          </div>
-        </section>
-
-        <!-- Updates -->
-        <section>
-          <div class="flex items-center gap-3 mb-6">
-            <div
-              class="w-10 h-10 rounded-lg bg-linear-to-br from-pink-500 to-pink-600 flex items-center justify-center"
-            >
-              <span class="text-white font-bold text-lg">🔄</span>
-            </div>
-            <div>
-              <h2 class="text-2xl font-semibold">Policy Updates</h2>
-            </div>
-          </div>
-
-          <div class="bg-card border rounded-lg p-6">
-            <p class="text-lg leading-relaxed">
-              I may update this privacy policy occasionally. Any changes will be
-              reflected by updating the "Last updated" date. Given the minimal
-              nature of data collection, changes are likely to be minor.
-            </p>
-          </div>
-        </section>
-
-        <!-- Contact -->
-        <section>
-          <div
-            class="bg-linear-to-r from-green-50 to-teal-50 dark:from-green-950/20 dark:to-teal-950/20 rounded-lg p-8 border text-center"
-          >
-            <h2 class="text-2xl font-semibold mb-4">
-              Questions About Privacy?
-            </h2>
-            <p class="text-muted-foreground mb-6 max-w-2xl mx-auto">
-              If you have any questions about this privacy policy or how I
-              handle data, please don't hesitate to reach out. I'm happy to
-              clarify anything!
-            </p>
-            <a
-              href="/support"
-              class="inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3 rounded-lg hover:bg-primary/90 transition-colors"
-            >
-              Contact Me
-            </a>
-          </div>
-        </section>
+          ))}
+        </div>
       </div>
     </div>
-  </div>
+  </section>
+
+  <section class="hl-band-paper2 py-[var(--section-gap-s)]">
+    <div class="hl-container">
+      <div
+        class="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-12"
+      >
+        <div>
+          <h2 class="mb-3">What we don&apos;t do</h2>
+          <p class="text-(--color-ink-2)">
+            No tracking across external sites and no monetization of visitor
+            data. See the{' '}
+            <a class="hl-link" href="/cookies">Cookie Policy</a> for local storage
+            details.
+          </p>
+        </div>
+
+        <div class="hl-rows">
+          {boundaries.map((item) => (
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-8">
+              <h3>{item.title}</h3>
+              <p class="text-(--color-ink-2)">{item.detail}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="py-[var(--section-gap-s)]">
+    <div class="hl-container">
+      <div
+        class="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-12"
+      >
+        <div>
+          <h2 class="mb-3">Your rights</h2>
+          <p class="text-(--color-ink-2)">
+            Revisions to this policy update the date at the top of the page.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+          {rights.map((item) => (
+            <div class="hl-cut p-6">
+              <h3 class="mb-2">{item.title}</h3>
+              <p class="text-sm text-(--color-ink-2)">{item.detail}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="hl-band-graphite py-[var(--section-gap-s)]">
+    <div class="hl-container">
+      <div class="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+        <div class="max-w-xl">
+          <h2 class="mb-3">Questions about privacy?</h2>
+          <p class="hl-muted">
+            Contact support to request, update, or remove any shared details.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <a class="hl-key hl-key--primary" href="/support">Contact Support</a>
+          <a class="hl-key hl-key--graphite" href="/cookies">Cookie Policy</a>
+        </div>
+      </div>
+    </div>
+  </section>
 </MainLayout>

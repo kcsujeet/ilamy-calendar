@@ -79,9 +79,9 @@ Every DOM CustomEvent bubbles with its payload on `(event as CustomEvent).detail
 | `(viewChange)` | `CalendarView` |
 | `(dateChange)` | `{ date: IsoDateString; range: DateRange }` |
 
-## Alternatives to React's `useIlamyCalendarContext`
+## State & Programmatic Control
 
-Angular does not use `useIlamyCalendarContext()`. Depending on where your code runs, use one of these three approaches:
+In Angular 22, read state and trigger actions through `SlotMount<P>` contracts, the `<ilamy-calendar>` `#cal` template ref, or `createAngularCalendar()`:
 
 ### 1. Inside Custom UI: Imperative `SlotMount<P>` Contracts
 

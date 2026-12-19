@@ -10,16 +10,16 @@ import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## Package Entry Points
 
-| Target | Import | Version | Guide | Main Exports |
-| --- | --- | --- | --- | --- |
-| **Headless Core** | `@ilamy/calendar` | Any JS/TS | [Headless Core](/docs/frameworks/headless) | `createCalendarController`, Temporal date helpers, layout & view-model utilities, `defaultTranslations`, `createTranslator`, `SLOT_*`, shared domain & slot types (`CalendarEvent`, `Resource`, `BusinessHours`, `Translations`, `HeaderSlotContext`, `EventFormSlotContext`, `CalendarSlotProps`) |
-| **React** | `@ilamy/calendar/react` | React 19.2+ | [React Guide](/docs/frameworks/react) | `<IlamyCalendar />`, `useIlamyCalendarContext`, `IlamyCalendarProps`, `IlamyCalendarApi`, `IlamyPlugin`, `PluginView` |
-| **Vue** | `@ilamy/calendar/vue` | Vue 3.5+ | [Vue Guide](/docs/frameworks/vue) | `<IlamyCalendar />` (props, emits, scoped slots `#header`, `#event`, `#resource`, `#event-form`, `#more-events-dialog`, `#recurrence-scope-dialog`), `useIlamyCalendar`, `createVueSlotMount` |
-| **Svelte** | `@ilamy/calendar/svelte` | Svelte 5+ | [Svelte Guide](/docs/frameworks/svelte) | `ilamyCalendar` attachment (`{@attach}`), `ilamyCalendarAction` (`use:`), `createIlamyCalendar`, `createSvelteSlotMount`, `mountIlamyCalendar` |
-| **Solid** | `@ilamy/calendar/solid` | Solid 2.0+ | [Solid Guide](/docs/frameworks/solid) | `<IlamyCalendar />`, `createIlamyCalendar`, `createSolidSlotMount`, `mountSolidCalendar` |
-| **Angular** | `@ilamy/calendar/angular` | Angular 22+ | [Angular Guide](/docs/frameworks/angular) | `registerIlamyCalendarElement`, `IlamyCalendarElement` (`<ilamy-calendar>` Custom Element), `createAngularCalendar`, `mountAngularCalendar` |
-| **Plugins** | `@ilamy/calendar/plugins/{interaction,recurrence,agenda,year,ical}` | Any JS/TS | [Interaction Plugin](/docs/plugins/interaction) | `interactionPlugin`, `recurrencePlugin`, `agendaPlugin`, `yearPlugin`, `icalPlugin` |
-| **Stylesheets** | `@ilamy/calendar/styles.css`, `./styles/base.css`, `./styles/theme.css` | Pure CSS | [Styling](/docs/customization/styling) | Layered CSS (`@layer ilamy.base, ilamy.theme`) with Tailwind/shadcn auto-bridging and `--ilamy-*` tokens |
+| Target | Entry point | Peer | Key exports |
+| --- | --- | --- | --- |
+| [**Headless Core**](/docs/frameworks/headless) | `@ilamy/calendar` | None | `createCalendarController`, Temporal helpers, view-model/layout utils, shared types & `SLOT_*` |
+| [**React**](/docs/frameworks/react) | `@ilamy/calendar/react` | React 19.2+ | `<IlamyCalendar />`, `useIlamyCalendarContext`, `IlamyCalendarApi`, `IlamyCalendarProps` |
+| [**Vue**](/docs/frameworks/vue) | `@ilamy/calendar/vue` | Vue 3.5+ | `<IlamyCalendar />` (props, emits, scoped slots), `useIlamyCalendar`, `createVueSlotMount` |
+| [**Svelte**](/docs/frameworks/svelte) | `@ilamy/calendar/svelte` | Svelte 5+ | `ilamyCalendar`, `ilamyCalendarAction`, `createIlamyCalendar`, `mountIlamyCalendar` |
+| [**Solid**](/docs/frameworks/solid) | `@ilamy/calendar/solid` | Solid 2.0+ | `<IlamyCalendar />`, `createIlamyCalendar`, `createSolidSlotMount`, `mountSolidCalendar` |
+| [**Angular**](/docs/frameworks/angular) | `@ilamy/calendar/angular` | Angular 22+ | `registerIlamyCalendarElement` (`<ilamy-calendar>`), `createAngularCalendar`, `mountAngularCalendar` |
+| [**Plugins**](/docs/plugins/interaction) | `@ilamy/calendar/plugins/*` | `rrule` (recurrence only) | `interactionPlugin`, `recurrencePlugin`, `agendaPlugin`, `yearPlugin`, `icalPlugin` |
+| [**Stylesheets**](/docs/customization/styling) | `@ilamy/calendar/styles.css` | None | Layered CSS (`styles.css`, `styles/base.css`, `styles/theme.css`) + `--ilamy-*` tokens |
 
 Shared domain and slot types (`CalendarEvent`, `Resource`, `HeaderSlotContext`, `EventFormSlotContext`, `CalendarSlotProps`, etc.) and `SLOT_*` constants are exported exclusively from `@ilamy/calendar`, while each `@ilamy/calendar/<framework>` entry exports only its framework component, hooks/stores, and adapter-specific types.
 
@@ -27,8 +27,8 @@ Shared domain and slot types (`CalendarEvent`, `Resource`, `HeaderSlotContext`, 
 
 Each example assumes you imported `@ilamy/calendar/styles.css` in your app entry (or before `@import 'tailwindcss';` in `globals.css`).
 
-<Tabs>
-  <TabItem label="React 19">
+<Tabs syncKey="framework">
+  <TabItem label="React">
     ```tsx
     import { IlamyCalendar } from '@ilamy/calendar/react'
     import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
@@ -60,7 +60,7 @@ Each example assumes you imported `@ilamy/calendar/styles.css` in your app entry
     }
     ```
   </TabItem>
-  <TabItem label="Vue 3.5">
+  <TabItem label="Vue">
     ```vue
     <script setup lang="ts">
     import { IlamyCalendar } from '@ilamy/calendar/vue'
@@ -97,7 +97,7 @@ Each example assumes you imported `@ilamy/calendar/styles.css` in your app entry
     </template>
     ```
   </TabItem>
-  <TabItem label="Svelte 5">
+  <TabItem label="Svelte">
     ```svelte
     <script lang="ts">
       import { ilamyCalendar } from '@ilamy/calendar/svelte'
@@ -128,7 +128,7 @@ Each example assumes you imported `@ilamy/calendar/styles.css` in your app entry
     />
     ```
   </TabItem>
-  <TabItem label="Solid 2.0">
+  <TabItem label="Solid">
     ```tsx
     import { createSignal } from 'solid-js'
     import { IlamyCalendar } from '@ilamy/calendar/solid'
@@ -161,7 +161,7 @@ Each example assumes you imported `@ilamy/calendar/styles.css` in your app entry
     }
     ```
   </TabItem>
-  <TabItem label="Angular 22">
+  <TabItem label="Angular">
     ```ts
     import {
       Component,
@@ -213,15 +213,9 @@ Each example assumes you imported `@ilamy/calendar/styles.css` in your app entry
 
 ## Context, State & Control Across Frameworks
 
-In React, components inside slots read state via [`useIlamyCalendarContext()`](/docs/components/use-ilamy-calendar-context) and external toolbars read a `ref`. Other frameworks replace the hook with direct slot context and native reactive stores:
+Every framework exposes the same calendar state and actions through native slot props, imperative `ref` handles, and reactive stores (`useIlamyCalendarContext()` in React, `useIlamyCalendar()` in Vue, `createIlamyCalendar()` in Svelte/Solid, `createAngularCalendar()` in Angular, and `createCalendarController()` in Headless JS/TS).
 
-| Capability | React | Vue 3.5+ | Svelte 5 | Solid 2.0 | Angular 22 | Headless JS/TS |
-| --- | --- | --- | --- | --- | --- | --- |
-| Custom UI context | `useIlamyCalendarContext()` or `slots` props | Scoped slot props (`#header`, `#event`, `#event-form`, ...) | Slot component `$props()` (`+ getAllContexts()`) | Slot `Accessor<Ctx>` function (`ctx()`) | `SlotMount<P>` props | N/A |
-| External imperative handle | `ref` (`IlamyCalendarApi`) | Template `ref` (`VueIlamyCalendarExposed`) | `mountIlamyCalendar()` (`MountedSvelteCalendar`) | `ref={(cal) => ...}` / `mountSolidCalendar()` (`MountedCalendar`) | `#cal` (`IlamyCalendarElement`) / `mountAngularCalendar()` | `createCalendarController()` |
-| Reactive external store | `useIlamyCalendarContext()` | `useIlamyCalendar()` (`ShallowRef` + `ComputedRef`) | `createIlamyCalendar()` (`$derived` / `$effect`) | `createIlamyCalendar()` (`Accessor` signals) | `createAngularCalendar()` (`Signal`s + `destroy()`) | `controller.subscribe()` |
-
-See [useIlamyCalendarContext & Framework Alternatives](/docs/components/use-ilamy-calendar-context#using-vue-svelte-solid-or-angular) for side-by-side code snippets.
+See [How to Access the API](/docs/calendar-api#how-to-access-the-api) for the comparison table, code examples, and full state/methods reference.
 
 ## Styling & Custom UI Across Frameworks
 
@@ -232,7 +226,7 @@ See [useIlamyCalendarContext & Framework Alternatives](/docs/components/use-ilam
 
 <CardGrid>
   <Card title="React 19" href="/docs/frameworks/react">
-    Next.js 16 App Router, Astro 7, `ref`, `useIlamyCalendarContext`, and portal `slots`.
+    Next.js 16 App Router, TanStack Start, Astro 7, `ref`, `useIlamyCalendarContext`, and portal `slots`.
 
     [Open React guide →](/docs/frameworks/react/)
   </Card>

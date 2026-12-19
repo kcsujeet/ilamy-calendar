@@ -54,9 +54,9 @@ Import `@ilamy/calendar/styles.css` once in your entry file or CSS (see [Install
 | `ilamyCalendarAction(node, options)` | `<div use:ilamyCalendarAction={options} />` | Svelte Action; calls `mounted.update(nextOptions)` in place when options change without unmounting DOM or slots |
 | `mountIlamyCalendar(el, options)` | Call inside `onMount` / `$effect` | When you want direct access to `MountedSvelteCalendar` methods (`scrollToTime`, `addEvent`, `openEventForm`, `refetchEvents`, etc.) |
 
-## Alternatives to React's `useIlamyCalendarContext`
+## State & Programmatic Control
 
-In React, custom child components call `useIlamyCalendarContext()`. In Svelte 5, use these three native patterns instead:
+In Svelte 5, read calendar state and trigger actions via component `$props()` inside slots, `mountIlamyCalendar()`, or `createIlamyCalendar()`:
 
 ### 1. Inside Custom UI: Receive Context as `$props()`
 

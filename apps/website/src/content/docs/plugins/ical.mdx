@@ -4,14 +4,15 @@ description: Export calendar events to RFC 5545 .ics files with VTIMEZONE and TZ
 slug: docs/plugins/ical
 ---
 
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
 Export events to standard RFC 5545 iCalendar (`.ics`) files compatible with Google Calendar, Apple Calendar, Microsoft Outlook, and Thunderbird.
 
 ## Setup & Options
 
 Import `icalPlugin` from `@ilamy/calendar/plugins/ical` and pass it in `plugins`. By default this adds an **Export** button to the calendar header toolbar (shown as an icon on compact widths).
 
-```tsx
-import { IlamyCalendar } from '@ilamy/calendar/react';
+```ts
 import { icalPlugin } from '@ilamy/calendar/plugins/ical';
 
 const plugins = [
@@ -21,15 +22,35 @@ const plugins = [
     showToolbarButton: true, // default: true
   }),
 ];
-
-export function App() {
-  return (
-    <div style={{ height: '600px' }}>
-      <IlamyCalendar events={events} plugins={plugins} />
-    </div>
-  );
-}
 ```
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    <IlamyCalendar events={events} plugins={plugins} />
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <IlamyCalendar :events="events" :plugins="plugins" />
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <div style="height: 600px" {@attach ilamyCalendar({ events, plugins })} />
+    ```
+  </TabItem>
+  <TabItem label="Solid">
+    ```tsx
+    <IlamyCalendar events={events()} plugins={plugins} />
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```html
+    <ilamy-calendar [events]="events()" [plugins]="plugins"></ilamy-calendar>
+    ```
+  </TabItem>
+</Tabs>
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
@@ -57,7 +78,7 @@ downloadICalendar(events, undefined, 'team-schedule.ics', {
 });
 ```
 
-If you use `@ilamy/calendar/plugins/recurrence` and want exported events to include `RRULE`, `EXDATE`, and `RECURRENCE-ID` properties programmatically, pass the calendar's `collect` helper from [`useIlamyCalendarContext()`](/docs/components/use-ilamy-calendar-context) or `ref.current.collect` as the second argument:
+If you use `@ilamy/calendar/plugins/recurrence` and want exported events to include `RRULE`, `EXDATE`, and `RECURRENCE-ID` properties programmatically, pass the calendar's `collect` helper from the [Calendar API](/docs/calendar-api) (e.g. `useIlamyCalendarContext().collect` or `ref.current.collect`) as the second argument:
 
 ```ts
 const { events, collect } = useIlamyCalendarContext();

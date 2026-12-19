@@ -1,4 +1,4 @@
 {
-	"title": "Components & Hooks",
-	"pages": ["calendar", "resource-calendar", "use-ilamy-calendar-context"]
+	"title": "Components",
+	"pages": ["calendar", "resource-calendar"]
 }

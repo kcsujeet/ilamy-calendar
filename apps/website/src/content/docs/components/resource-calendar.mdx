@@ -4,6 +4,8 @@ description: Display events across rooms, people, or equipment by passing resour
 slug: docs/components/resource-calendar
 ---
 
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
 Organize events by rooms, team members, or equipment by passing a `resources` prop to [`<IlamyCalendar />`](/docs/components/calendar). Events render as rows (`orientation="horizontal"`, default) or columns (`orientation="vertical"`) with full support for drag-and-drop, recurring events, per-resource business hours, and localization.
 
 :::tip[Try it out]
@@ -12,12 +14,13 @@ Visit the [interactive demo](/demo) and toggle to **Resource** mode to explore h
 
 ## Basic Usage
 
-```tsx
-import { IlamyCalendar } from '@ilamy/calendar/react';
-import { interactionPlugin } from '@ilamy/calendar/plugins/interaction';
-import type { Resource, CalendarEvent } from '@ilamy/calendar';
+Define your `resources`, `events` (referencing `resourceId` or `resourceIds`), and optional `plugins`, then pass them to the calendar:
 
-const resources: Resource[] = [
+```ts title="resource-data.ts"
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction';
+import type { CalendarEvent, Resource } from '@ilamy/calendar';
+
+export const resources: Resource[] = [
   {
     id: 'room-a',
     title: 'Conference Room A',
@@ -32,34 +35,83 @@ const resources: Resource[] = [
   },
 ];
 
-const events: CalendarEvent[] = [
+export const events: CalendarEvent[] = [
   {
     id: 'event-1',
     title: 'Team Meeting',
     start: '2026-08-04T09:00:00Z',
     end: '2026-08-04T10:00:00Z',
     uid: 'event-1@ilamy.calendar',
-    resourceId: 'room-a', // Assigned to Room A
+    resourceId: 'room-a',
   },
 ];
 
-const plugins = [interactionPlugin()];
-
-function App() {
-  return (
-    <div style={{ height: '600px' }}>
-      <IlamyCalendar
-        resources={resources}
-        events={events}
-        plugins={plugins}
-        firstDayOfWeek="sunday"
-        initialView="week"
-        timeFormat="12-hour"
-      />
-    </div>
-  );
-}
+export const plugins = [interactionPlugin()];
 ```
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    import { IlamyCalendar } from '@ilamy/calendar/react';
+    import { resources, events, plugins } from './resource-data';
+
+    export function App() {
+      return (
+        <div style={{ height: '600px' }}>
+          <IlamyCalendar resources={resources} events={events} plugins={plugins} initialView="week" />
+        </div>
+      );
+    }
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <script setup lang="ts">
+    import { IlamyCalendar } from '@ilamy/calendar/vue';
+    import { resources, events, plugins } from './resource-data';
+    </script>
+    <template>
+      <div style="height: 600px">
+        <IlamyCalendar :resources="resources" :events="events" :plugins="plugins" initial-view="week" />
+      </div>
+    </template>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <script lang="ts">
+      import { ilamyCalendar } from '@ilamy/calendar/svelte';
+      import { resources, events, plugins } from './resource-data';
+    </script>
+    <div style="height: 600px" {@attach ilamyCalendar({ resources, events, plugins, initialView: 'week' })} />
+    ```
+  </TabItem>
+  <TabItem label="Solid">
+    ```tsx
+    import { IlamyCalendar } from '@ilamy/calendar/solid';
+    import { resources, events, plugins } from './resource-data';
+
+    export function App() {
+      return (
+        <div style={{ height: '600px' }}>
+          <IlamyCalendar resources={resources} events={events} plugins={plugins} initialView="week" />
+        </div>
+      );
+    }
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```html
+    <ilamy-calendar
+      style="display: block; height: 600px"
+      [resources]="resources"
+      [events]="events"
+      [plugins]="plugins"
+      initialView="week"
+    ></ilamy-calendar>
+    ```
+  </TabItem>
+</Tabs>
 
 ## Resource Interface
 
@@ -192,8 +244,6 @@ const event: CalendarEvent = {
 ## Props
 
 These resource props are part of [IlamyCalendar](/docs/components/calendar)'s prop set (alongside `locale`, `timezone`, `timeFormat`, etc.); they take effect once `resources` is set.
-
-### Resource-Specific Props
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
@@ -337,7 +387,7 @@ Pass a function to load the resources from your server. It receives the visible 
 />
 ```
 
-- The function is called once on mount and when you call `refetchResources()` from [`useIlamyCalendarContext`](/docs/components/use-ilamy-calendar-context). With `refetchResourcesOnNavigate` it is also called when you navigate outside the range it last fetched.
+- The function is called once on mount and when you call `refetchResources()` via the [Calendar API](/docs/calendar-api). With `refetchResourcesOnNavigate` it is also called when you navigate outside the range it last fetched.
 - Until it resolves the calendar is already a resource calendar, with no lanes yet. If a fetch fails, the resources on screen stay and `onResourcesError` is called. Navigating does not retry a failed fetch (the resources do not depend on the dates), unless `refetchResourcesOnNavigate` is set. Otherwise call `refetchResources()`. A failed events fetch, by contrast, is retried on the next navigation.
 - A newer fetch aborts the previous one through `signal`; a late result is ignored.
 - Passing a new function on each render does not refetch. Call `refetchResources()` when your query changes.
@@ -506,7 +556,7 @@ through time. What changes depends on how the event declares its membership:
 An event dropped on a row it does not belong to is left unchanged on the resource
 axis (its time still moves), and dropping it back on its own row changes nothing.
 
-Resizing an event stays in its row and keeps its resources. See [Moving and resizing events](/docs/components/calendar#moving-and-resizing-events).
+Resizing an event stays in its row and keeps its resources. See [Moving and Resizing Events](/docs/core/events-and-loading#moving-and-resizing-events).
 
 This matches FullCalendar's resource mutation. RFC 5545 does not cover a resource
 axis — its [`RESOURCES` property](https://datatracker.ietf.org/doc/html/rfc5545#section-3.8.1.10)

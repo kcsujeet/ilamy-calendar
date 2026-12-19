@@ -10,6 +10,7 @@ export default defineConfig({
 	site: 'https://ilamy.dev',
 	redirects: {
 		'/docs/features/ical-export': '/docs/plugins/ical',
+		'/docs/components/use-ilamy-calendar-context': '/docs/calendar-api',
 	},
 	server: {
 		host: true,
@@ -58,7 +59,7 @@ export default defineConfig({
 							label: 'Installation',
 							slug: 'docs/getting-started/installation',
 						},
-						{ label: 'Usage', slug: 'docs/getting-started/usage' },
+						{ label: 'Quick Start', slug: 'docs/getting-started/usage' },
 					],
 				},
 				{
@@ -74,16 +75,25 @@ export default defineConfig({
 					],
 				},
 				{
-					label: 'Components',
+					label: 'Core',
 					items: [
-						{ label: 'Calendar', slug: 'docs/components/calendar' },
+						{ label: 'Props & Types', slug: 'docs/components/calendar' },
+						{
+							label: 'Views & Working Hours',
+							slug: 'docs/core/views-and-hours',
+						},
+						{
+							label: 'Events & Async Loading',
+							slug: 'docs/core/events-and-loading',
+						},
 						{
 							label: 'Resource Calendar',
 							slug: 'docs/components/resource-calendar',
 						},
+						{ label: 'Calendar API', slug: 'docs/calendar-api' },
 						{
-							label: 'useIlamyCalendarContext',
-							slug: 'docs/components/use-ilamy-calendar-context',
+							label: 'Internationalization',
+							slug: 'docs/features/internationalization',
 						},
 					],
 				},
@@ -98,19 +108,13 @@ export default defineConfig({
 					],
 				},
 				{
-					label: 'Features',
-					items: [
-						{
-							label: 'Internationalization',
-							slug: 'docs/features/internationalization',
-						},
-					],
-				},
-				{
 					label: 'Customization',
 					items: [
-						{ label: 'Components', slug: 'docs/customization/components' },
-						{ label: 'Styling', slug: 'docs/customization/styling' },
+						{
+							label: 'Slots & Custom UI',
+							slug: 'docs/customization/components',
+						},
+						{ label: 'Styling & Themes', slug: 'docs/customization/styling' },
 					],
 				},
 				{

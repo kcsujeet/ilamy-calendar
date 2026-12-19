@@ -1,8 +1,10 @@
 ---
 title: React 19
-description: Use @ilamy/calendar/react in React 19, Next.js App Router, and Astro with useIlamyCalendarContext, ref, and region slots.
+description: Use @ilamy/calendar in React 19, Next.js App Router, TanStack Start, and Astro with useIlamyCalendarContext, ref, and region slots.
 slug: docs/frameworks/react
 ---
+
+import { Aside } from '@astrojs/starlight/components';
 
 `@ilamy/calendar/react` wraps the core calendar engine with React 19 portals (`ReactDOM.createPortal`), `useSyncExternalStore`, `useIlamyCalendarContext()`, and direct `ref` support (no `forwardRef` needed).
 
@@ -46,7 +48,7 @@ export function MyCalendar() {
 }
 ```
 
-## Next.js & Astro
+## Next.js, TanStack Start & Astro
 
 ### Next.js 16 (App Router)
 
@@ -64,6 +66,58 @@ export function Calendar({ events }) {
   return (
     <div style={{ height: '600px' }}>
       <IlamyCalendar events={events} plugins={plugins} />
+    </div>
+  )
+}
+```
+
+### TanStack Start
+
+Load styles once via Vite's `?url` suffix in your root route's `head()` `links` (either referencing your `app.css` that imports `@ilamy/calendar/styles.css` before `@import 'tailwindcss';`, or `@ilamy/calendar/styles.css?url` directly) so styles render in the initial SSR `<head>` with zero flash:
+
+```tsx title="src/routes/__root.tsx"
+import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
+import appCss from '../styles/app.css?url'
+
+export const Route = createRootRoute({
+  head: () => ({
+    links: [{ rel: 'stylesheet', href: appCss }],
+  }),
+  component: () => (
+    <html>
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        <Outlet />
+        <Scripts />
+      </body>
+    </html>
+  ),
+})
+```
+
+To avoid SSR hydration mismatches on calendar DOM, wrap `<IlamyCalendar />` in `<ClientOnly>` from `@tanstack/react-router` on SSR routes, or disable SSR on dedicated calendar routes (`ssr: false`):
+
+```tsx title="src/routes/calendar.tsx"
+import { ClientOnly, createFileRoute } from '@tanstack/react-router'
+import { IlamyCalendar } from '@ilamy/calendar/react'
+import { interactionPlugin } from '@ilamy/calendar/plugins/interaction'
+
+const plugins = [interactionPlugin()]
+
+export const Route = createFileRoute('/calendar')({
+  // Option A: disable SSR for the entire route (optional if using <ClientOnly> below)
+  // ssr: false,
+  component: CalendarRoute,
+})
+
+function CalendarRoute() {
+  return (
+    <div style={{ height: '600px' }}>
+      <ClientOnly fallback={<div style={{ height: '600px' }} />}>
+        <IlamyCalendar events={events} plugins={plugins} />
+      </ClientOnly>
     </div>
   )
 }
@@ -87,7 +141,7 @@ React gives you two ways to read calendar state and trigger actions (`nextPeriod
 
 ### Inside Custom UI (`useIlamyCalendarContext()` or `slots` props)
 
-Components mounted inside region `slots` or React render props can call [`useIlamyCalendarContext()`](/docs/components/use-ilamy-calendar-context) — or read the typed slot context directly from props (see [Slot Context Reference](/docs/customization/components#slot-context-reference)):
+Components mounted inside region `slots` or React render props can call `useIlamyCalendarContext()` (see the full [Calendar API](/docs/calendar-api)) — or read the typed slot context directly from props (see [Slot Context Reference](/docs/customization/components#slot-context-reference)):
 
 ```tsx
 import { useIlamyCalendarContext } from '@ilamy/calendar/react'
@@ -105,9 +159,13 @@ function CustomToolbar() {
 }
 ```
 
+<Aside type="caution">
+  `useIlamyCalendarContext()` throws if called outside the calendar context. Because `<IlamyCalendar />` renders its own tree and ignores JSX children (`<IlamyCalendar><MyHeader /></IlamyCalendar>` will not render), call the hook only inside components passed via `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, `currentTimeIndicator`).
+</Aside>
+
 ### Outside `<IlamyCalendar />` (`ref`)
 
-In React 19, pass `ref` directly (`useRef<IlamyCalendarApi>(null)`). `ref.current` exposes the same `IlamyCalendarApi` object as `useIlamyCalendarContext()`. See [Controlling the calendar from outside](/docs/components/calendar#controlling-the-calendar-from-outside):
+In React 19, pass `ref` directly (`useRef<IlamyCalendarApi>(null)`). `ref.current` exposes the same `IlamyCalendarApi` object as `useIlamyCalendarContext()`. See [Calendar API](/docs/calendar-api#how-to-access-the-api):
 
 ```tsx title="ExternalControls.tsx"
 import { IlamyCalendar, type IlamyCalendarApi } from '@ilamy/calendar/react'
@@ -174,7 +232,7 @@ export function CalendarWithSlots({ events }) {
 }
 ```
 
-Pass custom UI overrides through `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, `currentTimeIndicator`). See [Components & Region Slots](/docs/customization/components) for Base UI, Radix Dialog, and Material UI examples, and [Calendar API](/docs/components/calendar) for the full prop reference.
+Pass custom UI overrides through `slots` (`header`, `event`, `resource`, `eventForm`, `moreEventsDialog`, `recurrenceScopeDialog`, `hour`, `currentTimeIndicator`). See [Components & Region Slots](/docs/customization/components) for Base UI, Radix Dialog, and Material UI examples, and [Calendar component reference](/docs/components/calendar) for the full prop list.
 
 ## Live Examples
 

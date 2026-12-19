@@ -4,24 +4,49 @@ description: Add an agenda (upcoming-events list) view scoped to a configurable 
 slug: docs/plugins/agenda
 ---
 
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
 The agenda plugin adds an **agenda view** — a chronological, grouped-by-day list of the events in a date window. Core ships Month, Week, and Day views; register `agendaPlugin()` via `plugins` to add Agenda.
 
 ## Installation
 
-Import `agendaPlugin` from `@ilamy/calendar/plugins/agenda` and define `plugins` outside your component:
+Import `agendaPlugin` from `@ilamy/calendar/plugins/agenda` and define `plugins` at module scope:
 
-```tsx
-import { IlamyCalendar } from '@ilamy/calendar/react';
+```ts
 import { agendaPlugin } from '@ilamy/calendar/plugins/agenda';
 
 const plugins = [agendaPlugin({ window: 'week' })];
-
-export default function MyCalendar() {
-  return <IlamyCalendar events={events} plugins={plugins} />;
-}
 ```
 
-Registering the plugin adds an **Agenda** entry to the view switcher. You can also open it programmatically with `setView('agenda')` from [`useIlamyCalendarContext`](/docs/components/use-ilamy-calendar-context), or make it the initial view with `initialView="agenda"`.
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    <IlamyCalendar events={events} plugins={plugins} />
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <IlamyCalendar :events="events" :plugins="plugins" />
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <div style="height: 600px" {@attach ilamyCalendar({ events, plugins })} />
+    ```
+  </TabItem>
+  <TabItem label="Solid">
+    ```tsx
+    <IlamyCalendar events={events()} plugins={plugins} />
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```html
+    <ilamy-calendar [events]="events()" [plugins]="plugins"></ilamy-calendar>
+    ```
+  </TabItem>
+</Tabs>
+
+Registering the plugin adds an **Agenda** entry to the view switcher. You can also open it programmatically with `setView('agenda')` via the [Calendar API](/docs/calendar-api), or make it the initial view with `initialView="agenda"`.
 
 ## Options
 

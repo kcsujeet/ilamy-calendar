@@ -1,0 +1,172 @@
+---
+title: Events & Async Loading
+description: CalendarEvent shape, exclusive RFC 5545 end timestamps, async events fetchers, drag/resize semantics, onEventsChange transactions, and CellInfo callbacks.
+slug: docs/core/events-and-loading
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+## Event Shape (`CalendarEvent`)
+
+All events passed to the calendar conform to `CalendarEventInput` (input timestamps accept ISO 8601 strings with offset or native `Date` objects; outputs normalize every `start` and `end` to canonical `IsoDateString`).
+
+<Aside type="caution" title="end is exclusive">
+  An event runs up to, **not including**, its `end` timestamp—matching [RFC 5545 §3.6.1 `DTEND`](https://www.rfc-editor.org/rfc/rfc5545#section-3.6.1) and Google Calendar. An all-day event covering **Jan 13 only** starts at `'2026-01-13T00:00:00Z'` and ends at `'2026-01-14T00:00:00Z'`.
+</Aside>
+
+| Event | Days covered |
+|---|---|
+| `2026-01-01T00:00:00Z` to `2026-01-02T00:00:00Z` | Jan 1 |
+| `2026-01-01T00:00:00Z` to `2026-01-02T09:00:00Z` | Jan 1 and Jan 2 |
+| All-day Jan 1 through Jan 3 | `start` Jan 1, `end` Jan 4 |
+
+```ts title="CalendarEvent"
+interface CalendarEvent {
+  id: string | number;
+  title: string;
+  start: IsoDateString;             // Inclusive (input props also accept Date)
+  end: IsoDateString;               // Exclusive (input props also accept Date)
+  timezone?: string;                // Per-event IANA timezone (e.g. 'America/New_York')
+  description?: string;
+  location?: string;
+  uid?: string;                     // Series UID used by recurrence & iCalendar
+  color?: string;                   // Text color (hex, rgb, named color, CSS class)
+  backgroundColor?: string;         // Fill color
+  allDay?: boolean;
+  resourceId?: string | number;
+  resourceIds?: (string | number)[];
+  data?: Record<string, unknown>;   // Custom payload preserved on callbacks
+  editable?: boolean;               // Overrides interactionPlugin drag & resize
+  startEditable?: boolean;          // Overrides move permission
+  durationEditable?: boolean;       // Overrides resize permission
+}
+```
+
+With [`recurrencePlugin()`](/docs/plugins/recurrence), events also accept `rrule`, `recurrenceId`, and `exdates`.
+
+## Async Event Loading
+
+Pass a fetcher function (`EventsFetcher`) to `events` so the calendar loads only the range currently on screen (including leading/trailing days in Month view, with exclusive `end`).
+
+```ts title="fetchEvents.ts"
+import type { EventsFetcher } from '@ilamy/calendar';
+
+export const fetchEvents: EventsFetcher = async ({ startStr, endStr }, { signal }) => {
+  const response = await fetch(
+    `/api/events?start=${encodeURIComponent(startStr)}&end=${encodeURIComponent(endStr)}`,
+    { signal }
+  );
+  if (!response.ok) throw new Error('Could not load events');
+  return response.json();
+};
+```
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    <IlamyCalendar
+      events={fetchEvents}
+      loading={setIsLoading}
+      onEventsError={(err) => console.error(err)}
+    />
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <IlamyCalendar
+      :events="fetchEvents"
+      :loading="(busy) => (isLoading = busy)"
+      @events-error="(err) => console.error(err)"
+    />
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <div
+      style="height: 600px"
+      {@attach ilamyCalendar({
+        events: fetchEvents,
+        loading: (busy) => (isLoading = busy),
+        onEventsError: (err) => console.error(err),
+      })}
+    />
+    ```
+  </TabItem>
+  <TabItem label="Solid">
+    ```tsx
+    <IlamyCalendar
+      events={fetchEvents}
+      loading={setIsLoading}
+      onEventsError={(err) => console.error(err)}
+    />
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```html
+    <ilamy-calendar
+      [events]="fetchEvents"
+      [loading]="setIsLoading"
+      [onEventsError]="onError"
+    ></ilamy-calendar>
+    ```
+  </TabItem>
+</Tabs>
+
+- **Caching (`lazyFetching`)**: by default (`true`), navigating within the already-fetched range reuses cached rows; set `lazyFetching={false}` to refetch on every navigation. Changing `timezone` or calling `refetchEvents()` via the [Calendar API](/docs/calendar-api) forces a fresh fetch.
+- **Abort & errors**: newer navigations abort superseded requests via `signal`. If a fetch fails, current events remain on screen, `onEventsError` runs, and the next navigation retries.
+- **Local edits + refetch**: interactive edits update the view immediately and fire lifecycle callbacks; the next fetch replaces stored events, so persist mutations on your backend before triggering a refetch.
+- **Recurring series**: return the base series rows (plus any overrides/`exdates`) whose recurrence intersects the requested range so the recurrence plugin expands occurrences accurately.
+
+## Moving and Resizing Events
+
+Register [`interactionPlugin()`](/docs/plugins/interaction) to enable drag-and-drop moves, edge resizing, and drag-to-create selection (without it, events are click-only). Use `editable`, `startEditable`, and `durationEditable` on individual events or `eventAllow(dropInfo, draggedEvent)` to veto drops dynamically.
+
+- **DST & length preservation**: moving an event keeps its wall-clock length across daylight-saving boundaries (`delta` equals `endDelta` in `onEventsChange`).
+- **All-day conversions**: dropping an all-day event onto a time grid turns it into a 1-hour timed event at the target slot; dropping a timed event onto the all-day row turns it into a 1-day all-day event. Multi-day all-day events preserve their day span.
+- **No-op & constraints**: dropping back onto the original slot triggers no callbacks or recurrence dialogs. Drops are rejected onto cells where `isCellDisabled` returns `true` or outside `businessHours` when `disableNonBusinessHours` is enabled.
+- **Keyboard access**: event bars can be focused and activated with `Enter` or `Space` (`onEventClick`, respecting `disableEventClick`). Pointer drag/resize requires mouse/pen for edge resizing (`touch` supports moves).
+
+## Event Lifecycle Callbacks
+
+Choose per-row callbacks (`onEventAdd`, `onEventUpdate`, `onEventDelete`) or the transactional batch callback `onEventsChange`:
+
+### `onEventsChange`
+
+Called **once per user action** with every stored row that changed (critical for recurring series edits where updating `"this"` or `"all"` touches multiple rows in one action) plus a built-in `revert()` rollback:
+
+```ts title="EventsChange"
+interface EventsChange {
+  action: 'add' | 'update' | 'delete';
+  event: CalendarEvent;               // Event state before the action
+  scope?: unknown;                    // RecurrenceEditScope ('this' | 'following' | 'all') if scoped
+  added: CalendarEvent[];             // Same rows sent to onEventAdd
+  updated: CalendarEvent[];           // Same rows sent to onEventUpdate
+  deleted: CalendarEvent[];           // Same rows sent to onEventDelete
+  delta?: { days: number; milliseconds: number };    // Start movement ('update' only)
+  endDelta?: { days: number; milliseconds: number }; // End movement ('update' only)
+  revert: () => void;                 // Roll back internal store without re-firing callbacks
+}
+```
+
+- Resizing triggers `onEventsChange` with `'update'` (end-edge resize sets `endDelta` only; start-edge resize sets `delta` only).
+- If your application manages `events` as controlled state, restore your own state on server error instead of relying on `revert()`.
+- `onDateChange(date, range)` fires whenever the date or view changes via header buttons, pickers, or API calls (`selectDate`, `nextPeriod`, `prevPeriod`, `today`, `setView`). `setCurrentDate` suppresses `onDateChange`.
+
+## Day & Time Cell Hooks (`CellInfo`)
+
+`onCellClick`, `onRangeSelect`, `isCellDisabled`, and `getCellClassName` receive a `CellInfo` descriptor:
+
+```ts title="CellInfo"
+interface CellInfo {
+  start: IsoDateString;
+  end: IsoDateString;        // Exclusive boundary of the cell
+  resource?: Resource;       // Present on resource calendars
+  allDay?: boolean;          // true in month, daily resource grids, and all-day row
+  isOutsideMonth?: boolean;  // true for leading/trailing month-grid days
+}
+```
+
+- **`onCellClick(info)`** — inspect `info.start`, `info.end`, `info.allDay`, `info.isOutsideMonth`, and `info.resource`, then open your UI or call `openEventForm({ start, end, resourceId: info.resource?.id, allDay })`.
+- **`onRangeSelect(selection, openEventForm)`** — overrides default event-form opening when `interactionPlugin({ dragToCreate: true })` completes a selection.
+- **`isCellDisabled(info)`** — returning `true` dims the cell (`slotProps.cellDisabled`), blocks creation clicks, and rejects drag/resize drops.
+- **`getCellClassName(info)`** — returns extra CSS class names for visual styling only (cells remain clickable and valid drop targets).

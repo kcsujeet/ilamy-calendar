@@ -15,9 +15,9 @@ interface Props {
 }
 
 const {
-	title = 'ilamy Calendar - Lightweight, Pluggable React Calendar Component (Tailwind CSS & shadcn/ui) | Full Calendar Alternative',
-	description = 'A lightweight, highly pluggable React calendar component built with TypeScript, Tailwind CSS, and shadcn/ui. A small ~52 KB gzipped core with opt-in plugins (recurring events, agenda) so you only ship what you use. Ships no CSS — bring your own shadcn/ui design system. A modern full calendar alternative with drag-and-drop, resource scheduling, recurring events, and multi-view support for React, Next.js, and Astro.',
-	keywords = 'react calendar,lightweight react calendar,pluggable calendar,plugin calendar,minimal calendar,tree shakeable calendar,headless calendar,bring your own css calendar,tailwind css calendar,shadcn calendar,shadcn/ui calendar,full calendar react,fullcalendar alternative,react big calendar,react calendar component,tailwindcss calendar,typescript calendar,nextjs calendar,astro calendar,react scheduler,event calendar react,drag drop calendar,resource calendar,calendar library react,event management,scheduling component,recurring events calendar,customizable calendar,ilamy calendar',
+	title = 'ilamy Calendar for React, Vue, Svelte, Solid, and Angular',
+	description = 'Open-source calendar library with TC39 Temporal timezones, standalone layered CSS, resource scheduling, and opt-in plugins for React, Vue, Svelte, Solid, Angular, and headless TypeScript.',
+	keywords = 'ilamy calendar, react calendar, vue calendar, svelte calendar, solid calendar, angular calendar, headless calendar, temporal calendar, typescript calendar, resource calendar, recurring events calendar, ical export',
 	canonicalUrl,
 	ogImage,
 	schemaType = 'SoftwareApplication',
@@ -31,21 +31,16 @@ const ogSiteName = 'ilamy Calendar'
 const currentUrl = canonicalUrl || `${siteUrl}${Astro.url.pathname}`
 const imageUrl = ogImage || `${siteUrl}${logoUrl}`
 
-// Enhanced structured data for SEO
 const structuredData = {
 	'@context': 'https://schema.org',
 	'@type': schemaType,
 	name: 'ilamy Calendar',
-	alternateName: [
-		'ilamy',
-		'ilamy Calendar Component',
-		'React Calendar Component',
-	],
-	description: description,
+	alternateName: ['ilamy', 'ilamy Calendar Component'],
+	description,
 	url: siteUrl,
 	applicationCategory: 'DeveloperApplication',
 	operatingSystem: 'Any',
-	programmingLanguage: ['JavaScript', 'TypeScript', 'React'],
+	programmingLanguage: ['JavaScript', 'TypeScript'],
 	author: {
 		'@type': 'Organization',
 		name: 'ilamy',
@@ -63,40 +58,26 @@ const structuredData = {
 	keywords: [
 		'calendar',
 		'react',
-		'tailwind css',
-		'shadcn',
-		'shadcn/ui',
-		'component',
-		'scheduling',
-		'event management',
+		'vue',
+		'svelte',
+		'solid',
+		'angular',
+		'temporal',
 		'typescript',
-		'drag drop',
-		'multi-view',
-		'fullcalendar',
-		'nextjs',
-		'astro',
-		'headless ui',
+		'drag and drop',
 		'resource calendar',
+		'recurring events',
 	],
 	featureList: [
-		'React Calendar Component with Tailwind CSS',
-		'Lightweight ~52 KB gzipped core',
-		'Pluggable architecture with opt-in plugins (interaction, recurrence, agenda, year, iCal)',
-		'Ships no CSS — Tailwind/shadcn default plus MUI and StyleX theme adapters and headless core',
-		'shadcn/ui Compatible Design System',
-		'Full Calendar Alternative with Modern UI',
-		'Event Management and Resource Scheduling',
-		'Built-in Intl locale formatting and multi-timezone Temporal support plus translatable UI text',
-		'Drag and drop to move events',
-		'Full TypeScript Support',
-		'Recurring Events Support (RRULE)',
-		'Multiple View Types (Month, Week, Day, Year, Resource)',
-		'Mobile Responsive Design',
-		'Follows your light and dark theme tokens',
-		'Event layout computed once per row, not per cell',
-		'Next.js and Astro Compatible',
+		'Adapters for React 19, Vue 3.5+, Svelte 5, Solid 2.0, Angular 22, and headless TypeScript',
+		'TC39 Temporal timezone and DST calculations with zero global timezone state',
+		'Standalone layered CSS (@ilamy/calendar/styles.css) with Tailwind v4 and shadcn variable bridging',
+		'Opt-in plugins for interaction (drag, resize, drag-to-create), RFC 5545 recurrence, agenda, year view, and iCal export',
+		'Persistent region slots and slotProps customization across all five frameworks',
+		'Month, Week, Day, and horizontal/vertical Resource Timeline views',
+		'Native Intl formatting and dictionary or function-based translations',
 	],
-	softwareVersion: '1.0.0',
+	softwareVersion: '4.0.0',
 	downloadUrl: 'https://www.npmjs.com/package/@ilamy/calendar',
 	supportUrl: `${siteUrl}/support`,
 	mainEntityOfPage: {
@@ -108,12 +89,28 @@ const structuredData = {
 
 <html lang="en">
   <head>
-    <!-- Basic Meta Tags -->
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="color-scheme" content="light dark" />
 
-    <!-- SEO Meta Tags -->
+    <script is:inline>
+      try {
+        const stored = localStorage.getItem("ilamy-calendar-theme");
+        const root = document.documentElement;
+        const meta = document.querySelector('meta[name="color-scheme"]');
+        if (stored === "dark" || stored === "light") {
+          root.classList.remove("light", "dark");
+          root.classList.add(stored);
+          root.dataset.mode = stored;
+          if (meta) meta.setAttribute("content", stored);
+        } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          root.classList.add("dark");
+        }
+      } catch (_e) {
+        // Default light/system styling remains active via CSS media query.
+      }
+    </script>
+
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="keywords" content={keywords} />
@@ -125,134 +122,58 @@ const structuredData = {
         : "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"}
     />
 
-    <!-- Canonical URL -->
     <link rel="canonical" href={currentUrl} />
 
-    <!-- Open Graph Meta Tags -->
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={ogSiteName} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={currentUrl} />
     <meta property="og:image" content={imageUrl} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="ilamy Calendar Component Preview" />
+    <meta property="og:image:alt" content="ilamy Calendar Preview" />
     <meta property="og:locale" content="en_US" />
 
-    <!-- Twitter Card Meta Tags -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@ilamy" />
-    <meta name="twitter:creator" content="@ilamy" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={imageUrl} />
-    <meta name="twitter:image:alt" content="ilamy Calendar Component Preview" />
+    <meta name="twitter:image:alt" content="ilamy Calendar Preview" />
 
-    <!-- Additional SEO Meta Tags -->
-    <meta name="theme-color" content="#3B82F6" />
-    <meta name="msapplication-TileColor" content="#3B82F6" />
+    <meta name="theme-color" content="#2563eb" />
     <meta name="application-name" content="ilamy Calendar" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="ilamy Calendar" />
-    <meta name="format-detection" content="telephone=no" />
-    <meta name="mobile-web-app-capable" content="yes" />
-
-    <!-- Google Search Console verification - Get from https://search.google.com/search-console -->
     <meta
       name="google-site-verification"
       content="6lu_7Yf02vxscf3SJoQJC14KvuT4YLB_bqKMtliN2Ow"
     />
 
-    <!-- Preconnect to external domains for performance -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
 
-    <!-- Favicon and Icons -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-
-    <!-- Sitemap and RSS -->
     <link rel="sitemap" href="/sitemap-index.xml" />
 
-    <!-- Structured Data for SEO -->
     <script
       type="application/ld+json"
       set:html={JSON.stringify(structuredData)}
     />
-
-    <!-- Performance and Accessibility -->
-    <meta name="referrer" content="origin-when-cross-origin" />
-    <meta
-      http-equiv="content-security-policy"
-      content="upgrade-insecure-requests"
-    />
-
-    <!-- Theme Management Script -->
-    <script is:inline>
-      try {
-        const theme = localStorage.getItem("ilamy-calendar-theme") || "dark";
-        const root = document.documentElement;
-        root.classList.remove("light", "dark");
-        root.classList.add(theme);
-      } catch (e) {
-        // Fallback to dark theme
-        document.documentElement.classList.add("dark");
-      }
-    </script>
   </head>
 
   <body>
-    <!-- Skip to main content for accessibility -->
-    <a
-      href="#main-content"
-      class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded"
-    >
-      Skip to main content
-    </a>
+    <a class="hl-skip" href="#main-content">Skip to main content</a>
 
-    <div class="text-foreground min-h-svh flex flex-col relative">
-      <!-- SEO-optimized background elements with reduced motion preference -->
-      <div
-        class="fixed inset-0 -z-10 bg-linear-to-br from-background via-background to-background"
-        aria-hidden="true"
-      >
-      </div>
-      <div
-        class="fixed top-0 left-1/4 -z-10 w-96 h-96 bg-blue-500/10 rounded-full filter blur-3xl animate-pulse motion-reduce:animate-none"
-        aria-hidden="true"
-      >
-      </div>
-      <div
-        class="fixed bottom-0 right-1/4 -z-10 w-96 h-96 bg-indigo-500/10 rounded-full filter blur-3xl animate-pulse motion-reduce:animate-none"
-        style={{ animationDelay: "2s" }}
-        aria-hidden="true"
-      >
-      </div>
-      <div
-        class="fixed top-1/2 right-0 -z-10 w-72 h-72 bg-purple-500/10 rounded-full filter blur-3xl animate-pulse motion-reduce:animate-none"
-        style={{ animationDelay: "4s" }}
-        aria-hidden="true"
-      >
-      </div>
-      <div
-        class="fixed bottom-1/4 left-0 -z-10 w-80 h-80 bg-teal-500/10 rounded-full filter blur-3xl animate-pulse motion-reduce:animate-none"
-        style={{ animationDelay: "6s" }}
-        aria-hidden="true"
-      >
-      </div>
-
-      <!-- Header with semantic navigation -->
+    <div class="min-h-svh flex flex-col">
       <Header pathname={Astro.url.pathname} client:load>
         <ModeToggle client:load />
       </Header>
 
-      <!-- Main content with proper semantic structure -->
-      <main id="main-content" role="main">
+      <main id="main-content" class="flex-1">
         <slot />
       </main>
 
-      <!-- Footer with semantic structure -->
       <Footer />
     </div>
   </body>

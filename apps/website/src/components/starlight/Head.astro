@@ -5,6 +5,13 @@ import type { Props } from '@astrojs/starlight/props'
 
 <Default {...Astro.props}><slot /></Default>
 
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap"
+  rel="stylesheet"
+/>
+
 <!-- Sync theme with main app -->
 <script is:inline>
   // Sync theme between main app and Starlight docs

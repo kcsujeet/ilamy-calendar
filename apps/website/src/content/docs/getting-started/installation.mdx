@@ -8,7 +8,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## 1. Install `@ilamy/calendar`
 
-<Tabs>
+<Tabs syncKey="pkg">
   <TabItem label="npm">
     ```bash
     npm install @ilamy/calendar
@@ -35,8 +35,8 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 Choose **one** option below depending on whether your app uses Tailwind CSS v4:
 
-<Tabs>
-  <TabItem label="Standard (No Tailwind)">
+<Tabs syncKey="css">
+  <TabItem label="Standard CSS">
     Import `@ilamy/calendar/styles.css` once in your app entry (for example `main.tsx` or `app.ts`):
 
     ```ts
@@ -57,11 +57,11 @@ Choose **one** option below depending on whether your app uses Tailwind CSS v4:
 
 Want full control with Tailwind classes instead of built-in visual styles? Import `@ilamy/calendar/styles/base.css` (structural layout only) and pass `unstyled` with `slotProps` — see [Styling & Themes](/docs/customization/styling).
 
-## 3. Optional Peer Dependencies
+## 3. What Else You Need
 
-No date library, drag-and-drop package, or UI component library is required. Install only what matches your stack:
+No date library, drag-and-drop package, or UI component library is required. Your app only needs the peer matching the entry point you import (your framework is already installed in your project, plus `rrule` if you use recurring events):
 
-| Package | Needed when using |
+| Package | Required for |
 |---|---|
 | `react` & `react-dom` (`^19.2.0`) | `@ilamy/calendar/react` |
 | `vue` (`^3.5.0`) | `@ilamy/calendar/vue` |

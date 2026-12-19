@@ -1,4 +1,11 @@
 import { CardHeader } from '../../../components/ui/card'
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from '../../../components/ui/select'
 import { cn } from '../../../lib/utils'
 import {
 	COMPONENT_LIBRARY_OPTIONS,
@@ -21,6 +28,7 @@ interface PreviewHeaderBarProps {
 
 const BUTTON_BASE =
 	'inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors min-h-6'
+const TRIGGER_CLASS = 'w-full min-w-0 bg-background px-2 text-xs font-medium'
 const BUTTON_ACTIVE =
 	'bg-primary text-primary-foreground shadow-xs cursor-pointer'
 const BUTTON_INACTIVE =
@@ -37,11 +45,107 @@ export function PreviewHeaderBar({
 }: PreviewHeaderBarProps) {
 	return (
 		<CardHeader
-			className="px-3 py-2 border-b flex flex-row flex-wrap items-center justify-between gap-2 bg-muted/30"
+			className="@container px-3 py-2 border-b flex flex-row flex-nowrap items-center justify-between gap-2 bg-muted/30"
 			data-testid="playground-axes-bar"
 		>
-			<div className="flex flex-wrap items-center gap-1.5 min-w-0">
-				<fieldset className="inline-flex flex-wrap items-center rounded-lg bg-background p-0.5 border border-border/80 m-0 min-w-0">
+			<div className="grid w-full grid-cols-3 gap-1.5 @[50rem]:hidden">
+				<Select
+					onValueChange={(value) => {
+						const next = FRAMEWORK_OPTIONS.find(
+							(option) => option.value === value
+						)
+						if (next) onSelectFramework(next.value)
+					}}
+					value={framework}
+				>
+					<SelectTrigger
+						aria-label="Framework"
+						className={TRIGGER_CLASS}
+						data-testid="mobile-framework-select"
+						size="sm"
+					>
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						{FRAMEWORK_OPTIONS.map((fw) => (
+							<SelectItem className="text-xs" key={fw.value} value={fw.value}>
+								{fw.label} {fw.version}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+
+				<Select
+					onValueChange={(value) => {
+						const next = CSS_MODE_OPTIONS.find(
+							(option) => option.value === value
+						)
+						if (next) onSelectCss(next.value)
+					}}
+					value={cssMode}
+				>
+					<SelectTrigger
+						aria-label="CSS"
+						className={TRIGGER_CLASS}
+						data-testid="mobile-css-select"
+						size="sm"
+					>
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						{CSS_MODE_OPTIONS.map((option) => (
+							<SelectItem
+								className="text-xs"
+								key={option.value}
+								value={option.value}
+							>
+								{option.label}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+
+				<Select
+					onValueChange={(value) => {
+						const next = COMPONENT_LIBRARY_OPTIONS.find(
+							(option) => option.value === value
+						)
+						if (next) onSelectComponentLibrary(next.value)
+					}}
+					value={componentLibrary}
+				>
+					<SelectTrigger
+						aria-label="Components"
+						className={TRIGGER_CLASS}
+						data-testid="mobile-components-select"
+						size="sm"
+					>
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						{COMPONENT_LIBRARY_OPTIONS.map((option) => {
+							const incompatibility = getComponentLibraryIncompatibility(
+								option.value,
+								framework,
+								cssMode
+							)
+							return (
+								<SelectItem
+									className="text-xs"
+									disabled={incompatibility !== null}
+									key={option.value}
+									value={option.value}
+								>
+									{option.label}
+								</SelectItem>
+							)
+						})}
+					</SelectContent>
+				</Select>
+			</div>
+
+			<div className="hidden @[50rem]:flex flex-nowrap items-center gap-1.5 min-w-0">
+				<fieldset className="inline-flex flex-nowrap max-w-full overflow-x-auto items-center rounded-lg bg-background p-0.5 border border-border/80 m-0">
 					<legend className="sr-only">Framework</legend>
 					{FRAMEWORK_OPTIONS.map((fw) => {
 						const isActive = framework === fw.value
@@ -60,7 +164,7 @@ export function PreviewHeaderBar({
 								<span>{fw.label}</span>
 								<span
 									className={cn(
-										'font-mono text-[10px]',
+										'hidden @[56rem]:inline font-mono text-[10px]',
 										isActive
 											? 'text-primary-foreground/80'
 											: 'text-muted-foreground'
@@ -74,8 +178,8 @@ export function PreviewHeaderBar({
 				</fieldset>
 			</div>
 
-			<div className="flex flex-wrap items-center gap-2 min-w-0">
-				<fieldset className="inline-flex flex-wrap items-center rounded-lg bg-background p-0.5 border border-border/80 m-0 min-w-0">
+			<div className="hidden @[50rem]:flex flex-nowrap items-center gap-2 min-w-0">
+				<fieldset className="inline-flex flex-nowrap max-w-full overflow-x-auto items-center rounded-lg bg-background p-0.5 border border-border/80 m-0">
 					<legend className="sr-only">CSS</legend>
 					{CSS_MODE_OPTIONS.map((option) => {
 						const isActive = cssMode === option.value
@@ -98,7 +202,7 @@ export function PreviewHeaderBar({
 					})}
 				</fieldset>
 
-				<fieldset className="inline-flex flex-wrap items-center rounded-lg bg-background p-0.5 border border-border/80 m-0 min-w-0">
+				<fieldset className="inline-flex flex-nowrap max-w-full overflow-x-auto items-center rounded-lg bg-background p-0.5 border border-border/80 m-0">
 					<legend className="sr-only">Components</legend>
 					{COMPONENT_LIBRARY_OPTIONS.map((option) => {
 						const incompatibility = getComponentLibraryIncompatibility(

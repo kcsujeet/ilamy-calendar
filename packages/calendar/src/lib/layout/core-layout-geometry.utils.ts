@@ -47,7 +47,7 @@ export const getHorizontalBarStyle = (
 	top: number,
 	eventHeight: number
 ): StyleRecord => ({
-	left: `calc(${positioned.left}% + var(--spacing, 0.25rem) * 0.25)`,
+	left: `calc(${positioned.left}% + var(--spacing, 0.25rem) * 0.5)`,
 	width: `calc(${positioned.width}% - var(--spacing, 0.25rem) * 1)`,
 	top: `${top}px`,
 	height: `${eventHeight}px`,

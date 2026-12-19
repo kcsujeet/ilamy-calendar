@@ -4,26 +4,41 @@ description: Localize dates, weekdays, and UI labels with BCP 47 locales, partia
 slug: docs/features/internationalization
 ---
 
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
 Configure dates, weekdays, and UI text using any BCP 47 `locale` tag and the `translations` prop (either a partial object or a dynamic lookup function).
 
 ## 1. Locale & Timezone Formatting
 
 Month, weekday, and time formatting uses the browser's built-in `Intl.DateTimeFormat` API — **no external locale imports are needed**. Pass any BCP 47 locale tag (such as `'en'`, `'fr'`, `'de'`, `'ja'`, `'ar-SA'`) and an optional IANA `timezone`:
 
-```tsx title="Locale and Timezone"
-import { IlamyCalendar } from '@ilamy/calendar/react';
-
-function InternationalCalendar() {
-  return (
-    <IlamyCalendar
-      events={events}
-      locale="fr"
-      timezone="Europe/Paris"
-      firstDayOfWeek="monday"
-    />
-  );
-}
-```
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    <IlamyCalendar events={events} locale="fr" timezone="Europe/Paris" firstDayOfWeek="monday" />
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <IlamyCalendar :events="events" locale="fr" timezone="Europe/Paris" first-day-of-week="monday" />
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <div style="height: 600px" {@attach ilamyCalendar({ events, locale: 'fr', timezone: 'Europe/Paris', firstDayOfWeek: 'monday' })} />
+    ```
+  </TabItem>
+  <TabItem label="Solid">
+    ```tsx
+    <IlamyCalendar events={events()} locale="fr" timezone="Europe/Paris" firstDayOfWeek="monday" />
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```html
+    <ilamy-calendar [events]="events()" locale="fr" timezone="Europe/Paris" firstDayOfWeek="monday"></ilamy-calendar>
+    ```
+  </TabItem>
+</Tabs>
 
 ## 2. Partial `translations` Object
 

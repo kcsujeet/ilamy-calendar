@@ -125,7 +125,7 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 			/\[data-ilamy-part=['"]title-full['"]\]\)\s*\{[^}]*display:\s*none/
 		)
 		expect(baseCss).toMatch(
-			/\[data-ilamy-part=['"]title-compact['"]\]\)\s*\{[^}]*display:\s*inline/
+			/\[data-ilamy-part=['"]title-label['"]\]\[data-compact-title\]\)::before\s*\{[^}]*content:\s*attr\(data-compact-title\)/
 		)
 		expect(baseCss).toMatch(
 			/\[data-ilamy-part=['"]today-btn['"]\]\)\s*\{[^}]*display:\s*none/
@@ -140,7 +140,7 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 			/\[data-ilamy-part=['"]new-btn-label['"]\],\s*\[data-ilamy-part=['"]export-btn-label['"]\]\)\s*\{[^}]*display:\s*none/
 		)
 		expect(baseCss).toMatch(
-			/@container ilamy-header \(min-width:\s*26rem\)\s*\{[\s\S]*\[data-ilamy-part=['"]title-full['"]\]\)\s*\{[^}]*display:\s*inline[\s\S]*\[data-ilamy-part=['"]title-compact['"]\]\)\s*\{[^}]*display:\s*none/
+			/@container ilamy-header \(min-width:\s*26rem\)\s*\{[\s\S]*\[data-ilamy-part=['"]title-full['"]\]\)\s*\{[^}]*display:\s*inline[\s\S]*\[data-ilamy-part=['"]title-label['"]\]\[data-compact-title\]\)::before\s*\{[^}]*content:\s*none/
 		)
 		expect(baseCss).toMatch(
 			/@container ilamy-header \(min-width:\s*32rem\)\s*\{[\s\S]*\[data-ilamy-part=['"]today-btn['"]\]\)\s*\{[^}]*display:\s*inline-flex[\s\S]*\[data-ilamy-part=['"]toolbar-plugins['"]\]\)\s*\{[^}]*display:\s*contents[\s\S]*\[data-ilamy-part=['"]overflow-menu['"]\]\)\s*\{[^}]*display:\s*none/

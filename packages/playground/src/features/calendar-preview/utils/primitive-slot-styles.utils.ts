@@ -28,7 +28,7 @@ export function resolvePrimitiveHeaderStyles(
 			header: 'w-full min-h-9',
 			arrowGroup:
 				'inline-flex shrink-0 items-center h-9 border border-current/25 rounded overflow-hidden',
-			arrowBtn: 'h-9 px-2 text-sm cursor-pointer hover:bg-current/10',
+			arrowBtn: 'h-9 min-w-6 px-2 text-sm cursor-pointer hover:bg-current/10',
 			todayBtn:
 				'h-9 px-2.5 text-sm font-medium border border-current/25 rounded cursor-pointer hover:bg-current/10',
 			titleBtn:
@@ -53,7 +53,7 @@ export function resolvePrimitiveHeaderStyles(
 			header: 'w-full min-h-9 bg-background text-foreground',
 			arrowGroup: `inline-flex shrink-0 items-center h-9 border border-border bg-background overflow-hidden ${groupRadius}`,
 			arrowBtn:
-				'h-9 px-2 text-sm font-medium text-foreground hover:bg-muted cursor-pointer transition-colors',
+				'h-9 min-w-6 px-2 text-sm font-medium text-foreground hover:bg-muted cursor-pointer transition-colors',
 			todayBtn: `h-9 px-2.5 text-sm font-medium border border-border bg-background text-foreground hover:bg-muted cursor-pointer transition-colors ${controlRadius}`,
 			titleBtn: `h-9 px-2.5 min-w-0 inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap border border-border bg-background text-foreground hover:bg-muted cursor-pointer transition-colors ${controlRadius}`,
 			switcherGroup: `items-center h-9 p-0.5 bg-muted border border-border/70 ${groupRadius}`,
@@ -74,7 +74,7 @@ export function resolvePrimitiveHeaderStyles(
 		header: 'w-full min-h-9 text-[var(--ilamy-foreground)]',
 		arrowGroup: `inline-flex shrink-0 items-center h-9 border border-[var(--ilamy-border)] bg-[var(--ilamy-background)] overflow-hidden ${groupRadius}`,
 		arrowBtn:
-			'h-9 px-2 text-sm font-medium text-[var(--ilamy-foreground)] hover:bg-[var(--ilamy-muted)] cursor-pointer transition-colors',
+			'h-9 min-w-6 px-2 text-sm font-medium text-[var(--ilamy-foreground)] hover:bg-[var(--ilamy-muted)] cursor-pointer transition-colors',
 		todayBtn: `h-9 px-2.5 text-sm font-medium border border-[var(--ilamy-border)] bg-[var(--ilamy-background)] text-[var(--ilamy-foreground)] hover:bg-[var(--ilamy-muted)] cursor-pointer transition-colors ${controlRadius}`,
 		titleBtn: `h-9 px-2.5 min-w-0 inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap border border-[var(--ilamy-border)] bg-[var(--ilamy-background)] text-[var(--ilamy-foreground)] hover:bg-[var(--ilamy-muted)] cursor-pointer transition-colors ${controlRadius}`,
 		switcherGroup: `items-center h-9 p-0.5 bg-[var(--ilamy-muted)] border border-[var(--ilamy-border)] ${groupRadius}`,

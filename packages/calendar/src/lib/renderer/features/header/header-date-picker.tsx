@@ -73,17 +73,17 @@ const HeaderTitleLabel = ({
 	title: string
 	compactTitle?: string
 }) => {
-	if (compactTitle && compactTitle !== title) {
-		return (
-			<>
-				<span data-ilamy-part="title-full">{title}</span>
-				<span aria-hidden="true" data-ilamy-part="title-compact">
-					{compactTitle}
-				</span>
-			</>
-		)
-	}
-	return <span>{title}</span>
+	const hasCompact = Boolean(compactTitle && compactTitle !== title)
+	return (
+		<span
+			data-compact-title={hasCompact ? compactTitle : undefined}
+			data-ilamy-part="title-label"
+		>
+			<span data-ilamy-part={hasCompact ? 'title-full' : undefined}>
+				{title}
+			</span>
+		</span>
+	)
 }
 
 /** Clickable period title button that opens a view-appropriate date/month/year popover. */

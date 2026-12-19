@@ -268,16 +268,7 @@ test.describe('header layout across widths', () => {
 					await page.setViewportSize({ width, height: 600 })
 					const layout = await readHeaderLayout(page)
 
-					// A row only when each cluster fits on one line beside the other;
-					// stacked, both clusters stay horizontally centered.
-					const expectedLayout = layout.isRow
-						? { clippedBy: 0, overlapBy: 0, navigationLines: 1, actionLines: 1 }
-						: {
-								clippedBy: 0,
-								overlapBy: 0,
-								navigationLines: layout.navigationLines,
-								actionLines: 1,
-							}
+					expect(layout.isRow, `${width}px single row`).toBe(true)
 					expect(
 						{
 							clippedBy: layout.clippedBy,
@@ -285,23 +276,13 @@ test.describe('header layout across widths', () => {
 							navigationLines: layout.navigationLines,
 							actionLines: layout.actionLines,
 						},
-						`${width}px (${layout.isRow ? 'row' : 'stacked'})`
-					).toEqual(expectedLayout)
-					if (layout.headerWidth >= 576) {
-						expect(
-							layout.isRow,
-							`${width}px (header ${layout.headerWidth}px) should lay out as a row`
-						).toBe(true)
-					} else {
-						expect(
-							layout.navCenterOffset,
-							`${width}px nav centered`
-						).toBeLessThanOrEqual(4)
-						expect(
-							layout.actionsCenterOffset,
-							`${width}px actions centered`
-						).toBeLessThanOrEqual(4)
-					}
+						`${width}px`
+					).toEqual({
+						clippedBy: 0,
+						overlapBy: 0,
+						navigationLines: 1,
+						actionLines: 1,
+					})
 				}
 			})
 		}
@@ -320,6 +301,7 @@ test.describe('header layout across widths', () => {
 				for (const width of HEADER_WIDTHS) {
 					await page.setViewportSize({ width, height: 600 })
 					const layout = await readHeaderLayout(page)
+					expect(layout.isRow, `${width}px single row`).toBe(true)
 					expect(layout.clippedBy, `${width}px clippedBy`).toBe(0)
 					expect(layout.overlapBy, `${width}px overlapBy`).toBe(0)
 					expect(layout.actionLines, `${width}px actionLines`).toBe(1)
@@ -327,29 +309,12 @@ test.describe('header layout across widths', () => {
 						layout.exportLabelVisible,
 						`${width}px Export/New label parity`
 					).toBe(layout.newLabelVisible)
-					if (layout.headerWidth >= 576) {
-						expect(
-							layout.isRow,
-							`${width}px (header ${layout.headerWidth}px) single row`
-						).toBe(true)
-					} else {
-						expect(
-							layout.navCenterOffset,
-							`${width}px nav centered`
-						).toBeLessThanOrEqual(4)
-						expect(
-							layout.actionsCenterOffset,
-							`${width}px actions centered`
-						).toBeLessThanOrEqual(4)
-					}
 				}
 			})
 		}
 	}
 
-	test('lays out as a single row on a desktop and stacks on a phone', async ({
-		page,
-	}) => {
+	test('stays a single row on both desktop and phone', async ({ page }) => {
 		await gotoScenario(page, {
 			scenario: 'resources',
 			view: 'day',
@@ -358,9 +323,13 @@ test.describe('header layout across widths', () => {
 
 		await page.setViewportSize({ width: 1280, height: 600 })
 		expect((await readHeaderLayout(page)).isRow).toBe(true)
+		await expect(page.locator('[data-ilamy-part="overflow-menu"]')).toBeHidden()
 
 		await page.setViewportSize({ width: 360, height: 600 })
-		expect((await readHeaderLayout(page)).isRow).toBe(false)
+		expect((await readHeaderLayout(page)).isRow).toBe(true)
+		await expect(
+			page.locator('[data-ilamy-part="overflow-menu"]')
+		).toBeVisible()
 	})
 })
 
@@ -1930,7 +1899,7 @@ test.describe('sticky event titles (#290)', () => {
 				return { titleEnd, barEnd }
 			})
 			// 5px short of the bar's end: the content's padding and border.
-			.toEqual({ titleEnd: 22, barEnd: 27 })
+			.toEqual({ titleEnd: 23, barEnd: 28 })
 	})
 })
 

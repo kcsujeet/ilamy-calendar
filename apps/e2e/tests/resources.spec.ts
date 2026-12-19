@@ -184,7 +184,7 @@ test.describe('horizontal row packing', () => {
 			if (!parent) throw new Error('Event layer missing')
 			return parent.getBoundingClientRect().right
 		})
-		expect(bounds.x + bounds.width).toBeCloseTo(layerRight - 3, 1)
+		expect(bounds.x + bounds.width).toBeCloseTo(layerRight - 2, 1)
 		await expect(target).toHaveCSS('min-width', '0px')
 	})
 

@@ -237,8 +237,8 @@
 		align-items: center;
 	}
 
-	:where([data-ilamy-part='title-compact']) {
-		display: inline;
+	:where([data-ilamy-part='title-label'][data-compact-title])::before {
+		content: attr(data-compact-title);
 	}
 
 	:where([data-ilamy-slot='actions-group']) {
@@ -317,8 +317,8 @@
 		:where([data-ilamy-part='title-full']) {
 			display: inline;
 		}
-		:where([data-ilamy-part='title-compact']) {
-			display: none;
+		:where([data-ilamy-part='title-label'][data-compact-title])::before {
+			content: none;
 		}
 		:where([data-ilamy-part='view-menu-trigger-icon']) {
 			display: inline-flex;

@@ -1,6 +1,6 @@
 /** @jsxImportSource preact */
 import { type ComponentChildren, render } from 'preact'
-import type { SlotMountHandle } from '../../../types/slot.types'
+import type { SlotMountHandle } from '@/types/slot.types'
 
 /**
  * Renders a Preact subtree inside `host` wrapped as a framework-agnostic

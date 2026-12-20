@@ -15,7 +15,7 @@ import {
 	wallClockDiff,
 	withTime,
 	type ZonedDate,
-} from '../../../../utils/temporal'
+} from '@/utils/temporal'
 import type { RRuleOptions } from '../types'
 import { getNthWeekdayOfMonth } from './recurrence-presets'
 import {

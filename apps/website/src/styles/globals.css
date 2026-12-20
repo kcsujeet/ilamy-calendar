@@ -192,7 +192,7 @@
     background: var(--color-key-face);
     color: var(--color-ink);
     font-family: var(--font-display);
-    font-size: var(--text-md);
+    font-size: var(--site-text-md);
     font-weight: 500;
     line-height: 1;
     white-space: nowrap;
@@ -250,7 +250,7 @@
     min-height: 44px;
     min-width: 44px;
     padding: 0 var(--space-sm);
-    font-size: var(--text-sm);
+    font-size: var(--site-text-sm);
   }
 
   .hl-tray {
@@ -271,7 +271,7 @@
     background: transparent;
     color: var(--color-ink-2);
     font-family: var(--font-display);
-    font-size: var(--text-sm);
+    font-size: var(--site-text-sm);
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
@@ -319,7 +319,7 @@
 
   .hl-label {
     font-family: var(--font-display);
-    font-size: var(--text-sm);
+    font-size: var(--site-text-sm);
     font-weight: 500;
     color: var(--color-muted);
   }
@@ -355,14 +355,14 @@
     width: 100%;
     border-collapse: collapse;
     text-align: left;
-    font-size: var(--text-md);
+    font-size: var(--site-text-md);
   }
 
   .hl-table th {
     padding: var(--space-sm) var(--space-md);
     border-bottom: var(--rule-hair) solid var(--color-rule-2);
     font-family: var(--font-display);
-    font-size: var(--text-sm);
+    font-size: var(--site-text-sm);
     font-weight: 500;
     color: var(--color-muted);
     white-space: nowrap;
@@ -421,7 +421,7 @@
     .hl-table td[data-label]::before {
       content: attr(data-label) ": ";
       font-family: var(--font-display);
-      font-size: var(--text-sm);
+      font-size: var(--site-text-sm);
       font-weight: 500;
       color: var(--color-muted);
     }

@@ -11,17 +11,14 @@ import type {
 	PluginViewRangeSpec,
 	PublicDateInput,
 	Resource,
-} from '../../types/calendar.types'
+} from '@/types/calendar.types'
 import {
 	getVisibleDateRange,
 	skipHiddenDays,
 	toHiddenDaysSet,
 	WEEK_DAYS_NUMBER_MAP,
-} from '../../utils/core-date-grid.utils'
-import {
-	normalizeEvent,
-	normalizeEvents,
-} from '../../utils/core-normalize.utils'
+} from '@/utils/core-date-grid.utils'
+import { normalizeEvent, normalizeEvents } from '@/utils/core-normalize.utils'
 import {
 	add,
 	now,
@@ -29,7 +26,7 @@ import {
 	parseDate,
 	resolveZone,
 	toOffsetIso,
-} from '../../utils/temporal'
+} from '@/utils/temporal'
 
 export const pickControllerActions = (
 	controller: HeadlessCalendarController

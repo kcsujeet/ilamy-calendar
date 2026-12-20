@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 import { type ComponentType, createElement, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import type { CalendarSlots, SlotMount, SlotName } from '../../../index'
+import type { CalendarSlots, SlotMount, SlotName } from '@/index'
 import type { ReactCalendarSlots } from './types'
 
 export type PortalKind = SlotName

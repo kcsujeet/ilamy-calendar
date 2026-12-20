@@ -12,7 +12,7 @@ import {
 	toEpochMs,
 	toUtcIso,
 	type ZonedDate,
-} from '../../../../utils/temporal'
+} from '@/utils/temporal'
 import { recurrencePlugin } from '../recurrence-plugin'
 import { deleteRecurringEvent as rawDeleteRecurringEvent } from './delete-recurring-event'
 import { generateRecurringEvents as rawGenerateRecurringEvents } from './generate-recurring-events'

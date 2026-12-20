@@ -1,5 +1,5 @@
 /** @jsxImportSource preact */
-import type { CalendarOwnerState, CalendarSlotProps } from '../../../index'
+import type { CalendarOwnerState, CalendarSlotProps } from '@/index'
 import { rendererKeys } from '../utils/keys.utils'
 import { buildSlotProps } from '../utils/slot-props.utils'
 

@@ -65,7 +65,7 @@ Choose the initial view with `initialView` (`'month' | 'week' | 'day'`, or a plu
 
 - **`month`** — full monthly grid (`dayMaxEvents` controls overflow into `"+N more"`).
 - **`week`** — 7-day grid (or remaining visible days when `hiddenDays` / `weekends={false}` is set) with `slotDuration` intervals.
-- **`day`** — single-day hour grid, down to 15-minute slots (`slotDuration={15}`).
+- **`day`** — single-day hour grid, down to 5-minute slots (`slotDuration={5}`).
 - **Plugin views** — add [`yearPlugin()`](/docs/plugins/year) for 12-month overview grids (`initialView="year"`) and [`agendaPlugin()`](/docs/plugins/agenda) for upcoming-event lists (`initialView="agenda"`).
 
 ## Business Hours
@@ -109,7 +109,7 @@ Limit the hour range drawn in vertical and horizontal time grids (Day, Week, and
 const gridConfig = {
   slotMinTime: '08:00', // inclusive ('HH:mm' or 'HH:mm:ss')
   slotMaxTime: '18:00', // exclusive ('18:00' ends after the 5 PM row)
-  slotDuration: 30 as 15 | 30 | 60,
+  slotDuration: 30 as 5 | 6 | 10 | 12 | 15 | 20 | 30 | 60,
   scrollTime: '08:30',  // scrolls halfway into the 8 AM row inside fixed-height containers
   scrollToNow: true,    // opens on current time when visible, else falls back to scrollTime
   allDaySlot: true,

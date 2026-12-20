@@ -18,36 +18,44 @@ import {
 	type Resource,
 	type ResourceTimelineRowViewModel,
 	resolveTimelineGranularity,
+	startOf,
 	toOffsetIso,
 	toUtcIso,
 	withTime,
 	type ZonedDate,
-} from '../../../../index'
-import { formatSubCellSnapMinutes } from '../../../../utils/helpers'
-import { MoreEventsButton } from '../../components/more-events-button'
-import { SlotHost } from '../../components/slot-host'
+} from '@/index'
+import { formatSubCellSnapMinutes } from '@/utils/helpers'
+import { MoreEventsButton } from '@/lib/renderer/components/more-events-button'
+import { SlotHost } from '@/lib/renderer/components/slot-host'
 import type {
 	DomCalendarEvent,
 	DomCalendarOptions,
 	RendererActions,
-} from '../../types/renderer.types'
-import { buildTimedCellProps } from '../../utils/cell-slot.utils'
+} from '@/lib/renderer/types/renderer.types'
+import { buildTimedCellProps } from '@/lib/renderer/utils/cell-slot.utils'
 import {
 	handleCalendarCellClick,
 	resolveEffectiveBusinessHours,
-} from '../../utils/constraints.utils'
-import { resolveDragPreviewEvent } from '../../utils/drag-preview.utils'
-import type { CalendarFormatters } from '../../utils/format.utils'
-import { rendererKeys } from '../../utils/keys.utils'
+} from '@/lib/renderer/utils/constraints.utils'
+import { resolveDragPreviewEvent } from '@/lib/renderer/utils/drag-preview.utils'
+import type { CalendarFormatters } from '@/utils/date-time-formatters.utils'
+import {
+	appendCellContentLabels,
+	formatDayCellAriaLabel,
+	formatTimeSlotAriaLabel,
+	type GridCellKeyboardProps,
+	useGridKeyboardNavigation,
+} from '@/lib/renderer/utils/grid-keyboard-nav.utils'
+import { rendererKeys } from '@/lib/renderer/utils/keys.utils'
 import {
 	type ScrollRequest,
 	useScrollToTime,
-} from '../../utils/scroll-to-time.utils'
+} from '@/lib/renderer/utils/scroll-to-time.utils'
 import {
 	buildCurrentTimeIndicatorContext,
 	buildSlotProps,
-} from '../../utils/slot-props.utils'
-import { useStickyInsets } from '../../utils/sticky-insets.utils'
+} from '@/lib/renderer/utils/slot-props.utils'
+import { useStickyInsets } from '@/lib/renderer/utils/sticky-insets.utils'
 import { EventBar } from './event-bar'
 import {
 	buildFallbackMonthCell,
@@ -163,6 +171,7 @@ const ResourceDailyGrid = ({
 	colTemplate,
 	minDayWidth,
 	viewportRef,
+	gridNav,
 	dragPreviewEvent,
 	controller,
 	options,
@@ -176,6 +185,7 @@ const ResourceDailyGrid = ({
 	colTemplate: string
 	minDayWidth: string
 	viewportRef: { current: HTMLDivElement | null }
+	gridNav: ReturnType<typeof useGridKeyboardNavigation>
 	dragPreviewEvent: DomCalendarEvent | null
 	controller: HeadlessCalendarController
 	options: DomCalendarOptions
@@ -253,7 +263,7 @@ const ResourceDailyGrid = ({
 					})}
 				</div>
 
-				{rows.map(({ resource, dailyLayout }) => (
+				{rows.map(({ resource, dailyLayout }, rowIdx) => (
 					<div
 						data-ilamy-part="res-h-row"
 						data-resource-id={String(resource.id)}
@@ -274,23 +284,50 @@ const ResourceDailyGrid = ({
 								gridTemplateColumns: `repeat(${days.length}, minmax(${minDayWidth}, 1fr))`,
 							}}
 						>
-							{days.map((day, idx) => (
-								<MonthCell
-									actions={actions}
-									cellLayout={dailyLayout?.columnLayouts.at(idx)}
-									cellModel={buildFallbackMonthCell(
-										day,
-										currentMonth,
-										options,
-										resource
-									)}
-									controller={controller}
-									hideDayNumber
-									isLastCol={idx === days.length - 1}
-									key={rendererKeys.key.weekdayCol('res-day', idx)}
-									options={options}
-								/>
-							))}
+							{days.map((day, idx) => {
+								const cellModel = buildFallbackMonthCell(
+									day,
+									currentMonth,
+									options,
+									resource
+								)
+								const cellStart = startOf(day, 'day')
+								const cellInfo: CellInfo = {
+									start: toOffsetIso(cellStart),
+									end: toOffsetIso(add(cellStart, 1, 'day')),
+									allDay: true,
+									resource,
+								}
+								return (
+									<MonthCell
+										actions={actions}
+										ariaLabel={formatDayCellAriaLabel(
+											day,
+											state.locale,
+											resource.title
+										)}
+										cellLayout={dailyLayout?.columnLayouts.at(idx)}
+										cellModel={cellModel}
+										controller={controller}
+										hideDayNumber
+										isLastCol={idx === days.length - 1}
+										key={rendererKeys.key.weekdayCol('res-day', idx)}
+										keyboardProps={gridNav.getCellKeyboardProps(
+											rowIdx,
+											idx,
+											() =>
+												handleCalendarCellClick(
+													options,
+													actions,
+													cellInfo,
+													state.timezone
+												)
+										)}
+										options={options}
+										role="group"
+									/>
+								)
+							})}
 							{dailyLayout && (
 								<MonthEventsOverlay
 									actions={actions}
@@ -553,6 +590,8 @@ const ResourceHourSlotCell = ({
 	rowBarGap,
 	locale,
 	timezone,
+	timeFormat,
+	keyboardProps,
 	options,
 	actions,
 	gridStyle,
@@ -567,6 +606,8 @@ const ResourceHourSlotCell = ({
 	rowBarGap: number
 	locale: string
 	timezone: string
+	timeFormat: '12-hour' | '24-hour'
+	keyboardProps: GridCellKeyboardProps
 	options: DomCalendarOptions
 	actions: RendererActions
 	gridStyle?: Record<string, string | number | undefined>
@@ -620,13 +661,21 @@ const ResourceHourSlotCell = ({
 	)
 
 	return (
-		// biome-ignore lint/a11y/useKeyWithClickEvents: cell click action paired with New button
 		<div
+			aria-label={appendCellContentLabels(
+				formatTimeSlotAriaLabel(slotStart, timeFormat, locale, resource.title),
+				{
+					hiddenCount: cellLayout?.hiddenCount,
+					moreLabel: actions.t('more'),
+				}
+			)}
 			className={cellSlot.className}
 			data-all-day="false"
 			data-cell="true"
 			data-disabled={isDisabled ? 'true' : 'false'}
 			data-end={endUtcIso}
+			data-grid-col={keyboardProps['data-grid-col']}
+			data-grid-row={keyboardProps['data-grid-row']}
 			data-ilamy-part="res-h-hour-slot"
 			data-ilamy-slot="cell"
 			data-last-col={slotIdx === totalSlots - 1 ? 'true' : undefined}
@@ -652,7 +701,11 @@ const ResourceHourSlotCell = ({
 				if (isDisabled) return
 				handleCalendarCellClick(options, actions, cellInfo, timezone)
 			}}
+			onFocus={keyboardProps.onFocus}
+			onKeyDown={keyboardProps.onKeyDown}
+			role="group"
 			style={cellSlot.style}
+			tabIndex={keyboardProps.tabIndex}
 		>
 			<HorizontalCellContent
 				cellLayout={cellLayout}
@@ -666,47 +719,35 @@ const ResourceHourSlotCell = ({
 
 const DEFAULT_HOURLY_MAX_EVENTS = 4
 
-const ResourceHourlyRow = ({
-	rowModel,
-	mode,
+const buildHourlyDayGroups = ({
 	days,
-	hoursCount,
 	hourSlots,
-	precomputedHourSlots,
-	nowIndicatorPercent,
-	showNowDot,
-	colTemplate,
+	hoursPerDay,
+	dayCount,
+	rowModel,
+	dayMaxEvents,
 	dragPreviewEvent,
-	controller,
-	options,
-	actions,
-	formatters,
+	nowIndicatorPercent,
 }: {
-	rowModel: ResourceTimelineRowViewModel
-	mode: 'day' | 'week' | 'month'
 	days: ZonedDate[]
-	hoursCount: number
 	hourSlots: ZonedDate[]
-	precomputedHourSlots: PrecomputedHourSlot[]
-	nowIndicatorPercent: number | null
-	showNowDot: boolean
-	colTemplate: string
+	hoursPerDay: number
+	dayCount: number
+	rowModel: ResourceTimelineRowViewModel
+	dayMaxEvents: number
 	dragPreviewEvent: DomCalendarEvent | null
-	controller: HeadlessCalendarController
-	options: DomCalendarOptions
-	actions: RendererActions
-	formatters: CalendarFormatters
+	nowIndicatorPercent: number | null
 }) => {
-	const state = controller.getState()
 	const { resource } = rowModel
-	const effHours = resolveEffectiveBusinessHours(options, resource)
-	const barHeight = options.eventHeight ?? HOURLY_BAR_HEIGHT_PX
-	const barGap = options.eventSpacing ?? HOURLY_BAR_GAP_PX
-	const dayMaxEvents = options.dayMaxEvents ?? DEFAULT_HOURLY_MAX_EVENTS
-	const dayCount = Math.max(1, days.length)
-	const hoursPerDay = Math.max(1, hoursCount)
+	const previewMatchesResource =
+		dragPreviewEvent !== null &&
+		(dragPreviewEvent.resourceIds
+			? dragPreviewEvent.resourceIds.some(
+					(id) => String(id) === String(resource.id)
+				)
+			: String(dragPreviewEvent.resourceId ?? '') === String(resource.id))
 
-	const dayGroups = days.map((_, dIdx) => {
+	return days.map((_, dIdx) => {
 		const slots = hourSlots.slice(dIdx * hoursPerDay, (dIdx + 1) * hoursPerDay)
 		const layout =
 			dayCount === 1 && rowModel.hourlyLayout
@@ -717,25 +758,202 @@ const ResourceHourlyRow = ({
 						dayMaxEvents,
 						gridType: 'hour',
 					})
-		const previews: HorizontalPositionedEvent[] =
-			dragPreviewEvent &&
-			(dragPreviewEvent.resourceIds
-				? dragPreviewEvent.resourceIds.some(
-						(id) => String(id) === String(resource.id)
-					)
-				: String(dragPreviewEvent.resourceId ?? '') === String(resource.id))
-				? layoutHorizontal({
-						events: [dragPreviewEvent],
-						days: slots,
-						dayMaxEvents: 100,
-						gridType: 'hour',
-					}).positionedEvents
-				: []
+		const previews: HorizontalPositionedEvent[] = previewMatchesResource
+			? layoutHorizontal({
+					events: [dragPreviewEvent],
+					days: slots,
+					dayMaxEvents: 100,
+					gridType: 'hour',
+				}).positionedEvents
+			: []
 		const dayNowPercent =
 			nowIndicatorPercent !== null
 				? nowIndicatorPercent * dayCount - dIdx * 100
 				: null
 		return { slots, layout, previews, dayNowPercent }
+	})
+}
+
+const ResourceHourlyEventsLayer = ({
+	group,
+	dIdx,
+	hoursPerDay,
+	barHeight,
+	barGap,
+	resource,
+	showNowDot,
+	mode,
+	timezone,
+	controller,
+	options,
+	actions,
+	formatters,
+}: {
+	group: ReturnType<typeof buildHourlyDayGroups>[number]
+	dIdx: number
+	hoursPerDay: number
+	barHeight: number
+	barGap: number
+	resource: Resource
+	showNowDot: boolean
+	mode: 'day' | 'week' | 'month'
+	timezone: string
+	controller: HeadlessCalendarController
+	options: DomCalendarOptions
+	actions: RendererActions
+	formatters: CalendarFormatters
+}) => {
+	const showNowInDay =
+		group.dayNowPercent !== null &&
+		group.dayNowPercent >= 0 &&
+		group.dayNowPercent < 100
+	return (
+		<div
+			data-ilamy-part="events-layer"
+			style={{
+				position: 'relative',
+				inset: 'auto',
+				gridRow: '1',
+				gridColumn: `${1 + dIdx * hoursPerDay} / span ${hoursPerDay}`,
+				pointerEvents: 'none',
+				zIndex: 10,
+			}}
+		>
+			{group.layout.positionedEvents.map((pos) => {
+				const rowTop = barGap + pos.row * (barHeight + barGap)
+				return (
+					<EventBar
+						actions={actions}
+						axis="horizontal"
+						compact
+						controller={controller}
+						dataLeft={pos.left}
+						dataWidth={pos.width}
+						event={pos.event as DomCalendarEvent}
+						formatters={formatters}
+						key={rendererKeys.key.monthEvent(
+							pos.event.id,
+							pos.left,
+							pos.width,
+							pos.row
+						)}
+						options={options}
+						segment={{
+							isStart: !pos.isTruncatedStart,
+							isEnd: !pos.isTruncatedEnd,
+						}}
+						style={{
+							...getHorizontalBarStyle(pos, rowTop, barHeight),
+							position: 'absolute',
+							pointerEvents: 'auto',
+						}}
+					/>
+				)
+			})}
+			{group.previews.map((pos) => {
+				const rowTop = barGap + pos.row * (barHeight + barGap)
+				return (
+					<EventBar
+						actions={actions}
+						axis="horizontal"
+						compact
+						controller={controller}
+						dataLeft={pos.left}
+						dataWidth={pos.width}
+						event={pos.event as DomCalendarEvent}
+						formatters={formatters}
+						isPreview
+						key={rendererKeys.key.previewEvent(
+							pos.event.id,
+							pos.left,
+							pos.width
+						)}
+						options={options}
+						style={{
+							...getHorizontalBarStyle(pos, rowTop, barHeight),
+							position: 'absolute',
+							zIndex: '25',
+							pointerEvents: 'none',
+						}}
+					/>
+				)
+			})}
+			{showNowInDay && (
+				<HorizontalNowLine
+					actions={actions}
+					hourSlots={group.slots}
+					nowIndicatorPercent={group.dayNowPercent}
+					options={options}
+					resource={resource}
+					showDot={showNowDot}
+					timezone={timezone}
+					view={mode}
+				/>
+			)}
+		</div>
+	)
+}
+
+interface HourlyRowSchedule {
+	mode: 'day' | 'week' | 'month'
+	days: ZonedDate[]
+	hoursCount: number
+	hourSlots: ZonedDate[]
+	precomputedHourSlots: PrecomputedHourSlot[]
+	nowIndicatorPercent: number | null
+	colTemplate: string
+}
+
+const ResourceHourlyRow = ({
+	rowModel,
+	rowIdx,
+	gridNav,
+	schedule,
+	showNowDot,
+	dragPreviewEvent,
+	controller,
+	options,
+	actions,
+	formatters,
+}: {
+	rowModel: ResourceTimelineRowViewModel
+	rowIdx: number
+	gridNav: ReturnType<typeof useGridKeyboardNavigation>
+	schedule: HourlyRowSchedule
+	showNowDot: boolean
+	dragPreviewEvent: DomCalendarEvent | null
+	controller: HeadlessCalendarController
+	options: DomCalendarOptions
+	actions: RendererActions
+	formatters: CalendarFormatters
+}) => {
+	const {
+		mode,
+		days,
+		hoursCount,
+		hourSlots,
+		precomputedHourSlots,
+		nowIndicatorPercent,
+		colTemplate,
+	} = schedule
+	const state = controller.getState()
+	const { resource } = rowModel
+	const effHours = resolveEffectiveBusinessHours(options, resource)
+	const barHeight = options.eventHeight ?? HOURLY_BAR_HEIGHT_PX
+	const barGap = options.eventSpacing ?? HOURLY_BAR_GAP_PX
+	const dayMaxEvents = options.dayMaxEvents ?? DEFAULT_HOURLY_MAX_EVENTS
+	const dayCount = Math.max(1, days.length)
+	const hoursPerDay = Math.max(1, hoursCount)
+
+	const dayGroups = buildHourlyDayGroups({
+		days,
+		hourSlots,
+		hoursPerDay,
+		dayCount,
+		rowModel,
+		dayMaxEvents,
+		dragPreviewEvent,
+		nowIndicatorPercent,
 	})
 
 	const columnLayouts = dayGroups.flatMap((g) => g.layout.columnLayouts)
@@ -782,117 +1000,60 @@ const ResourceHourlyRow = ({
 					gridTemplateColumns: `repeat(${hourSlots.length}, minmax(${HOUR_COL_WIDTH_PX}px, 1fr))`,
 				}}
 			>
-				{precomputedHourSlots.map((slot, slotIdx) => (
-					<ResourceHourSlotCell
-						actions={actions}
-						cellLayout={columnLayouts.at(slotIdx)}
-						effHours={effHours}
-						gridStyle={{ gridRow: '1', gridColumn: String(slotIdx + 1) }}
-						key={rendererKeys.key.weekdayCol('slot', slotIdx)}
-						locale={state.locale}
-						options={options}
-						resource={resource}
-						rowBarGap={barGap}
-						rowBarHeight={barHeight}
-						slot={slot}
-						slotIdx={slotIdx}
-						timezone={state.timezone}
-						totalSlots={precomputedHourSlots.length}
-					/>
-				))}
-
-				{dayGroups.map((group, dIdx) => {
-					const showNowInDay =
-						group.dayNowPercent !== null &&
-						group.dayNowPercent >= 0 &&
-						group.dayNowPercent < 100
+				{precomputedHourSlots.map((slot, slotIdx) => {
+					const cellInfo: CellInfo = {
+						start: slot.slotIso,
+						end: slot.slotEndIso,
+						allDay: false,
+						resource,
+					}
 					return (
-						<div
-							data-ilamy-part="events-layer"
-							key={rendererKeys.key.weekdayCol('events-layer', dIdx)}
-							style={{
-								position: 'relative',
-								inset: 'auto',
-								gridRow: '1',
-								gridColumn: `${1 + dIdx * hoursPerDay} / span ${hoursPerDay}`,
-								pointerEvents: 'none',
-								zIndex: 10,
-							}}
-						>
-							{group.layout.positionedEvents.map((pos) => {
-								const rowTop = barGap + pos.row * (barHeight + barGap)
-								return (
-									<EventBar
-										actions={actions}
-										axis="horizontal"
-										compact
-										controller={controller}
-										dataLeft={pos.left}
-										dataWidth={pos.width}
-										event={pos.event as DomCalendarEvent}
-										formatters={formatters}
-										key={rendererKeys.key.monthEvent(
-											pos.event.id,
-											pos.left,
-											pos.width,
-											pos.row
-										)}
-										options={options}
-										segment={{
-											isStart: !pos.isTruncatedStart,
-											isEnd: !pos.isTruncatedEnd,
-										}}
-										style={{
-											...getHorizontalBarStyle(pos, rowTop, barHeight),
-											position: 'absolute',
-											pointerEvents: 'auto',
-										}}
-									/>
+						<ResourceHourSlotCell
+							actions={actions}
+							cellLayout={columnLayouts.at(slotIdx)}
+							effHours={effHours}
+							gridStyle={{ gridRow: '1', gridColumn: String(slotIdx + 1) }}
+							key={rendererKeys.key.weekdayCol('slot', slotIdx)}
+							keyboardProps={gridNav.getCellKeyboardProps(rowIdx, slotIdx, () =>
+								handleCalendarCellClick(
+									options,
+									actions,
+									cellInfo,
+									state.timezone
 								)
-							})}
-							{group.previews.map((pos) => {
-								const rowTop = barGap + pos.row * (barHeight + barGap)
-								return (
-									<EventBar
-										actions={actions}
-										axis="horizontal"
-										compact
-										controller={controller}
-										dataLeft={pos.left}
-										dataWidth={pos.width}
-										event={pos.event as DomCalendarEvent}
-										formatters={formatters}
-										isPreview
-										key={rendererKeys.key.previewEvent(
-											pos.event.id,
-											pos.left,
-											pos.width
-										)}
-										options={options}
-										style={{
-											...getHorizontalBarStyle(pos, rowTop, barHeight),
-											position: 'absolute',
-											zIndex: '25',
-											pointerEvents: 'none',
-										}}
-									/>
-								)
-							})}
-							{showNowInDay && (
-								<HorizontalNowLine
-									actions={actions}
-									hourSlots={group.slots}
-									nowIndicatorPercent={group.dayNowPercent}
-									options={options}
-									resource={resource}
-									showDot={showNowDot}
-									timezone={state.timezone}
-									view={mode}
-								/>
 							)}
-						</div>
+							locale={state.locale}
+							options={options}
+							resource={resource}
+							rowBarGap={barGap}
+							rowBarHeight={barHeight}
+							slot={slot}
+							slotIdx={slotIdx}
+							timeFormat={options.timeFormat ?? '12-hour'}
+							timezone={state.timezone}
+							totalSlots={precomputedHourSlots.length}
+						/>
 					)
 				})}
+
+				{dayGroups.map((group, dIdx) => (
+					<ResourceHourlyEventsLayer
+						actions={actions}
+						barGap={barGap}
+						barHeight={barHeight}
+						controller={controller}
+						dIdx={dIdx}
+						formatters={formatters}
+						group={group}
+						hoursPerDay={hoursPerDay}
+						key={rendererKeys.key.weekdayCol('events-layer', dIdx)}
+						mode={mode}
+						options={options}
+						resource={resource}
+						showNowDot={showNowDot}
+						timezone={state.timezone}
+					/>
+				))}
 			</div>
 		</div>
 	)
@@ -947,6 +1108,7 @@ const buildResourceTimelineConfig = ({
 
 const renderHourlyTimelineView = ({
 	viewportRef,
+	gridNav,
 	mode,
 	currentNow,
 	model,
@@ -957,6 +1119,7 @@ const renderHourlyTimelineView = ({
 	formatters,
 }: {
 	viewportRef: { current: HTMLDivElement | null }
+	gridNav: ReturnType<typeof useGridKeyboardNavigation>
 	mode: 'day' | 'week' | 'month'
 	currentNow: ZonedDate
 	model: ReturnType<typeof buildResourceTimelineViewModel>
@@ -991,19 +1154,23 @@ const renderHourlyTimelineView = ({
 				{model.rows.map((rowModel, rowIdx) => (
 					<ResourceHourlyRow
 						actions={actions}
-						colTemplate={colTemplate}
 						controller={controller}
-						days={model.days}
 						dragPreviewEvent={dragPreviewEvent}
 						formatters={formatters}
-						hourSlots={model.hourSlots}
-						hoursCount={model.hours.length}
+						gridNav={gridNav}
 						key={rowModel.resource.id}
-						mode={mode}
-						nowIndicatorPercent={model.nowIndicatorPercent}
 						options={options}
-						precomputedHourSlots={precomputedHourSlots}
+						rowIdx={rowIdx}
 						rowModel={rowModel}
+						schedule={{
+							mode,
+							days: model.days,
+							hoursCount: model.hours.length,
+							hourSlots: model.hourSlots,
+							precomputedHourSlots,
+							nowIndicatorPercent: model.nowIndicatorPercent,
+							colTemplate,
+						}}
 						showNowDot={rowIdx === 0}
 					/>
 				))}
@@ -1014,6 +1181,7 @@ const renderHourlyTimelineView = ({
 
 const renderDailyTimelineView = ({
 	viewportRef,
+	gridNav,
 	mode,
 	currentMonth,
 	model,
@@ -1024,6 +1192,7 @@ const renderDailyTimelineView = ({
 	formatters,
 }: {
 	viewportRef: { current: HTMLDivElement | null }
+	gridNav: ReturnType<typeof useGridKeyboardNavigation>
 	mode: 'week' | 'month' | 'day'
 	currentMonth: number
 	model: ReturnType<typeof buildResourceTimelineConfig>
@@ -1045,6 +1214,7 @@ const renderDailyTimelineView = ({
 			days={days}
 			dragPreviewEvent={dragPreviewEvent}
 			formatters={formatters}
+			gridNav={gridNav}
 			minDayWidth={minDayWidth}
 			mode={mode}
 			options={options}
@@ -1085,6 +1255,21 @@ export const ResourceHorizontalGrid = ({
 		resolveTimelineGranularity(mode, options.weekViewGranularity) === 'hourly'
 	const firstHourNum = model.hours.at(0)?.hour ?? 0
 	const lastHourNum = (model.hours.at(-1)?.hour ?? 23) + 1
+	const colCount = isHourly ? model.hourSlots.length : model.days.length
+	const initialDayCol = Math.max(
+		0,
+		model.days.findIndex((d) => isToday(d))
+	)
+	const gridNav = useGridKeyboardNavigation({
+		containerRef: viewportRef,
+		mode: 'horizontal-resource',
+		rowCount: model.rows.length,
+		colCount,
+		initialCell: { row: 0, col: isHourly ? 0 : initialDayCol },
+		currentPeriodKey: `res-h:${mode}:${isHourly}:${state.currentDate}`,
+		onPrevPeriod: () => controller.prevPeriod(),
+		onNextPeriod: () => controller.nextPeriod(),
+	})
 
 	useStickyInsets(
 		viewportRef,
@@ -1106,6 +1291,7 @@ export const ResourceHorizontalGrid = ({
 	if (!isHourly) {
 		return renderDailyTimelineView({
 			viewportRef,
+			gridNav,
 			mode,
 			currentMonth: current.month,
 			model,
@@ -1119,6 +1305,7 @@ export const ResourceHorizontalGrid = ({
 
 	return renderHourlyTimelineView({
 		viewportRef,
+		gridNav,
 		mode,
 		currentNow: now(state.timezone),
 		model,

@@ -17,7 +17,7 @@ import type {
 	SlotName,
 	TimeFormat,
 	TranslatorFunction,
-} from '../../../index'
+} from '@/index'
 
 export type IlamyPlugin = CalendarPlugin
 export type PluginView = CalendarPluginView

@@ -12,7 +12,7 @@ import {
 	toOffsetIso,
 	withTime,
 	type ZonedDate,
-} from '../../../index'
+} from '@/index'
 import { rendererKeys } from '../utils/keys.utils'
 import { ChevronLeftIcon, ChevronRightIcon } from './icons'
 

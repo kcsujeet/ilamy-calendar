@@ -218,6 +218,16 @@ not add the event to that column's scheduled event list or reduce its hidden
 count. Event timestamps, overflow dialog membership and edit callbacks retain
 the original times. Drag mirrors consume the same adjusted layout and styling.
 
+In vertical hour grids (`day`, `week`, and vertical resource `day`/`week`),
+`layoutVertical` applies `verticalEventMinHeight` (default `15` px, converted
+to hours against the row height; set `0` for exact proportional height) before
+overlap clustering. Adjacent short events whose extended heights overlap
+therefore offset side-by-side instead of painting over each other. The bar
+keeps its true start time and caps the extended bottom at the visible column
+end (e.g. midnight or `slotMaxTime`) instead of shifting `top` earlier. Event
+timestamps, drag/resize payloads, and callbacks keep the original times, and
+drag preview bars apply the same minimum.
+
 ### The now-line and week numbers
 
 The now-line is drawn only in hour grids and only while the `nowIndicator` prop
@@ -279,19 +289,19 @@ The pointer's cell decides the new edge (`calculateResizeTimes`):
 
 ## Slot and snap sizes
 
-`slotDuration` is `15 | 30 | 60`, as it was before 3.3. An hour row is cut into `60 / slotDuration` cells
-(`vertical-grid-col.tsx`). 3.3 briefly widened it to any divisor of 60 (1 to 60 minutes) and narrowed it back
-before release: 1 to 12 minute slots are granularity no user needs, and they multiply cells, droppables and
-layout work. Slots longer than an hour are cut (ilamy draws hour rows).
+`slotDuration` is `5 | 6 | 10 | 12 | 15 | 20 | 30 | 60` (default `60`). An hour row is cut into
+`60 / slotDuration` cells (`time-grid-view.tsx`). Each slot keeps a `15px` minimum height
+(`MIN_SLOT_ROW_HEIGHT_PX = 15`), so `15`, `20`, `30`, and `60` stay at `60px/hr` while finer slots
+scale the hour row automatically (`12m -> 75px/hr`, `10m -> 90px/hr`, `6m -> 150px/hr`,
+`5m -> 180px/hr`). Invalid or unsupported values fall back to `60` via `resolveSlotDuration`.
+Slots longer than an hour or under 5 minutes are excluded so hour rows stay bounded and aligned.
 
-`snapDuration` is `15 | 30`: the size a drag, a resize and a drag-to-create selection snap to. It takes effect
-only where it is finer than the cell and divides it; otherwise the cell's size is used, as FullCalendar falls
+`snapDuration` is `5 | 6 | 10 | 12 | 15 | 20 | 30`: the size a drag, a resize and a drag-to-create selection snap to. It takes effect
+only where it is a positive integer strictly finer than the cell and divides it; otherwise the cell's size is used, as FullCalendar falls
 back to `slotDuration` for a `snapDuration` that does not divide it (`TimeGridCols.tsx:162-172`, v7.1.1).
 `resolveSnapDuration` decides it, per cell. The default is the size of the cell under the pointer:
 `slotDuration` in the vertical grid, and an hour in the horizontal resource timeline, whose columns are hours
-whatever `slotDuration` says (#255). So a calendar with no `snapDuration` behaves exactly as before. Other
-sizes (5, 10, 20 minutes) are cut for the same reason as the slot sizes; 15 and 30 cover #101 (quarter-hour
-snapping in the horizontal resource timeline).
+whatever `slotDuration` says (#255). So a calendar with no `snapDuration` behaves exactly as before.
 
 Because it is resolved per cell, `slotDuration={30} snapDuration={30}` is no snap in the vertical grid (the
 cell is already 30) but snaps to 30 in the hourly horizontal timeline. The grab offset of an event grabbed

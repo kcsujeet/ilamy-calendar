@@ -2,7 +2,7 @@
 import {
 	type EndType,
 	useRecurrenceEditor,
-} from '../../stores/recurrence-editor-context'
+} from '@/features/plugins/recurrence/stores/recurrence-editor-context'
 import { DateInput } from '../date-input'
 
 const END_TYPES = [

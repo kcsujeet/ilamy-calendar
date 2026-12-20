@@ -157,7 +157,7 @@ See [Views & Working Hours](/docs/core/views-and-hours) for behavior details and
 | `hideNonBusinessHours` | `boolean` | `false` | Hides hours outside `businessHours` in Day and Week views. |
 | `slotMinTime` | `string` | `'00:00'` | First visible time in hour grids (`'HH:mm'` or `'HH:mm:ss'`). |
 | `slotMaxTime` | `string` | `'24:00'` | Exclusive end time in hour grids (`'HH:mm'`, up to `'24:00'`). |
-| `slotDuration` | `15 \| 30 \| 60` | `60` | Minutes per row in Day, Week, and hourly Resource grids. |
+| `slotDuration` | `5 \| 6 \| 10 \| 12 \| 15 \| 20 \| 30 \| 60` | `60` | Minutes per row in Day, Week, and hourly Resource grids (hour rows scale automatically below `15` min to keep a `15px` minimum slot height). |
 | `scrollTime` | `string` | - | Initial scroll position (`'HH:mm'` or `'HH:mm:ss'`) inside fixed-height hour grids. |
 | `scrollToNow` | `boolean` | `false` | Scrolls views to the current moment on mount/navigation when visible. |
 | `allDaySlot` | `boolean` | `true` | Show the all-day row in Day, Week, and vertical/daily resource views. |
@@ -175,6 +175,7 @@ See [Views & Working Hours](/docs/core/views-and-hours) for behavior details and
 | `eventAllow` | `(dropInfo: EventDropInfo, draggedEvent: CalendarEvent) => boolean` | - | Vetoes drag/resize placements while dragging and on drop. |
 | `eventSpacing` | `number` | `1` | Gap (in `px`) between stacked event bars. |
 | `eventHeight` | `number` | `24` | Bar height (`px`) in Month, Resource Month, and Horizontal Resource Week views. |
+| `verticalEventMinHeight` | `number` | `15` | Minimum bar height (`px`) for short timed events in vertical Day and Week time grids (set `0` for exact proportional height). |
 | `theme` | `'light' \| 'dark' \| 'system'` | `'light'` / `.dark` ancestor | Controls `--ilamy-*` light/dark color tokens (`data-theme`). |
 | `unstyled` | `boolean` | `false` | Disables `@layer ilamy.theme` visual styles while keeping grid layout geometry. See [Styling & Themes](/docs/customization/styling). |
 | `slotProps` | `CalendarSlotProps` | `undefined` | Per-part `{ className, style }` overrides (`header`, `viewHeader`, `cellDisabled`, `cellNonBusiness`, etc.). See [Styling & Themes](/docs/customization/styling). |

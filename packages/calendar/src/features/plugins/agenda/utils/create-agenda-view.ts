@@ -1,4 +1,5 @@
 import {
+	type AgendaWindow,
 	type CalendarPluginView,
 	formatDate,
 	formatDateRange,
@@ -6,13 +7,14 @@ import {
 	now,
 	type PluginViewContext,
 	parseDate,
+	resolveAgendaWindowRange,
+	resolveAgendaWindowStep,
 	resolveZone,
 	toOffsetIso,
 } from '@ilamy/calendar'
 import { h } from 'preact'
-import { mountPreactSlot } from '../../../../lib/renderer/utils/preact-slot.utils'
+import { mountPreactSlot } from '@/lib/renderer/utils/preact-slot.utils'
 import { AgendaView } from '../components/agenda-view'
-import { type AgendaWindow, windowRange, windowStep } from './agenda-window'
 
 export interface AgendaViewOptions {
 	window?: AgendaWindow
@@ -52,7 +54,11 @@ const formatAgendaHeaderTitle = (
 		return formatDate(current, { month: 'long', year: 'numeric' }, locale)
 	}
 	if (typeof window === 'number') {
-		const { start, end } = windowRange(current, window, firstDayOfWeek)
+		const { start, end } = resolveAgendaWindowRange(
+			current,
+			window,
+			firstDayOfWeek
+		)
 		const opts = start.year === end.year ? MONTH_DAY : COMPACT_DATE
 		return formatDateRange(start, end, opts, locale)
 	}
@@ -67,12 +73,16 @@ export const createAgendaView = ({
 }: AgendaViewOptions = {}): CalendarPluginView => ({
 	name: 'agenda',
 	label: 'agenda',
-	navigationStep: windowStep(window),
+	navigationStep: resolveAgendaWindowStep(window),
 	supportsResources: false,
 	range: (dateIso, config) => {
 		const zone = resolveZone(config.timezone)
 		const zoned = parseDate(dateIso, zone) ?? now(zone)
-		const { start, end } = windowRange(zoned, window, config.firstDayOfWeek)
+		const { start, end } = resolveAgendaWindowRange(
+			zoned,
+			window,
+			config.firstDayOfWeek
+		)
 		return { start: toOffsetIso(start), end: toOffsetIso(end) }
 	},
 	headerTitle: (dateIso, config) =>

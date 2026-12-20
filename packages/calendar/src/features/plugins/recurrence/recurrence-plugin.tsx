@@ -9,7 +9,7 @@ import {
 	SLOT_EVENT_FORM,
 	SLOT_EVENT_MUTATION_SCOPE,
 } from '@ilamy/calendar'
-import { mountPreactSlot } from '../../../lib/renderer/utils/preact-slot.utils'
+import { mountPreactSlot } from '@/lib/renderer/utils/preact-slot.utils'
 import { RecurrenceEditDialog } from './components/recurrence-edit-dialog/recurrence-edit-dialog'
 import { RecurrenceFormSection } from './components/recurrence-form-section'
 import { recurrenceICalProperties } from './ical'

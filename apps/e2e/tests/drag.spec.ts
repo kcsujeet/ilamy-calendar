@@ -392,7 +392,7 @@ test.describe('drag and drop', () => {
 		await expect
 			.poll(() =>
 				cell.evaluate((el) => {
-					const tint = el.querySelector('[aria-hidden="true"]')
+					const tint = el.querySelector('[data-ilamy-drop-tint="true"]')
 					return tint ? getComputedStyle(tint).backgroundColor : 'no tint'
 				})
 			)

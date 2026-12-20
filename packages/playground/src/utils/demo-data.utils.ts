@@ -142,6 +142,12 @@ export const createResourceEvents = (
 
 	return events.map((event, index) => {
 		const resourceEvent: CalendarEvent = { ...event }
+		if (
+			event.resourceId !== undefined ||
+			(event.resourceIds && event.resourceIds.length > 0)
+		) {
+			return resourceEvent
+		}
 
 		// Assign events to resources
 		if (index % 4 === 0) {

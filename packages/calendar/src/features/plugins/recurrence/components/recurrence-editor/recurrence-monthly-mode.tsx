@@ -1,10 +1,10 @@
 /** @jsxImportSource preact */
 import { RRule } from 'rrule'
-import { useRecurrenceEditor } from '../../stores/recurrence-editor-context'
+import { useRecurrenceEditor } from '@/features/plugins/recurrence/stores/recurrence-editor-context'
 import {
 	getPresetLabel,
 	resolveByweekday,
-} from '../../utils/recurrence-presets'
+} from '@/features/plugins/recurrence/utils/recurrence-presets'
 
 export const RecurrenceMonthlyMode = () => {
 	const { opts, custom, reference, timezone, locale, t, setMonthlyMode } =

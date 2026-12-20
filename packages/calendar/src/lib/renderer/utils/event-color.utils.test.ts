@@ -64,12 +64,26 @@ describe('resolveEventBarSurface', () => {
 		})
 	})
 
-	it('keeps a #2563eb fallback fill for text-only CSS color events in unstyled mode', () => {
+	it('pairs dark text-only CSS hex colors with a light #f8fafc fallback fill and light hex colors with #2563eb', () => {
 		expect(
 			resolveEventBarSurface(mkEvent({ color: '#7c3aed' }), true, false)
 		).toEqual({
 			className: undefined,
-			style: { backgroundColor: '#2563eb', color: '#7c3aed' },
+			style: { backgroundColor: '#f8fafc', color: '#7c3aed' },
+			hasCustomColor: true,
+		})
+		expect(
+			resolveEventBarSurface(mkEvent({ color: '#ffffff' }), true, false)
+		).toEqual({
+			className: undefined,
+			style: { backgroundColor: '#2563eb', color: '#ffffff' },
+			hasCustomColor: true,
+		})
+		expect(
+			resolveEventBarSurface(mkEvent({ color: '#fef08a' }), false, false)
+		).toEqual({
+			className: undefined,
+			style: { backgroundColor: '#2563eb', color: '#fef08a' },
 			hasCustomColor: true,
 		})
 	})

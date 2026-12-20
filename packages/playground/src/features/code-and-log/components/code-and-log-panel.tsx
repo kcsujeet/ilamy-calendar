@@ -1,12 +1,12 @@
-import { Button } from '../../../components/ui/button'
-import { cn } from '../../../lib/utils'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { Check, Code2, Copy, Terminal, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
 import {
 	defaultSettings,
 	type PlaygroundSettings,
-} from '../../../types/settings-form.types'
+} from '@/types/settings-form.types'
 import {
 	FRAMEWORK_CODE_TAB_LABELS,
 	generateCodeSnippet,

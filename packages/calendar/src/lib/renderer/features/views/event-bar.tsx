@@ -6,27 +6,27 @@ import type {
 	EventSegment,
 	EventSlotContext,
 	HeadlessCalendarController,
-} from '../../../../index'
-import { ResizeHandle } from '../../components/resize-handle'
-import { SlotHost } from '../../components/slot-host'
+} from '@/index'
+import { ResizeHandle } from '@/lib/renderer/components/resize-handle'
+import { SlotHost } from '@/lib/renderer/components/slot-host'
 import type {
 	DomCalendarEvent,
 	DomCalendarOptions,
 	RendererActions,
-} from '../../types/renderer.types'
-import { handleCalendarEventClick } from '../../utils/constraints.utils'
+} from '@/lib/renderer/types/renderer.types'
+import { handleCalendarEventClick } from '@/lib/renderer/utils/constraints.utils'
 import {
 	type ResolvedEventSurface,
 	resolveEventBarSurface,
-} from '../../utils/event-color.utils'
-import type { CalendarFormatters } from '../../utils/format.utils'
-import { rendererKeys } from '../../utils/keys.utils'
+} from '@/lib/renderer/utils/event-color.utils'
+import type { CalendarFormatters } from '@/utils/date-time-formatters.utils'
+import { rendererKeys } from '@/lib/renderer/utils/keys.utils'
 import {
 	buildSlotProps,
 	joinClassNames,
 	mergeStyles,
 	resolveSlotStyle,
-} from '../../utils/slot-props.utils'
+} from '@/lib/renderer/utils/slot-props.utils'
 
 interface EventBarProps {
 	event: DomCalendarEvent

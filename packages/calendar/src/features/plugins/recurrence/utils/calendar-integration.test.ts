@@ -7,7 +7,7 @@ import {
 	toUtcIso,
 	withTime,
 	type ZonedDate,
-} from '../../../../utils/temporal'
+} from '@/utils/temporal'
 import type { RRuleOptions } from '../types'
 import { generateRecurringEvents } from './generate-recurring-events'
 

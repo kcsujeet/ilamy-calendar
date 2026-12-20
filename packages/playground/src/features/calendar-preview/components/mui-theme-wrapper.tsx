@@ -42,11 +42,12 @@ import {
 	useMemo,
 	useState,
 } from 'react'
-import type { ThemeAccent } from '../../../types/settings-form.types'
-import { THEME_ACCENTS } from '../../../utils/demo-themes.utils'
+import type { ThemeAccent } from '@/types/settings-form.types'
+import { THEME_ACCENTS } from '@/utils/demo-themes.utils'
 import { HeaderDatePickerGrid } from './header-date-picker-grid'
 import {
 	RECURRENCE_SCOPE_ITEMS,
+	resolveMoreEventDot,
 	SlotPreviewOptionsContext,
 	VIEW_ICONS,
 } from './primitive-slot-chrome'
@@ -515,17 +516,26 @@ export function MuiMoreEventsDialogSlot({
 			<DialogTitle>{title}</DialogTitle>
 			<DialogContent dividers sx={{ p: 0 }}>
 				<List dense>
-					{events.map((ev) => (
-						<ListItemButton
-							key={String(ev.id)}
-							onClick={() => {
-								onEventClick(ev)
-								onClose()
-							}}
-						>
-							<ListItemText primary={ev.title} />
-						</ListItemButton>
-					))}
+					{events.map((ev) => {
+						const dot = resolveMoreEventDot(ev)
+						return (
+							<ListItemButton
+								key={String(ev.id)}
+								onClick={() => {
+									onEventClick(ev)
+									onClose()
+								}}
+								sx={{ gap: 1 }}
+							>
+								<Box
+									aria-hidden="true"
+									className={`size-2.5 rounded-full shrink-0 border border-border/50 ${dot.className}`}
+									style={dot.style}
+								/>
+								<ListItemText primary={ev.title} />
+							</ListItemButton>
+						)
+					})}
 				</List>
 			</DialogContent>
 			<DialogActions>

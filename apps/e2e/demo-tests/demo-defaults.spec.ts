@@ -480,18 +480,26 @@ test.describe('the demo with its default settings, on a Sunday', () => {
 		await expect(monthView).toBeVisible()
 		const headerMetrics = await monthView.evaluate((view) => {
 			view.scrollTop = 260
-			const headerRow = view.firstElementChild as HTMLElement
+			const headerRow = view.querySelector<HTMLElement>(
+				'[data-testid="month-header"]'
+			)
+			if (!headerRow) return null
 			const cs = getComputedStyle(headerRow)
+			const viewRect = view.getBoundingClientRect()
+			const headerRect = headerRow.getBoundingClientRect()
 			return {
 				position: cs.position,
 				zIndex: Number(cs.zIndex),
 				bg: cs.backgroundColor,
+				topDelta: Math.abs(headerRect.top - viewRect.top),
 			}
 		})
-		expect(headerMetrics.position).toBe('sticky')
-		expect(headerMetrics.zIndex).toBeGreaterThanOrEqual(30)
-		expect(headerMetrics.bg).not.toMatch(/\/\s*0?\.\d+\s*\)$/)
-		expect(headerMetrics.bg).not.toBe('rgba(0, 0, 0, 0)')
+		expect(headerMetrics).not.toBeNull()
+		expect(headerMetrics?.position).toBe('sticky')
+		expect(headerMetrics?.zIndex).toBeGreaterThanOrEqual(30)
+		expect(headerMetrics?.bg).not.toMatch(/\/\s*0?\.\d+\s*\)$/)
+		expect(headerMetrics?.bg).not.toBe('rgba(0, 0, 0, 0)')
+		expect(headerMetrics?.topDelta).toBeLessThanOrEqual(2)
 
 		// 3. Vue + StyleX Dark: visible cell borders, distinct event colors, clickable +N more
 		await page.getByTestId('framework-vue').click()

@@ -8,11 +8,11 @@ import type {
 	Resource,
 } from '@ilamy/calendar'
 import type { ReactCalendarSlots } from '@ilamy/calendar/react'
-import { Card, CardContent } from '../../../components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { lazy, Suspense, useCallback, useMemo } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
-import { useResolvedColorMode } from '../../../hooks/use-resolved-color-mode'
-import { getTranslations } from '../../../lib/translations'
+import { useResolvedColorMode } from '@/hooks/use-resolved-color-mode'
+import { getTranslations } from '@/lib/translations'
 import {
 	COMPONENT_LIBRARY_OPTIONS,
 	type ComponentLibraryId,
@@ -22,13 +22,13 @@ import {
 	type FrameworkId,
 	getComponentLibraryIncompatibility,
 	type PlaygroundSettings,
-} from '../../../types/settings-form.types'
+} from '@/types/settings-form.types'
 import {
 	createDemoPlugins,
 	handleEventClick,
 	handleResourceEventClick,
-} from '../../../utils/demo-data.utils'
-import { resolveDemoCss } from '../../../utils/demo-themes.utils'
+} from '@/utils/demo-data.utils'
+import { resolveDemoCss } from '@/utils/demo-themes.utils'
 import {
 	buildDomCalendarOptions,
 	type LifecycleHandlers,

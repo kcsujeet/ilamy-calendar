@@ -15,7 +15,7 @@ import {
 	wallClockDiff,
 	type ZonedDate,
 } from '@ilamy/calendar'
-import { resolveSnapDuration, type TimeAxis } from '../../../utils/helpers'
+import { resolveSnapDuration, type TimeAxis } from '@/utils/helpers'
 import {
 	cellElementAt,
 	computeSelectionRange,

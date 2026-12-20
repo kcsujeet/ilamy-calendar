@@ -3,8 +3,10 @@ import {
 	getCellMinutes,
 	getFractionAlong,
 	getSnapBucket,
+	isSupportedSlotDuration,
 	listKey,
 	readableTextColor,
+	resolveSlotDuration,
 	resolveSnapDuration,
 } from './helpers'
 
@@ -67,6 +69,45 @@ describe('resolveSnapDuration', () => {
 		expect(resolveSnapDuration(30, 60)).toBe(30)
 		expect(resolveSnapDuration(15, 30)).toBe(15)
 	})
+
+	it.each([
+		[5, 15, 5],
+		[5, 30, 5],
+		[5, 60, 5],
+		[6, 60, 6],
+		[10, 60, 10],
+		[10, 15, 15],
+		[12, 60, 12],
+		[20, 60, 20],
+		[0, 60, 60],
+		[-5, 60, 60],
+		[2.5, 60, 60],
+	])(
+		'resolves snap %p inside a %i-minute cell to %i',
+		(snap, cell, expected) => {
+			expect(resolveSnapDuration(snap, cell)).toBe(expected)
+		}
+	)
+})
+
+describe('slot duration helpers', () => {
+	it.each([5, 6, 10, 12, 15, 20, 30, 60])(
+		'accepts supported divisor %i',
+		(minutes) => {
+			expect(isSupportedSlotDuration(minutes)).toBe(true)
+			expect(resolveSlotDuration(minutes)).toBe(minutes)
+		}
+	)
+
+	it.each([0, -5, 1, 2, 3, 4, 7, 45, 90, Number.NaN, undefined])(
+		'falls back to 60 for unsupported slotDuration %p',
+		(minutes) => {
+			if (minutes !== undefined) {
+				expect(isSupportedSlotDuration(minutes)).toBe(false)
+			}
+			expect(resolveSlotDuration(minutes)).toBe(60)
+		}
+	)
 })
 
 describe('getFractionAlong', () => {

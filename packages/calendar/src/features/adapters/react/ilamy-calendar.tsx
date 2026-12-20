@@ -18,12 +18,12 @@ import {
 	normalizeEvent,
 	type Resource,
 	resolveZone,
-} from '../../../index'
+} from '@/index'
 import {
 	buildReplacedOptionsPatch,
 	mountCalendar,
 	shallowEqualOptions,
-} from '../../../lib/renderer/index'
+} from '@/lib/renderer/index'
 import {
 	buildIlamyCalendarApi,
 	CalendarContext,

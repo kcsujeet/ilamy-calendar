@@ -1,7 +1,7 @@
 import { useFormContext, useWatch } from 'react-hook-form'
-import { FormCheckbox } from '../../../components/form/form-checkbox'
-import { FormSelect } from '../../../components/form/form-select'
-import type { PlaygroundSettings } from '../../../types/settings-form.types'
+import { FormCheckbox } from '@/components/form/form-checkbox'
+import { FormSelect } from '@/components/form/form-select'
+import type { PlaygroundSettings } from '@/types/settings-form.types'
 import {
 	HOUR_OPTIONS,
 	SLOT_MAX_TIME_OPTIONS,

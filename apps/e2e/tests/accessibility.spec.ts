@@ -255,4 +255,147 @@ test.describe('axe-core WCAG 2.2 A+AA audits', () => {
 		await expect(page.getByRole('grid')).toBeVisible()
 		await expectNoAxeViolations(page, { include: '[data-slot="calendar"]' })
 	})
+
+	test('week view with slotDuration=5 has zero axe violations (#402, #393)', async ({
+		page,
+	}) => {
+		await gotoScenario(page, {
+			scenario: 'basic',
+			view: 'week',
+			settings: { slot: 5, scrollTime: '09:00' },
+		})
+		await expectNoAxeViolations(page, {
+			include: '[data-testid="ilamy-calendar"]',
+		})
+	})
+})
+
+test.describe('grid keyboard navigation (#393)', () => {
+	const activeAttr = (page: Page, attr: string) =>
+		page.evaluate(
+			(name) => document.activeElement?.getAttribute(name) ?? null,
+			attr
+		)
+
+	test('month view supports roving tabindex, full-date labels, arrows, Home/End, period flips, and Enter', async ({
+		page,
+	}) => {
+		await gotoScenario(page, { scenario: 'basic', view: 'month' })
+		const focusableCells = page.locator('[data-cell="true"][tabindex="0"]')
+		await expect(focusableCells).toHaveCount(1)
+
+		const initialCell = focusableCells.first()
+		await expect(initialCell).toHaveAccessibleName(/March 12, 2025/)
+
+		await initialCell.focus()
+		await page.keyboard.press('ArrowRight')
+		expect(await activeAttr(page, 'data-date')).toBe('2025-03-13')
+
+		await page.keyboard.press('ArrowDown')
+		expect(await activeAttr(page, 'data-date')).toBe('2025-03-20')
+
+		await page.keyboard.press('ArrowLeft')
+		expect(await activeAttr(page, 'data-date')).toBe('2025-03-19')
+
+		await page.keyboard.press('Home')
+		expect(await activeAttr(page, 'data-grid-col')).toBe('0')
+
+		await page.keyboard.press('End')
+		expect(await activeAttr(page, 'data-grid-col')).toBe('6')
+
+		await page.keyboard.press('PageDown')
+		await expect(page.getByTestId('calendar-title')).toContainText('Apr 2025')
+		await expect(page.locator(':focus')).toHaveAttribute(
+			'data-date',
+			/^2025-04-/
+		)
+
+		await page.keyboard.press('PageUp')
+		await expect(page.getByTestId('calendar-title')).toContainText('Mar 2025')
+
+		await page.keyboard.press('Enter')
+		await expect(page.getByRole('dialog')).toBeVisible()
+	})
+
+	test('week view navigates days, slots, all-day row, and flips weeks via keyboard', async ({
+		page,
+	}) => {
+		await openWeek(page)
+		const focusable = page.locator('[data-cell="true"][tabindex="0"]')
+		await expect(focusable).toHaveCount(1)
+		await expect(focusable).toHaveAttribute('data-hour', '09')
+		expect(await focusable.getAttribute('aria-label')).toMatch(
+			/March 12, 2025.*9:00/
+		)
+
+		await focusable.focus()
+		await page.keyboard.press('ArrowRight')
+		expect(await activeAttr(page, 'data-date')).toBe('2025-03-13')
+
+		await page.keyboard.press('ArrowDown')
+		expect(await activeAttr(page, 'data-hour')).toBe('10')
+
+		await page.keyboard.press('End')
+		expect(await activeAttr(page, 'data-grid-col')).toBe('6')
+
+		await page.keyboard.press('ArrowRight')
+		await expect(page.locator(':focus')).toHaveAttribute(
+			'data-date',
+			'2025-03-16'
+		)
+
+		await page.keyboard.press('Enter')
+		await expect(page.getByRole('dialog')).toBeVisible()
+	})
+
+	test('day view flips previous and next day with Left and Right arrows', async ({
+		page,
+	}) => {
+		await gotoScenario(page, {
+			scenario: 'basic',
+			view: 'day',
+			settings: { scrollTime: '09:00' },
+		})
+		const focusable = page.locator('[data-cell="true"][tabindex="0"]')
+		await expect(focusable).toHaveCount(1)
+		await focusable.focus()
+		await page.keyboard.press('ArrowRight')
+		expect(await activeAttr(page, 'data-date')).toBe('2025-03-13')
+		await page.keyboard.press('ArrowLeft')
+		expect(await activeAttr(page, 'data-date')).toBe('2025-03-12')
+	})
+
+	test('resource views announce resource + full date and support arrow navigation', async ({
+		page,
+	}) => {
+		await gotoScenario(page, {
+			scenario: 'resources',
+			view: 'week',
+			orientation: 'horizontal',
+		})
+		const hFocus = page.locator('[data-cell="true"][tabindex="0"]')
+		await expect(hFocus).toHaveCount(1)
+		const hLabel = await hFocus.getAttribute('aria-label')
+		expect(hLabel).toContain('Room A')
+		expect(hLabel).toMatch(/2025/)
+
+		await hFocus.focus()
+		await page.keyboard.press('ArrowDown')
+		expect(await activeAttr(page, 'aria-label')).toContain('Room B')
+		await expectNoAxeViolations(page, {
+			include: '[data-testid="ilamy-calendar"]',
+		})
+
+		await gotoScenario(page, {
+			scenario: 'resources',
+			view: 'week',
+			orientation: 'vertical',
+		})
+		const vFocus = page.locator('[data-cell="true"][tabindex="0"]')
+		await expect(vFocus).toHaveCount(1)
+		expect(await vFocus.getAttribute('aria-label')).toContain('Room A')
+		await expectNoAxeViolations(page, {
+			include: '[data-testid="ilamy-calendar"]',
+		})
+	})
 })

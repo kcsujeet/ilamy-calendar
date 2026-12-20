@@ -9,7 +9,7 @@ import {
 	toDate,
 	toUtcIso,
 	type ZonedDate,
-} from '../../../../utils/temporal'
+} from '@/utils/temporal'
 import {
 	countOccurrencesBefore,
 	cutSeriesBefore,

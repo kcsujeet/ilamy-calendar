@@ -1,3 +1,5 @@
+import type { SlotDuration } from '../types/calendar.types'
+
 /**
  * Composes a stable string from parts, for React `key=` props and element ids
  * (e.g. `listKey('day', 3)` -> `'day-3'`).
@@ -40,6 +42,25 @@ export function readableTextColor(hex: string): '#000000' | '#ffffff' {
 
 const MINUTES_PER_HOUR = 60
 
+/** Supported vertical time-grid slot durations (divisors of 60 >= 5 min). */
+const SUPPORTED_SLOT_DURATIONS = [
+	5, 6, 10, 12, 15, 20, 30, 60,
+] as const satisfies readonly SlotDuration[]
+
+/** Returns true when `minutes` is one of the supported `SlotDuration` divisors. */
+export const isSupportedSlotDuration = (
+	minutes: number
+): minutes is SlotDuration =>
+	(SUPPORTED_SLOT_DURATIONS as readonly number[]).includes(minutes)
+
+/** Resolves a `slotDuration` value, falling back to `60` for invalid or omitted inputs. */
+export const resolveSlotDuration = (
+	minutes: number | undefined
+): SlotDuration =>
+	minutes !== undefined && isSupportedSlotDuration(minutes)
+		? minutes
+		: MINUTES_PER_HOUR
+
 /** The axis time runs along in an hour grid. */
 export type TimeAxis = 'vertical' | 'horizontal'
 
@@ -59,13 +80,18 @@ export const getCellMinutes = (
 
 /**
  * The snap size inside a cell of `cellMinutes`. A snap takes effect only when it
- * is finer than the cell and divides it; otherwise the cell itself is the snap.
+ * is a positive integer strictly finer than the cell and dividing it; otherwise
+ * the cell itself is the snap.
  */
 export const resolveSnapDuration = (
 	snapDuration: number | undefined,
 	cellMinutes: number
 ): number => {
-	if (snapDuration === undefined) {
+	if (
+		snapDuration === undefined ||
+		!Number.isInteger(snapDuration) ||
+		snapDuration <= 0
+	) {
 		return cellMinutes
 	}
 	const isFinerThanCell = snapDuration < cellMinutes

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import { createApp, effectScope, h, nextTick, ref } from 'vue'
-import { now, toOffsetIso } from '../../../utils/temporal'
+import { now, toOffsetIso } from '@/utils/temporal'
 import { IlamyCalendar, useIlamyCalendar } from './index'
 
 afterEach(() => {

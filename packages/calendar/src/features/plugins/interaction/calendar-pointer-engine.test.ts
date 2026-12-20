@@ -5,7 +5,7 @@ import type {
 	EventDropInfo,
 	EventResizeMode,
 } from '@ilamy/calendar'
-import { parseDate, toUtcIso, wallClockDiff } from '../../../utils/temporal'
+import { parseDate, toUtcIso, wallClockDiff } from '@/utils/temporal'
 import {
 	attachCalendarInteractions,
 	type InteractionPreview,

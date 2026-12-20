@@ -9,18 +9,18 @@ import {
 	parseDate,
 	resolveZone,
 	toDate,
-} from '../../../../../utils/temporal'
+} from '@/utils/temporal'
 import {
 	type RecurrenceEditorContextValue,
 	RecurrenceEditorProvider,
-} from '../../stores/recurrence-editor-context'
-import type { RRuleOptions } from '../../types'
+} from '@/features/plugins/recurrence/stores/recurrence-editor-context'
+import type { RRuleOptions } from '@/features/plugins/recurrence/types'
 import {
 	detectPreset,
 	getPresetRRule,
 	type RecurrencePreset,
 	resolveByweekday,
-} from '../../utils/recurrence-presets'
+} from '@/features/plugins/recurrence/utils/recurrence-presets'
 import { RecurrenceEndFields } from './recurrence-end-fields'
 import { RecurrenceFrequencyFields } from './recurrence-frequency-fields'
 import { RecurrenceMonthlyMode } from './recurrence-monthly-mode'

@@ -39,6 +39,7 @@ export interface UrlConfig {
 	weekNumberCalculation?: 'local' | 'ISO'
 	dayMaxEvents?: number
 	eventHeight?: number
+	verticalEventMinHeight?: number
 	eventSpacing?: number
 	firstDayOfWeek?: WeekDays
 	hiddenDays?: WeekDays[]
@@ -317,7 +318,12 @@ export const readUrlConfig = (params: URLSearchParams): UrlConfig => {
 
 	const slot = get('slot')
 	if (slot !== null) {
-		config.slotDuration = oneOf('slot', slot, [15, 30, 60] as const, Number)
+		config.slotDuration = oneOf(
+			'slot',
+			slot,
+			[5, 6, 10, 12, 15, 20, 30, 60] as const,
+			Number
+		)
 	}
 
 	const lazyFetching = get('lazyFetching')
@@ -329,7 +335,7 @@ export const readUrlConfig = (params: URLSearchParams): UrlConfig => {
 		config.snapDuration = oneOf(
 			'snapDuration',
 			snapDuration,
-			[15, 30] as const,
+			[5, 6, 10, 12, 15, 20, 30] as const,
 			Number
 		)
 	}
@@ -350,6 +356,14 @@ export const readUrlConfig = (params: URLSearchParams): UrlConfig => {
 	const eventHeight = get('eventHeight')
 	if (eventHeight !== null) {
 		config.eventHeight = positiveInt('eventHeight', eventHeight)
+	}
+
+	const verticalEventMinHeight = get('verticalEventMinHeight')
+	if (verticalEventMinHeight !== null) {
+		config.verticalEventMinHeight = positiveInt(
+			'verticalEventMinHeight',
+			verticalEventMinHeight
+		)
 	}
 
 	const eventSpacing = get('eventSpacing')

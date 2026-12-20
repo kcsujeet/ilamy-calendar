@@ -195,12 +195,18 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 		)
 	})
 
-	it('stretches month-row elements vertically inside flex-column month-grid scroll container', () => {
+	it('gives month-row and res-h-row equal heights via CSS Grid inside min-height 100% frames', () => {
 		expect(baseCss).toMatch(
-			/\[data-ilamy-part=['"]month-grid['"]\]\)\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column/
+			/\[data-ilamy-part=['"]month-grid['"]\]\)\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*grid-template-rows:\s*auto;[^}]*grid-auto-rows:\s*1fr;[^}]*min-height:\s*100%/
+		)
+		expect(baseCss).not.toMatch(
+			/\[data-ilamy-part=['"]month-row['"]\]\)\s*\{[^}]*flex:\s*1\s+1\s+0%/
 		)
 		expect(baseCss).toMatch(
-			/\[data-ilamy-part=['"]month-row['"]\]\)\s*\{[^}]*flex:\s*1\s+1\s+0%/
+			/\[data-ilamy-part=['"]res-h-frame['"]\]\)\s*\{[^}]*display:\s*grid;[^}]*grid-template-rows:\s*auto;[^}]*grid-auto-rows:\s*1fr;[^}]*min-height:\s*100%/
+		)
+		expect(baseCss).not.toMatch(
+			/\[data-ilamy-part=['"]res-h-row['"]\]\)\s*\{[^}]*flex:\s*1\s+0\s+auto/
 		)
 	})
 
@@ -246,6 +252,21 @@ describe('Layered CSS contract (@ilamy/calendar/styles.css)', () => {
 		)
 		expect(themeCss).toMatch(
 			/\[data-ilamy-part=['"]event-time['"]\]\)\s*\{[^}]*font-weight:\s*400/
+		)
+	})
+
+	it('visually hides [data-ilamy-sr-only] elements in base layer', () => {
+		expect(baseCss).toMatch(
+			/:where\(\[data-ilamy-sr-only\]\)\s*\{[^}]*position:\s*absolute;[^}]*width:\s*1px;[^}]*height:\s*1px;[^}]*overflow:\s*hidden;/
+		)
+	})
+
+	it('keeps event form color swatches on a single wrapping row on desktop and agenda now-indicator inline', () => {
+		expect(baseCss).toMatch(
+			/:where\(\[data-ilamy-part=['"]color-swatches['"]\]\)\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;[^}]*gap:\s*0\.375rem/
+		)
+		expect(baseCss).toMatch(
+			/:where\(\[data-ilamy-part=['"]agenda-events-col['"]\]\s*>\s*\[data-ilamy-slot=['"]now-indicator['"]\]\)\s*\{[^}]*position:\s*relative/
 		)
 	})
 })

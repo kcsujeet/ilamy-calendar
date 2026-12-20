@@ -18,21 +18,25 @@ import {
 	toOffsetIso,
 	toUtcIso,
 	type ZonedDate,
-} from '../../../../index'
-import { MoreEventsButton } from '../../components/more-events-button'
+} from '@/index'
+import { MoreEventsButton } from '@/lib/renderer/components/more-events-button'
 import type {
 	DomCalendarEvent,
 	DomCalendarOptions,
 	RendererActions,
-} from '../../types/renderer.types'
-import { clipSegmentIsoRange } from '../../utils/cell-slot.utils'
+} from '@/lib/renderer/types/renderer.types'
+import { clipSegmentIsoRange } from '@/lib/renderer/utils/cell-slot.utils'
 import {
 	handleCalendarCellClick,
 	resolveEffectiveBusinessHours,
-} from '../../utils/constraints.utils'
-import type { CalendarFormatters } from '../../utils/format.utils'
-import { rendererKeys } from '../../utils/keys.utils'
-import { buildSlotProps } from '../../utils/slot-props.utils'
+} from '@/lib/renderer/utils/constraints.utils'
+import type { CalendarFormatters } from '@/utils/date-time-formatters.utils'
+import {
+	appendCellContentLabels,
+	type GridCellKeyboardProps,
+} from '@/lib/renderer/utils/grid-keyboard-nav.utils'
+import { rendererKeys } from '@/lib/renderer/utils/keys.utils'
+import { buildSlotProps } from '@/lib/renderer/utils/slot-props.utils'
 import { EventBar } from './event-bar'
 
 const ROW_BAR_HEIGHT_PX = 24
@@ -144,12 +148,17 @@ const MonthCellHeader = ({
 	weekNumber,
 	isTodayCell,
 	day,
+	ariaHidden,
 }: {
 	weekNumber?: number
 	isTodayCell: boolean
 	day: number
+	ariaHidden?: boolean
 }) => (
-	<div data-ilamy-part="cell-header">
+	<div
+		aria-hidden={ariaHidden ? 'true' : undefined}
+		data-ilamy-part="cell-header"
+	>
 		{weekNumber !== undefined && (
 			<span data-ilamy-part="week-num-inline" data-testid="week-number">
 				{weekNumber}
@@ -172,18 +181,24 @@ const buildMonthCellAttrs = ({
 	cellEnd,
 	role,
 	isLastCol,
+	ariaLabel,
+	keyboardProps,
 }: {
 	cellModel: MonthCellViewModel
 	dateKey: string
 	cellStart: ZonedDate
 	cellEnd: ZonedDate
-	role?: 'gridcell'
+	role?: 'gridcell' | 'group'
 	isLastCol?: boolean
+	ariaLabel?: string
+	keyboardProps?: GridCellKeyboardProps
 }) => {
 	const { cellInfo, isToday: isTodayCell } = cellModel
 	const attr = (cond: boolean | undefined) => (cond ? 'true' : undefined)
+	const resolvedTabIndex = role ? -1 : undefined
 	return {
 		'aria-current': isTodayCell ? ('date' as const) : undefined,
+		'aria-label': ariaLabel,
 		'data-all-day': 'true',
 		'data-cell': 'true',
 		'data-date': dateKey,
@@ -200,7 +215,43 @@ const buildMonthCellAttrs = ({
 		'data-testid': rendererKeys.testId.dayCell(dateKey),
 		'data-today': attr(isTodayCell),
 		role,
-		tabIndex: role ? -1 : undefined,
+		tabIndex: resolvedTabIndex,
+		...keyboardProps,
+	}
+}
+
+const resolveMonthCellLabels = ({
+	role,
+	ariaLabel,
+	hideDayNumber,
+	weekNumber,
+	hiddenCount,
+	actions,
+}: {
+	role?: 'gridcell' | 'group'
+	ariaLabel?: string
+	hideDayNumber: boolean
+	weekNumber?: number
+	hiddenCount?: number
+	actions: RendererActions
+}) => {
+	if (role === 'gridcell') {
+		return {
+			ariaLabel: undefined,
+			srDateLabel: ariaLabel
+				? appendCellContentLabels(ariaLabel, {
+						weekNumber: hideDayNumber ? undefined : weekNumber,
+						weekLabel: actions.t('week'),
+					})
+				: undefined,
+		}
+	}
+	return {
+		ariaLabel: appendCellContentLabels(ariaLabel, {
+			hiddenCount,
+			moreLabel: actions.t('more'),
+		}),
+		srDateLabel: undefined,
 	}
 }
 
@@ -214,16 +265,20 @@ export const MonthCell = ({
 	isLastCol,
 	weekNumber,
 	hideDayNumber = false,
+	ariaLabel,
+	keyboardProps,
 }: {
 	cellModel: MonthCellViewModel
 	cellLayout?: HorizontalCellLayout
 	controller: HeadlessCalendarController
 	options: DomCalendarOptions
 	actions: RendererActions
-	role?: 'gridcell'
+	role?: 'gridcell' | 'group'
 	isLastCol?: boolean
 	weekNumber?: number
 	hideDayNumber?: boolean
+	ariaLabel?: string
+	keyboardProps?: GridCellKeyboardProps
 }) => {
 	const state = controller.getState()
 	const { cellInfo, date, key: dateKey, isToday: isTodayCell } = cellModel
@@ -263,6 +318,15 @@ export const MonthCell = ({
 		handleCalendarCellClick(options, actions, cellInfo, state.timezone)
 	}
 
+	const { ariaLabel: resolvedAriaLabel, srDateLabel } = resolveMonthCellLabels({
+		role,
+		ariaLabel,
+		hideDayNumber,
+		weekNumber,
+		hiddenCount: cellLayout?.hiddenCount,
+		actions,
+	})
+
 	return (
 		// biome-ignore lint/a11y/useKeyWithClickEvents: keyboard creation via New button; grid navigation preserves cell semantics
 		<div
@@ -273,13 +337,17 @@ export const MonthCell = ({
 				cellEnd,
 				role,
 				isLastCol,
+				ariaLabel: resolvedAriaLabel,
+				keyboardProps,
 			})}
 			className={slotPropsResolved.className}
 			onClick={handleClick}
 			style={slotPropsResolved.style}
 		>
+			{srDateLabel && <span data-ilamy-sr-only="">{srDateLabel}</span>}
 			{!hideDayNumber && (
 				<MonthCellHeader
+					ariaHidden={Boolean(srDateLabel)}
 					day={date.day}
 					isTodayCell={isTodayCell}
 					weekNumber={weekNumber}

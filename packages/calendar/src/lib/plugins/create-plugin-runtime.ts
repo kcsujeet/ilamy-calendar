@@ -1,14 +1,11 @@
-import type {
-	CalendarEvent,
-	CalendarEventInput,
-} from '../../types/calendar.types'
+import type { CalendarEvent, CalendarEventInput } from '@/types/calendar.types'
 import type {
 	CalendarPlugin,
 	CalendarPluginView,
 	PluginInteractionContract,
 	PluginRuntime,
-} from '../../types/plugin.types'
-import { overlapsRange, parseDate, resolveZone } from '../../utils/temporal'
+} from '@/types/plugin.types'
+import { overlapsRange, parseDate, resolveZone } from '@/utils/temporal'
 
 const EMPTY_PLUGINS: readonly CalendarPlugin[] = []
 

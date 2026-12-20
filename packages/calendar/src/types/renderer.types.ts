@@ -66,6 +66,8 @@ export interface DomCalendarOptions {
 	titleFormat?: Intl.DateTimeFormatOptions
 	dayMaxEvents?: number
 	eventHeight?: number
+	/** Minimum bar height (`px`) for short timed events in vertical Day and Week time grids (default `15`; set `0` for exact proportional height). */
+	verticalEventMinHeight?: number
 	eventSpacing?: number
 	slotDuration?: SlotDuration
 	slotMinTime?: string

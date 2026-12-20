@@ -1,6 +1,6 @@
 /** @jsxImportSource preact */
 import { useLayoutEffect, useRef } from 'preact/hooks'
-import type { SlotMount, SlotMountHandle } from '../../../index'
+import type { SlotMount, SlotMountHandle } from '@/index'
 
 interface SlotHostProps<P> {
 	slot: SlotMount<P>

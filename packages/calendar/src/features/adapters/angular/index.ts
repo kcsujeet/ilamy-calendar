@@ -10,12 +10,12 @@ import {
 	type MountedCalendar,
 	type PublicDateInput,
 	pickControllerActions,
-} from '../../../index'
+} from '@/index'
 import {
 	buildReplacedOptionsPatch,
 	DOM_CALENDAR_OPTION_KEYS,
 	mountCalendar,
-} from '../../../lib/renderer/index'
+} from '@/lib/renderer/index'
 
 export interface AngularIlamyCalendarHandle extends HeadlessCalendarActions {
 	readonly state: Signal<HeadlessCalendarState>

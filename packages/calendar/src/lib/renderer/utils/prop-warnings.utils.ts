@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'preact/hooks'
-import { parseSlotRange } from '../../../index'
+import { parseSlotRange } from '@/index'
 import type { DomCalendarOptions } from '../types/renderer.types'
 
 interface ProcessEnvGlobal {

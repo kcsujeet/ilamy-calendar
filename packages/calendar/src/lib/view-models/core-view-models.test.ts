@@ -1,10 +1,10 @@
 import { describe, expect, it, setSystemTime } from 'bun:test'
-import type { CalendarEvent, Resource } from '../../types/calendar.types'
+import type { CalendarEvent, Resource } from '@/types/calendar.types'
 import {
 	createTranslator,
 	defaultTranslations,
-} from '../../utils/i18n/core-translations'
-import { fromFields, parseDate } from '../../utils/temporal'
+} from '@/utils/i18n/core-translations'
+import { fromFields, parseDate } from '@/utils/temporal'
 import {
 	buildAgendaViewModel,
 	resolveAgendaWindowRange,

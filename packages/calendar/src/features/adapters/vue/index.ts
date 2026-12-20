@@ -30,13 +30,13 @@ import {
 	type SlotContextMap,
 	type SlotMount,
 	type SlotName,
-} from '../../../index'
+} from '@/index'
 import {
 	buildReplacedOptionsPatch,
 	DOM_CALENDAR_NON_EVENT_KEYS,
 	mountCalendar,
 	shallowEqualOptions,
-} from '../../../lib/renderer/index'
+} from '@/lib/renderer/index'
 
 export interface VueIlamyCalendarHandle extends HeadlessCalendarActions {
 	state: ShallowRef<HeadlessCalendarState>
@@ -262,6 +262,7 @@ export const IlamyCalendar: DefineComponent<VueIlamyCalendarProps> =
 			},
 			dayMaxEvents: { type: Number, default: undefined },
 			eventHeight: { type: Number, default: undefined },
+			verticalEventMinHeight: { type: Number, default: undefined },
 			eventSpacing: { type: Number, default: undefined },
 			slotDuration: {
 				type: Number as PropType<DomCalendarOptions['slotDuration']>,

@@ -88,8 +88,8 @@ const laneCell = (page: Page, resourceId: string, startISO: string) =>
 		.first()
 
 test.describe('slotDuration', () => {
-	for (const slot of [15, 30, 60]) {
-		test(`${slot} minutes still draws ${60 / slot} rows to the hour`, async ({
+	for (const slot of [5, 6, 10, 12, 15, 20, 30, 60]) {
+		test(`${slot} minutes draws ${60 / slot} rows to the hour`, async ({
 			page,
 		}) => {
 			await openSettled(page, {
@@ -103,6 +103,105 @@ test.describe('slotDuration', () => {
 			)
 		})
 	}
+
+	test('5-minute slots scale hour rows to 180px, open the form with exact 5m bounds, and snap drags to 5m (#402)', async ({
+		page,
+	}) => {
+		await openSettled(page, {
+			scenario: 'basic',
+			view: 'week',
+			settings: { slot: 5, scrollTime: '09:00' },
+		})
+		const grid = new TimeGrid(page)
+		const hourAxis = page.locator(
+			'[data-ilamy-part="time-axis-hour"][data-hour="09"]'
+		)
+		const hourBox = await hourAxis.boundingBox()
+		expect(hourBox?.height).toBeCloseTo(180, 0)
+
+		const slot0905 = grid.slotAt('2025-03-12T09:05')
+		const slot0905Box = await slot0905.boundingBox()
+		expect(slot0905Box?.height).toBeCloseTo(15, 0)
+
+		await slot0905.click()
+		const dialog = page.getByRole('dialog')
+		await expect(dialog).toBeVisible()
+		await expect(dialog.getByTestId('time-picker-start-time')).toContainText(
+			'9:05'
+		)
+		await expect(dialog.getByTestId('time-picker-end-time')).toContainText(
+			'9:10'
+		)
+		await page.keyboard.press('Escape')
+		await expect(dialog).toBeHidden()
+
+		// Drag Morning stand-up (09:30-10:00) onto 10:05.
+		await dragPointer(
+			page,
+			await topEdgeOf(grid.bars('basic-1')),
+			await pointIn(grid.slotAt('2025-03-12T10:05'), 0.5, 0.5)
+		)
+		await expect.poll(async () => (await grid.eventChanges()).length).toBe(1)
+		const moved = await grid.eventNamed('Morning stand-up')
+		expect(moved.start).toBe('2025-03-12T10:05:00.000Z')
+		expect(moved.end).toBe('2025-03-12T10:35:00.000Z')
+	})
+
+	test('10-minute slots scale hour rows to 90px (#402)', async ({ page }) => {
+		await openSettled(page, {
+			scenario: 'basic',
+			view: 'day',
+			settings: { slot: 10, scrollTime: '09:00' },
+		})
+		const hourBox = await page
+			.locator('[data-ilamy-part="time-axis-hour"][data-hour="09"]')
+			.boundingBox()
+		expect(hourBox?.height).toBeCloseTo(90, 0)
+	})
+
+	test('snapDuration=5 snaps inside 30-minute slots (#402)', async ({
+		page,
+	}) => {
+		await openSettled(page, {
+			scenario: 'basic',
+			view: 'week',
+			settings: { slot: 30, snapDuration: 5, scrollTime: '09:00' },
+		})
+		const grid = new TimeGrid(page)
+		// 10:30 slot has 6 buckets of 5m: fraction 0.2 => bucket 1 => 10:35.
+		await dragPointer(
+			page,
+			await topEdgeOf(grid.bars('basic-1')),
+			await pointIn(grid.slotAt('2025-03-12T10:30'), 0.5, 0.2)
+		)
+		await expect.poll(async () => (await grid.eventChanges()).length).toBe(1)
+		const moved = await grid.eventNamed('Morning stand-up')
+		expect(moved.start).toBe('2025-03-12T10:35:00.000Z')
+		expect(moved.end).toBe('2025-03-12T11:05:00.000Z')
+	})
+
+	test('non-divisor snapDuration=10 falls back to 15-minute slot snapping (#402)', async ({
+		page,
+	}) => {
+		await openSettled(page, {
+			scenario: 'basic',
+			view: 'week',
+			settings: { slot: 15, snapDuration: 10, scrollTime: '09:00' },
+		})
+		const grid = new TimeGrid(page)
+		await expect(grid.slotAt('2025-03-12T10:00')).not.toHaveAttribute(
+			'data-snap-minutes'
+		)
+		await dragPointer(
+			page,
+			await topEdgeOf(grid.bars('basic-1')),
+			await pointIn(grid.slotAt('2025-03-12T10:15'), 0.5, 0.8)
+		)
+		await expect.poll(async () => (await grid.eventChanges()).length).toBe(1)
+		const moved = await grid.eventNamed('Morning stand-up')
+		expect(moved.start).toBe('2025-03-12T10:15:00.000Z')
+		expect(moved.end).toBe('2025-03-12T10:45:00.000Z')
+	})
 })
 
 test.describe('snapDuration in the vertical time grid', () => {

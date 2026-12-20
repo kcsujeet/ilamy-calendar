@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test'
-import { now, toOffsetIso } from '../../../utils/temporal'
-import { agendaPlugin } from '../../plugins/agenda'
-import { icalPlugin } from '../../plugins/ical'
+import { now, toOffsetIso } from '@/utils/temporal'
+import { agendaPlugin } from '@/features/plugins/agenda'
+import { icalPlugin } from '@/features/plugins/ical'
 import {
 	createAngularCalendar,
 	type IlamyCalendarElement,

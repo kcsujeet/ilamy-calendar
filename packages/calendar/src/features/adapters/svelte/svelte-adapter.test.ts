@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test'
 import { unlinkSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { compile } from 'svelte/compiler'
-import { now, toOffsetIso } from '../../../utils/temporal'
+import { now, toOffsetIso } from '@/utils/temporal'
 import {
 	createIlamyCalendar,
 	createSvelteSlotMount,

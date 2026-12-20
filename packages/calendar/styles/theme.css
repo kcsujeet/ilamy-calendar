@@ -458,6 +458,13 @@
 		outline-offset: 1px;
 	}
 
+	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-slot='cell']:focus-visible) {
+		position: relative;
+		z-index: 15;
+		outline: 2px solid var(--ilamy-primary);
+		outline-offset: -2px;
+	}
+
 	:where([data-ilamy-root]:not([data-unstyled='true']) [data-ilamy-part='event-label']) {
 		font-weight: 600;
 	}

@@ -1,4 +1,4 @@
-import type { DomCalendarOptions } from '../../../types/renderer.types'
+import type { DomCalendarOptions } from '@/types/renderer.types'
 
 /**
  * All non-emitted `DomCalendarOptions` keys forwarded as direct props
@@ -31,6 +31,7 @@ export const DOM_CALENDAR_NON_EVENT_KEYS = [
 	'titleFormat',
 	'dayMaxEvents',
 	'eventHeight',
+	'verticalEventMinHeight',
 	'eventSpacing',
 	'slotDuration',
 	'slotMinTime',

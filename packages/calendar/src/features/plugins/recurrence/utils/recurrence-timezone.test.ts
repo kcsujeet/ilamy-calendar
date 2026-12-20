@@ -12,7 +12,7 @@ import {
 	toOffsetIso,
 	toUtcIso,
 	type ZonedDate,
-} from '../../../../utils/temporal'
+} from '@/utils/temporal'
 import { generateRecurringEvents } from './generate-recurring-events'
 
 const mustParse = (iso: string, zone: string): ZonedDate => {

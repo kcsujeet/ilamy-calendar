@@ -1,12 +1,5 @@
-import type { CalendarEvent } from '../../types/calendar.types'
-import {
-	isSameOrAfter,
-	maxDate,
-	now,
-	parseDate,
-	wallClockDiff,
-	type ZonedDate,
-} from '../../utils/temporal'
+import type { CalendarEvent } from '@/types/calendar.types'
+import { now, parseDate, wallClockDiff, type ZonedDate } from '@/utils/temporal'
 import {
 	createDayColumnSpanner,
 	type ZonedBounds,
@@ -20,11 +13,21 @@ export interface VerticalLayoutInput {
 	days: ZonedDate[]
 	gridType?: 'day' | 'hour' | 'minute'
 	events: CalendarEvent[]
+	/** Minimum visual length in `gridType` units (non-day grids only), applied before overlap clustering and capped at the column end. */
+	minEventDurationUnits?: number
+}
+
+interface VisualSpan {
+	startUnits: number
+	endUnits: number
+	isTruncatedStart: boolean
+	isTruncatedEnd: boolean
 }
 
 interface ParsedEvent {
 	event: CalendarEvent
 	bounds: ZonedBounds
+	visualSpan?: VisualSpan
 }
 
 type DayColumnSpanner = (bounds: ZonedBounds) => ColumnSpan | null
@@ -35,6 +38,34 @@ interface GridMetrics {
 	totalUnits: number
 	gridType: 'day' | 'hour' | 'minute'
 	spanDayColumns: DayColumnSpanner | null
+	minEventDurationUnits: number
+}
+
+const VISUAL_SPAN_EPSILON = 1e-9
+
+const resolveVerticalVisualSpan = (
+	bounds: ZonedBounds,
+	{ gridStart, totalUnits, gridType, minEventDurationUnits }: GridMetrics
+): VisualSpan | null => {
+	const rawStart = wallClockDiff(bounds.start, gridStart, gridType)
+	const rawEnd = wallClockDiff(bounds.end, gridStart, gridType)
+	const isTruncatedStart = rawStart < 0
+	const isTruncatedEnd = rawEnd > totalUnits
+	const clippedStart = isTruncatedStart ? 0 : rawStart
+	const clippedEnd = isTruncatedEnd ? totalUnits : rawEnd
+	const rawVisibleDuration = Math.max(0, clippedEnd - clippedStart)
+	if (rawVisibleDuration === 0) return null
+
+	const needsMinExpansion = rawVisibleDuration < minEventDurationUnits
+	const endUnits = needsMinExpansion
+		? Math.min(totalUnits, clippedStart + minEventDurationUnits)
+		: clippedEnd
+	return {
+		startUnits: clippedStart,
+		endUnits,
+		isTruncatedStart,
+		isTruncatedEnd,
+	}
 }
 
 const clusterOverlappingEvents = (
@@ -42,20 +73,22 @@ const clusterOverlappingEvents = (
 ): ParsedEvent[][] => {
 	const clusters: ParsedEvent[][] = []
 	let currentCluster: ParsedEvent[] = []
-	let lastEventEnd: ZonedDate | null = null
+	let lastVisualEnd: number | null = null
 	for (const item of sortedEvents) {
-		if (lastEventEnd && isSameOrAfter(item.bounds.start, lastEventEnd)) {
-			if (currentCluster.length > 0) {
-				clusters.push(currentCluster)
-			}
+		const span = item.visualSpan
+		if (!span) continue
+		const startsAfterCluster =
+			lastVisualEnd !== null &&
+			span.startUnits >= lastVisualEnd - VISUAL_SPAN_EPSILON
+		if (startsAfterCluster && currentCluster.length > 0) {
+			clusters.push(currentCluster)
 			currentCluster = []
 		}
 		currentCluster.push(item)
-		if (lastEventEnd) {
-			lastEventEnd = maxDate(lastEventEnd, item.bounds.end)
-		} else {
-			lastEventEnd = item.bounds.end
-		}
+		lastVisualEnd =
+			lastVisualEnd === null
+				? span.endUnits
+				: Math.max(lastVisualEnd, span.endUnits)
 	}
 	if (currentCluster.length > 0) {
 		clusters.push(currentCluster)
@@ -110,25 +143,25 @@ const computeDayRowsTopHeight = (
 }
 
 const computeTopHeight = (
-	bounds: ZonedBounds,
-	{ days, gridStart, totalUnits, gridType, spanDayColumns }: GridMetrics
+	item: ParsedEvent,
+	metrics: GridMetrics
 ): TopHeight | null => {
-	if (spanDayColumns) {
-		return computeDayRowsTopHeight(bounds, days.length, spanDayColumns)
+	if (metrics.spanDayColumns) {
+		return computeDayRowsTopHeight(
+			item.bounds,
+			metrics.days.length,
+			metrics.spanDayColumns
+		)
 	}
-	let startTime = wallClockDiff(bounds.start, gridStart, gridType)
-	let endTime = wallClockDiff(bounds.end, gridStart, gridType)
-	const isTruncatedStart = startTime < 0
-	const isTruncatedEnd = endTime > totalUnits
-	if (isTruncatedStart) startTime = 0
-	if (isTruncatedEnd) endTime = totalUnits
-	const duration = Math.max(0, endTime - startTime)
-	if (duration === 0) return null
+	const span = item.visualSpan
+	if (!span) return null
+	const visualDuration = span.endUnits - span.startUnits
+	if (visualDuration <= 0) return null
 	return {
-		top: (startTime / totalUnits) * 100,
-		height: (duration / totalUnits) * 100,
-		isTruncatedStart,
-		isTruncatedEnd,
+		top: (span.startUnits / metrics.totalUnits) * 100,
+		height: (visualDuration / metrics.totalUnits) * 100,
+		isTruncatedStart: span.isTruncatedStart,
+		isTruncatedEnd: span.isTruncatedEnd,
 	}
 }
 
@@ -147,7 +180,7 @@ const placeCluster = (
 ): VerticalPositionedEvent[] => {
 	const onlyItem = cluster.length === 1 ? cluster.at(0) : undefined
 	if (onlyItem) {
-		const pos = computeTopHeight(onlyItem.bounds, metrics)
+		const pos = computeTopHeight(onlyItem, metrics)
 		if (!pos) return []
 		return [
 			{ kind: 'vertical', event: onlyItem.event, left: 0, width: 100, ...pos },
@@ -174,7 +207,7 @@ const placeCluster = (
 	for (let index = 0; index < count; index++) {
 		const item = sortedCluster.at(index)
 		if (!item) continue
-		const pos = computeTopHeight(item.bounds, metrics)
+		const pos = computeTopHeight(item, metrics)
 		if (!pos) continue
 		const left = index === 0 ? 0 : offsetPerEvent * index
 		placed.push({
@@ -189,25 +222,63 @@ const placeCluster = (
 	return placed
 }
 
+const resolveSafeMinDuration = (
+	isDayGrid: boolean,
+	minEventDurationUnits: number | undefined
+): number => {
+	const isPositiveFinite =
+		minEventDurationUnits !== undefined &&
+		Number.isFinite(minEventDurationUnits) &&
+		minEventDurationUnits > 0
+	return !isDayGrid && isPositiveFinite ? minEventDurationUnits : 0
+}
+
+const parseVerticalEvents = (
+	events: CalendarEvent[],
+	zone: string | undefined,
+	metrics: GridMetrics
+): ParsedEvent[] => {
+	const parsedEvents: ParsedEvent[] = []
+	for (const event of events) {
+		const start = parseDate(event.start, zone)
+		const end = parseDate(event.end, zone)
+		if (!start || !end) continue
+		const bounds = { start, end }
+		if (metrics.spanDayColumns) {
+			parsedEvents.push({ event, bounds })
+			continue
+		}
+		const visualSpan = resolveVerticalVisualSpan(bounds, metrics)
+		if (!visualSpan) continue
+		parsedEvents.push({ event, bounds, visualSpan })
+	}
+	return parsedEvents
+}
+
 /** Positions events inside a vertical day or hour grid column. */
 export const layoutVertical = ({
 	days,
 	gridType = 'hour',
 	events,
+	minEventDurationUnits,
 }: VerticalLayoutInput): VerticalPositionedEvent[] => {
 	const isDayGrid = gridType === 'day'
 	const zone = days.at(0)?.timeZoneId
 	const drawnEvents = isDayGrid ? events : events.filter((e) => !e.allDay)
 
-	const parsedEvents: ParsedEvent[] = []
-	for (const event of drawnEvents) {
-		const start = parseDate(event.start, zone)
-		const end = parseDate(event.end, zone)
-		if (!start || !end) continue
-		parsedEvents.push({ event, bounds: { start, end } })
+	const metrics: GridMetrics = {
+		days,
+		gridStart: days.at(0) ?? now(zone),
+		totalUnits: days.length,
+		gridType,
+		spanDayColumns: isDayGrid ? createDayColumnSpanner(days) : null,
+		minEventDurationUnits: resolveSafeMinDuration(
+			isDayGrid,
+			minEventDurationUnits
+		),
 	}
 
-	const sortedEvents = parsedEvents.toSorted(
+	const sortedEvents = parseVerticalEvents(drawnEvents, zone, metrics).toSorted(
 		(a, b) =>
 			a.bounds.start.epochMilliseconds - b.bounds.start.epochMilliseconds
 	)
@@ -216,19 +287,8 @@ export const layoutVertical = ({
 		return []
 	}
 
-	const metrics: GridMetrics = {
-		days,
-		gridStart: days.at(0) ?? now(zone),
-		totalUnits: days.length,
-		gridType,
-		spanDayColumns: isDayGrid ? createDayColumnSpanner(days) : null,
-	}
-
-	let clusters: ParsedEvent[][]
-	if (metrics.spanDayColumns) {
-		clusters = clusterOverlappingDayRows(sortedEvents, metrics.spanDayColumns)
-	} else {
-		clusters = clusterOverlappingEvents(sortedEvents)
-	}
+	const clusters = metrics.spanDayColumns
+		? clusterOverlappingDayRows(sortedEvents, metrics.spanDayColumns)
+		: clusterOverlappingEvents(sortedEvents)
 	return clusters.flatMap((cluster) => placeCluster(cluster, metrics))
 }

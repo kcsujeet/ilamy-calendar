@@ -21,7 +21,7 @@ import {
 	withTime,
 	type ZonedDate,
 } from '@ilamy/calendar'
-import { getCellMinutes, type TimeAxis } from '../../../utils/helpers'
+import { getCellMinutes, type TimeAxis } from '@/utils/helpers'
 import type { Rect } from './rect.utils'
 
 /** Grab offset from event start into the pressed drag segment. */

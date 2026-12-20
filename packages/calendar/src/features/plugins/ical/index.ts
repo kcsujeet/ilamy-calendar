@@ -4,7 +4,7 @@ import {
 	SLOT_TOOLBAR,
 } from '@ilamy/calendar'
 import { h } from 'preact'
-import { mountPreactSlot } from '../../../lib/renderer/utils/preact-slot.utils'
+import { mountPreactSlot } from '@/lib/renderer/utils/preact-slot.utils'
 import { IcalExportButton } from './ical-export-button'
 
 export {

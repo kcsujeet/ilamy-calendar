@@ -4,10 +4,10 @@ import type {
 	HeadlessCalendarController,
 	Resource,
 	ResourceSlotContext,
-} from '../../../../index'
-import { SlotHost } from '../../components/slot-host'
-import type { DomCalendarOptions } from '../../types/renderer.types'
-import { rendererKeys } from '../../utils/keys.utils'
+} from '@/index'
+import { SlotHost } from '@/lib/renderer/components/slot-host'
+import type { DomCalendarOptions } from '@/lib/renderer/types/renderer.types'
+import { rendererKeys } from '@/lib/renderer/utils/keys.utils'
 
 interface ResourceHeaderContentProps {
 	resource: Resource

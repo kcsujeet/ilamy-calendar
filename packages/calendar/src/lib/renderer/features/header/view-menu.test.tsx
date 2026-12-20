@@ -2,7 +2,7 @@
 import { describe, expect, it, mock } from 'bun:test'
 import { render } from 'preact'
 import { act } from 'preact/test-utils'
-import type { CalendarOwnerState, CalendarView } from '../../../../index'
+import type { CalendarOwnerState, CalendarView } from '@/index'
 import { ViewMenu } from './view-menu'
 
 const ownerState: CalendarOwnerState = {

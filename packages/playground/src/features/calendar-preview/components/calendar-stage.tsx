@@ -15,7 +15,7 @@ import type {
 	CalendarMode,
 	FrameworkOption,
 	PlaygroundSettings,
-} from '../../../types/settings-form.types'
+} from '@/types/settings-form.types'
 import type {
 	EventHandler,
 	SharedCalendarProps,

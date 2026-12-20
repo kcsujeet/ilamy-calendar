@@ -132,7 +132,7 @@ export function App({ events }) {
 | `disableDragAndDrop`, calendar-level `editable` | Omit `interactionPlugin()` (or pass `interactionPlugin({ draggableEvents: false })`); per-event `event.editable` stays on `CalendarEvent` |
 | Calendar-level `eventStartEditable` | Per-event `event.startEditable` stays on `CalendarEvent`; global moves live in `interactionPlugin({ draggableEvents })` |
 | Calendar-level `eventDurationEditable`, `eventResizableFromStart` | `interactionPlugin({ resizableEvents: 'none' \| 'start' \| 'end' \| 'both' })` (and per-event `event.durationEditable`) |
-| `snapDuration` prop on `<IlamyCalendar>` | `interactionPlugin({ snapDuration: 15 \| 30 })` |
+| `snapDuration` prop on `<IlamyCalendar>` | `interactionPlugin({ snapDuration: 5 \| 6 \| 10 \| 12 \| 15 \| 20 \| 30 })` |
 | `@ilamy/calendar/plugins/drag-to-create` + plugin callbacks | `interactionPlugin({ dragToCreate: true })` + `<IlamyCalendar onRangeSelect={...} />` |
 | `nowIndicator` default `true` | Defaults to `false` — pass `nowIndicator` explicitly |
 

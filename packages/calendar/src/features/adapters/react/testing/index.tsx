@@ -1,11 +1,11 @@
 /** @jsxImportSource react */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import { type DomCalendarOptions, resolveZone } from '../../../../index'
+import { type DomCalendarOptions, resolveZone } from '@/index'
 import {
 	buildReplacedOptionsPatch,
 	createHeadlessMountedCalendar,
 	shallowEqualOptions,
-} from '../../../../lib/renderer/index'
+} from '@/lib/renderer/index'
 import {
 	CalendarContext,
 	type CalendarContextSource,

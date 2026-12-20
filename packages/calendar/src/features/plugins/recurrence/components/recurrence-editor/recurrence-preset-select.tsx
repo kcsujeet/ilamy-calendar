@@ -1,10 +1,10 @@
 /** @jsxImportSource preact */
-import { useRecurrenceEditor } from '../../stores/recurrence-editor-context'
+import { useRecurrenceEditor } from '@/features/plugins/recurrence/stores/recurrence-editor-context'
 import {
 	detectPreset,
 	getPresetLabel,
 	type RecurrencePreset,
-} from '../../utils/recurrence-presets'
+} from '@/features/plugins/recurrence/utils/recurrence-presets'
 
 const PRESET_OPTIONS: RecurrencePreset[] = [
 	'daily',

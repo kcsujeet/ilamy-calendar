@@ -2,17 +2,17 @@ import type {
 	BusinessHours,
 	CalendarEvent,
 	Resource,
-} from '../../types/calendar.types'
+} from '@/types/calendar.types'
 import {
 	getWeekDays,
 	isToday,
 	withoutHiddenDays,
-} from '../../utils/core-date-grid.utils'
-import { getResourceEvents } from '../../utils/core-resource-filter.utils'
+} from '@/utils/core-date-grid.utils'
+import { getResourceEvents } from '@/utils/core-resource-filter.utils'
 import {
 	collectResourceBusinessHours,
 	getViewHours,
-} from '../../utils/core-view-hours.utils'
+} from '@/utils/core-view-hours.utils'
 import {
 	add,
 	formatDate,
@@ -22,7 +22,7 @@ import {
 	wallClockDiff,
 	withTime,
 	type ZonedDate,
-} from '../../utils/temporal'
+} from '@/utils/temporal'
 import type { VerticalPositionedEvent } from '../layout/core-layout-geometry.utils'
 import { layoutVertical } from '../layout/core-layout-vertical.utils'
 
@@ -73,6 +73,7 @@ export interface BuildTimeGridViewModelInput {
 	slotMinTime?: string
 	slotMaxTime?: string
 	nowIndicator?: boolean
+	minEventDurationUnits?: number
 }
 
 interface ColumnSeed {
@@ -174,6 +175,7 @@ export const buildTimeGridViewModel = ({
 	slotMinTime,
 	slotMaxTime,
 	nowIndicator,
+	minEventDurationUnits,
 }: BuildTimeGridViewModelInput): TimeGridViewModel => {
 	const rawDays =
 		mode === 'day' ? [currentDate] : getWeekDays(currentDate, firstDayOfWeek)
@@ -209,6 +211,7 @@ export const buildTimeGridViewModel = ({
 			events: timedEvents,
 			days: colHours,
 			gridType: 'hour',
+			minEventDurationUnits,
 		})
 
 		return {

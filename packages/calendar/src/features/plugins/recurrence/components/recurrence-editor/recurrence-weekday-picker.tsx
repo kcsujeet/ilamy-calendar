@@ -1,9 +1,9 @@
 /** @jsxImportSource preact */
 import { RRule } from 'rrule'
-import { listKey } from '../../../../../utils/helpers'
-import { formatDate, fromFields } from '../../../../../utils/temporal'
-import { useRecurrenceEditor } from '../../stores/recurrence-editor-context'
-import { resolveByweekday } from '../../utils/recurrence-presets'
+import { listKey } from '@/utils/helpers'
+import { formatDate, fromFields } from '@/utils/temporal'
+import { useRecurrenceEditor } from '@/features/plugins/recurrence/stores/recurrence-editor-context'
+import { resolveByweekday } from '@/features/plugins/recurrence/utils/recurrence-presets'
 
 const WEEKDAYS = [
 	RRule.SU,

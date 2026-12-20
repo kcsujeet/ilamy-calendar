@@ -1,12 +1,12 @@
-import { cn } from '../../../lib/utils'
+import { cn } from '@/lib/utils'
 import { useFormContext, useWatch } from 'react-hook-form'
-import { FormButtonGroup } from '../../../components/form/form-button-group'
-import { FormCheckbox } from '../../../components/form/form-checkbox'
+import { FormButtonGroup } from '@/components/form/form-button-group'
+import { FormCheckbox } from '@/components/form/form-checkbox'
 import type {
 	PlaygroundSettings,
 	ThemeAccent,
-} from '../../../types/settings-form.types'
-import { THEME_ACCENTS } from '../../../utils/demo-themes.utils'
+} from '@/types/settings-form.types'
+import { THEME_ACCENTS } from '@/utils/demo-themes.utils'
 import { THEME_MODE_OPTIONS } from '../utils/settings-options.utils'
 import { SectionHeading } from './settings-fields'
 

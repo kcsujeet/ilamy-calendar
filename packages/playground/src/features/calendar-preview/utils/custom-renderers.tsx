@@ -13,9 +13,9 @@ import {
 	toOffsetIso,
 } from '@ilamy/calendar'
 import { useIlamyCalendarContext } from '@ilamy/calendar/react'
-import { countResourceEvents } from '../../../utils/demo-data.utils'
-import { Button } from '../../../components/ui/button'
-import { cn } from '../../../lib/utils'
+import { countResourceEvents } from '@/utils/demo-data.utils'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { createContext, useContext, useEffect, useState } from 'react'
 
 export const CustomSlotDataContext = createContext<{

@@ -27,10 +27,10 @@ export type CalendarView = 'month' | 'week' | 'day' | (string & {})
 export type TimeFormat = '12-hour' | '24-hour'
 
 /** Granularity of time-grid cells in minutes. */
-export type SlotDuration = 15 | 30 | 60
+export type SlotDuration = 5 | 6 | 10 | 12 | 15 | 20 | 30 | 60
 
 /** Finest snap granularity in minutes for drag, resize, and selection. */
-export type SnapDuration = 15 | 30
+export type SnapDuration = 5 | 6 | 10 | 12 | 15 | 20 | 30
 
 /** How week numbers are counted: locale rules or ISO 8601. */
 export type WeekNumberCalculation = 'local' | 'ISO'

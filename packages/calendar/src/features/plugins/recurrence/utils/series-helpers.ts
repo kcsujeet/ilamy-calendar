@@ -9,7 +9,7 @@ import {
 	subtract,
 	toDate,
 	toUtcIso,
-} from '../../../../utils/temporal'
+} from '@/utils/temporal'
 import type { RRuleOptions } from '../types'
 import { toFloatingDate } from './floating-time'
 

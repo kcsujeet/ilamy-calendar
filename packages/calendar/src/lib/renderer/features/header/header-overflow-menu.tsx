@@ -6,10 +6,13 @@ import {
 	type CalendarSlotProps,
 	type PluginToolbarContext,
 	SLOT_TOOLBAR,
-} from '../../../../index'
-import { CalendarCheckIcon, MoreHorizontalIcon } from '../../components/icons'
-import { PluginSlotHost } from '../../components/plugin-slot-host'
-import { buildSlotProps } from '../../utils/slot-props.utils'
+} from '@/index'
+import {
+	CalendarCheckIcon,
+	MoreHorizontalIcon,
+} from '@/lib/renderer/components/icons'
+import { PluginSlotHost } from '@/lib/renderer/components/plugin-slot-host'
+import { buildSlotProps } from '@/lib/renderer/utils/slot-props.utils'
 import { useMenuDismiss } from './use-menu-dismiss'
 
 interface HeaderOverflowMenuProps {

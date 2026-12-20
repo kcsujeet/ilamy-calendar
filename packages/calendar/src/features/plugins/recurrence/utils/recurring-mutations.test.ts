@@ -11,7 +11,7 @@ import {
 	toOffsetIso,
 	toUtcIso,
 	type ZonedDate,
-} from '../../../../utils/temporal'
+} from '@/utils/temporal'
 import { recurrencePlugin } from '../recurrence-plugin'
 import type { RRuleOptions } from '../types'
 import { deleteRecurringEvent } from './delete-recurring-event'

@@ -1,5 +1,5 @@
 import type { Resource } from '@ilamy/calendar'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/cn.utils'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { FormButtonGroup } from '@/components/form/form-button-group'
 import { FormSelect } from '@/components/form/form-select'
@@ -11,11 +11,11 @@ import {
 	LOCALE_OPTIONS,
 	ORIENTATION_OPTIONS,
 	QUICK_TIMEZONES,
-	type SelectOption,
 	TIME_FORMAT_OPTIONS,
 	TIMEZONE_OPTIONS,
 	WEEK_VIEW_GRANULARITY_OPTIONS,
-} from '../utils/settings-options.utils'
+} from '../constants/settings-options.constants'
+import type { SelectOption } from '../types/settings.types'
 import { ResourcePicker } from './resource-picker'
 import { InitialDateField, SectionHeading } from './settings-fields'
 

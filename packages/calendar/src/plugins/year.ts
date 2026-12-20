@@ -1,1 +1,1 @@
-export * from '../features/plugins/year/index'
+export * from '../features/plugins/year'

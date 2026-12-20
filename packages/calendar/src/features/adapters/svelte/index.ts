@@ -15,8 +15,8 @@ import {
 	type SlotContextMap,
 	type SlotMount,
 	type SlotName,
-} from '@/index'
-import { buildReplacedOptionsPatch, mountCalendar } from '@/lib/renderer/index'
+} from '@/'
+import { buildReplacedOptionsPatch, mountCalendar } from '@/lib/renderer'
 
 export interface SvelteIlamyCalendarHandle extends HeadlessCalendarActions {
 	readonly state: HeadlessCalendarState

@@ -1,5 +1,6 @@
-import type { StyleRecord } from '@/index'
-import { readableTextColor } from '@/utils/helpers'
+import type { ResolvedEventSurface } from '@/lib/renderer/types/renderer-ui.types'
+import type { StyleRecord } from '@/'
+import { readableTextColor } from '@/utils/helpers.utils'
 import type { DomCalendarEvent } from '../types/renderer.types'
 
 const DEFAULT_EVENT_BG = '#2563eb'
@@ -43,12 +44,6 @@ const resolveCssBackgroundText = (
 	return HEX_COLOR_RE.test(trimmed) ? readableTextColor(trimmed) : '#ffffff'
 }
 
-export interface ResolvedEventSurface {
-	className: string | undefined
-	style: StyleRecord | undefined
-	hasCustomColor: boolean
-}
-
 const applyFallbackBackground = (
 	fg: string | undefined,
 	_unstyled: boolean,
@@ -62,9 +57,9 @@ const applyFallbackBackground = (
 		const trimmed = fg.trim()
 		const needsLightFill =
 			HEX_COLOR_RE.test(trimmed) && readableTextColor(trimmed) === '#ffffff'
-		style.backgroundColor = needsLightFill
-			? DEFAULT_LIGHT_EVENT_BG
-			: DEFAULT_EVENT_BG
+		let fallbackBg = DEFAULT_EVENT_BG
+		if (needsLightFill) fallbackBg = DEFAULT_LIGHT_EVENT_BG
+		style.backgroundColor = fallbackBg
 		style.color = fg
 		return
 	}

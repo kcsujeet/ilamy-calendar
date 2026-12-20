@@ -1,10 +1,10 @@
 /** @jsxImportSource preact */
-import { useRecurrenceEditor } from '@/features/plugins/recurrence/stores/recurrence-editor-context'
+import { useRecurrenceEditor } from '@/features/plugins/recurrence/stores/use-recurrence-editor'
 import {
 	detectPreset,
 	getPresetLabel,
-	type RecurrencePreset,
-} from '@/features/plugins/recurrence/utils/recurrence-presets'
+} from '@/features/plugins/recurrence/utils/recurrence-presets.utils'
+import type { RecurrencePreset } from '@/features/plugins/recurrence/recurrence.types'
 
 const PRESET_OPTIONS: RecurrencePreset[] = [
 	'daily',
@@ -29,16 +29,16 @@ export const RecurrencePresetSelect = () => {
 				data-ilamy-slot="select"
 				data-testid="preset-select"
 				id="recurrence-preset"
-				onChange={(e) =>
+				onChange={(event) =>
 					selectPreset(
-						(e.target as HTMLSelectElement).value as RecurrencePreset
+						(event.target as HTMLSelectElement).value as RecurrencePreset
 					)
 				}
 				value={preset}
 			>
-				{PRESET_OPTIONS.map((p) => (
-					<option key={p} value={p}>
-						{getPresetLabel(p, reference, t, locale, timezone)}
+				{PRESET_OPTIONS.map((option) => (
+					<option key={option} value={option}>
+						{getPresetLabel(option, reference, t, locale, timezone)}
 					</option>
 				))}
 			</select>

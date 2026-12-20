@@ -1,1 +1,1 @@
-export * from '../features/adapters/angular/index'
+export * from '../features/adapters/angular'

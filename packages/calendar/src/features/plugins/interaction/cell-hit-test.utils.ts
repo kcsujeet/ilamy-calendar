@@ -1,51 +1,26 @@
+import type {
+	DragSelection,
+	PointerPoint,
+	RawCell,
+	Rect,
+	SnappedCell,
+	SlotRectEntry,
+} from '@/features/plugins/interaction/interaction.types'
 import {
 	add,
 	elapsedDiff,
 	isAfter,
 	parseDate,
 	resolveZone,
-	type ZonedDate,
 } from '@ilamy/calendar'
-import { getFractionAlong, getSnapBucket, type TimeAxis } from '@/utils/helpers'
-import type { PointerPoint, Rect } from './rect.utils'
+import { getFractionAlong, getSnapBucket } from '@/utils/helpers.utils'
+import type { TimeAxis } from '@/utils/calendar-utils.types'
 
 /** Parsed DOM cell metadata shared across pointer hit-testing and snapping. */
-export interface RawCell {
-	start: ZonedDate
-	end: ZonedDate
-	resourceId?: string
-	allDay: boolean
-	isAllDaySlot?: boolean
-	snapMinutes?: number
-	axis?: TimeAxis
-	element: HTMLElement
-}
-
 /** Normalized fraction bounds within a subdivided time cell. */
-export interface CellSlice {
-	from: number
-	to: number
-}
-
 /** Cell refined to an optional sub-slot slice under the pointer. */
-export interface SnappedCell extends RawCell {
-	slice?: CellSlice
-}
-
 /** Normalized date/resource range produced by drag-to-create selection. */
-export interface DragSelection {
-	start: ZonedDate
-	end: ZonedDate
-	allDay: boolean
-	resourceId?: string
-}
-
 /** Entry measured during live binary slot hit-testing inside a column. */
-export interface SlotRectEntry<T> {
-	data: T
-	element: Pick<HTMLElement, 'getBoundingClientRect'>
-}
-
 const containsPoint = (rect: DOMRect, point: PointerPoint): boolean =>
 	rect.top <= point.clientY &&
 	point.clientY <= rect.bottom &&
@@ -54,6 +29,14 @@ const containsPoint = (rect: DOMRect, point: PointerPoint): boolean =>
 
 const hasMeasuredSize = (rect: DOMRect): boolean =>
 	rect.width > 0 || rect.height > 0
+
+const findMatchingElement = (
+	node: Element,
+	selector: string
+): HTMLElement | null => {
+	if (node.matches(selector)) return node as HTMLElement
+	return node.closest<HTMLElement>(selector)
+}
 
 const collectMatchingElements = (
 	point: PointerPoint,
@@ -70,15 +53,26 @@ const collectMatchingElements = (
 	const matches: HTMLElement[] = []
 	for (const node of stack) {
 		if (!(node instanceof Element)) continue
-		const match = node.matches(selector)
-			? (node as HTMLElement)
-			: node.closest<HTMLElement>(selector)
+		const match = findMatchingElement(node, selector)
 		if (match && !seen.has(match)) {
 			seen.add(match)
 			matches.push(match)
 		}
 	}
 	return matches
+}
+
+const resolvePreviousSiblingHit = (
+	chosen: Element | null,
+	selector: string,
+	point: PointerPoint
+): Element | null => {
+	if (!chosen) return null
+	const prev = chosen.previousElementSibling
+	if (!(prev instanceof HTMLElement && prev.matches(selector))) return chosen
+	const prevRect = prev.getBoundingClientRect()
+	if (hasMeasuredSize(prevRect) && containsPoint(prevRect, point)) return prev
+	return chosen
 }
 
 /**
@@ -98,24 +92,21 @@ export const cellElementAt = (
 		rect: el.getBoundingClientRect(),
 	}))
 	const anyMeasured = measured.some((entry) => hasMeasuredSize(entry.rect))
-	if (!anyMeasured) {
-		return matches[0] ?? null
-	}
+	if (!anyMeasured) return matches[0] ?? null
 
 	const containing = measured.filter((entry) =>
 		containsPoint(entry.rect, point)
 	)
 	const chosen = containing.at(0)?.el ?? matches[0] ?? null
-	if (chosen) {
-		const prev = chosen.previousElementSibling
-		if (prev instanceof HTMLElement && prev.matches(selector)) {
-			const prevRect = prev.getBoundingClientRect()
-			if (hasMeasuredSize(prevRect) && containsPoint(prevRect, point)) {
-				return prev
-			}
-		}
-	}
-	return chosen
+	return resolvePreviousSiblingHit(chosen, selector, point)
+}
+
+const resolveCellAxis = (cell: HTMLElement): TimeAxis | undefined => {
+	const rawAxis = cell.dataset.timeAxis
+	if (rawAxis === 'vertical' || rawAxis === 'horizontal') return rawAxis
+	if (cell.dataset.ilamyPart === 'time-slot') return 'vertical'
+	if (cell.dataset.ilamyPart === 'res-h-hour-slot') return 'horizontal'
+	return undefined
 }
 
 /** Reads calendar metadata attributes from a cell (or its descendant). */
@@ -124,30 +115,15 @@ export const readCell = (
 	timezone?: string
 ): RawCell | null => {
 	const cell = el?.closest<HTMLElement>('[data-start]')
-	if (!cell || cell.dataset.disabled === 'true') {
-		return null
-	}
+	if (!cell || cell.dataset.disabled === 'true') return null
 	const startIso = cell.dataset.start
 	const endIso = cell.dataset.end
-	if (!startIso || !endIso) {
-		return null
-	}
+	if (!startIso || !endIso) return null
 	const zone = resolveZone(timezone)
 	const start = parseDate(startIso, zone)
 	const end = parseDate(endIso, zone)
-	if (!(start && end)) {
-		return null
-	}
+	if (!(start && end)) return null
 	const snapMinutes = cell.dataset.snapMinutes
-	const rawAxis = cell.dataset.timeAxis
-	const inferredAxis =
-		cell.dataset.ilamyPart === 'time-slot'
-			? 'vertical'
-			: cell.dataset.ilamyPart === 'res-h-hour-slot'
-				? 'horizontal'
-				: undefined
-	const axis =
-		rawAxis === 'vertical' || rawAxis === 'horizontal' ? rawAxis : inferredAxis
 	const isAllDay = cell.dataset.allDay === 'true'
 	return {
 		start,
@@ -156,7 +132,7 @@ export const readCell = (
 		allDay: isAllDay,
 		isAllDaySlot: isAllDay && cell.dataset.ilamyPart === 'all-day-cell',
 		snapMinutes: snapMinutes === undefined ? undefined : Number(snapMinutes),
-		axis,
+		axis: resolveCellAxis(cell),
 		element: cell,
 	}
 }
@@ -253,6 +229,11 @@ const getEntryRect = <T>(
 	return slots.at(index)?.element.getBoundingClientRect()
 }
 
+const getEntryTop = <T>(
+	slots: Array<SlotRectEntry<T> | undefined>,
+	index: number
+): number => getEntryRect(slots, index)?.top ?? Number.POSITIVE_INFINITY
+
 /**
  * Binary-searches live measured column slots to find the entry under `pointerY`,
  * attributing 1px gaps and exact shared edges to the earlier slot.
@@ -261,27 +242,17 @@ export const findSlotAtPointer = <T>(
 	slots: Array<SlotRectEntry<T> | undefined>,
 	pointerY: number | undefined
 ): { slot: T | undefined; rect: DOMRect | undefined } => {
-	if (slots.length === 0) {
-		return { slot: undefined, rect: undefined }
-	}
+	if (slots.length === 0) return { slot: undefined, rect: undefined }
 	const y = pointerY ?? Number.NEGATIVE_INFINITY
 	let first = 0
 	let last = slots.length - 1
 	while (first < last) {
 		const middle = Math.ceil((first + last) / 2)
-		const middleTop =
-			getEntryRect(slots, middle)?.top ?? Number.POSITIVE_INFINITY
-		if (middleTop <= y) {
-			first = middle
-		} else {
-			last = middle - 1
-		}
+		if (getEntryTop(slots, middle) <= y) first = middle
+		else last = middle - 1
 	}
 	const startsAtPointer = getEntryRect(slots, first)?.top === y
 	const earlierBottom = getEntryRect(slots, first - 1)?.bottom ?? Number.NaN
 	const index = startsAtPointer && earlierBottom >= y ? first - 1 : first
-	return {
-		slot: slots.at(index)?.data,
-		rect: getEntryRect(slots, index),
-	}
+	return { slot: slots.at(index)?.data, rect: getEntryRect(slots, index) }
 }

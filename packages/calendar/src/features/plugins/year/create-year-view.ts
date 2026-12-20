@@ -1,3 +1,4 @@
+import type { YearPluginOptions } from '@/features/plugins/year/year.types'
 import {
 	type CalendarPluginView,
 	endOf,
@@ -12,11 +13,6 @@ import {
 import { h } from 'preact'
 import { mountPreactSlot } from '@/lib/renderer/utils/preact-slot.utils'
 import { YearView } from './year-view'
-
-export interface YearPluginOptions {
-	/** Custom translation key or label for the view switcher. Defaults to `'year'`. */
-	label?: string
-}
 
 /** Builds the year `CalendarPluginView` spec. */
 export const createYearView = (
@@ -50,4 +46,3 @@ export const createYearView = (
 })
 
 /** Default year view specification. */
-export const yearView: CalendarPluginView = createYearView()

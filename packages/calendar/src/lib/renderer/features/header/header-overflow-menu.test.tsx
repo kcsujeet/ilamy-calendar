@@ -2,12 +2,12 @@
 import { describe, expect, it, mock } from 'bun:test'
 import { act } from 'preact/test-utils'
 import { render } from 'preact'
-import {
-	type CalendarOwnerState,
-	type CalendarPlugin,
-	type PluginToolbarContext,
-	SLOT_TOOLBAR,
-} from '@/index'
+import type {
+	CalendarOwnerState,
+	CalendarPlugin,
+	PluginToolbarContext,
+} from '@/'
+import { SLOT_TOOLBAR } from '@/constants/plugin.constants'
 import { HeaderOverflowMenu } from './header-overflow-menu'
 
 const ownerState: CalendarOwnerState = {

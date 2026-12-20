@@ -1,29 +1,17 @@
+import type { InteractionPluginOptions } from '@/features/plugins/interaction/interaction.types'
 import type {
 	CalendarEvent,
 	CalendarPlugin,
-	EventResizeMode,
 	PluginInteractionAttachConfig,
 	PluginInteractionOptionsState,
-	SnapDuration,
 } from '@ilamy/calendar'
-import { attachCalendarInteractions } from './calendar-pointer-engine'
+import { attachCalendarInteractions } from './pointer/calendar-pointer-engine'
 import { canDragEvent, resolveEventResizeEdges } from './event-placement.utils'
 import {
 	applyPreviewHighlight,
 	applySelectionHighlight,
 	clearHighlights,
 } from './preview-highlights.utils'
-
-export interface InteractionPluginOptions {
-	/** Allow dragging events to a new time, day, or resource. @default true */
-	draggableEvents?: boolean
-	/** Which edges can resize an event: `'end'` (default), `'start'`, `'both'`, or `'none'`. @default 'end' */
-	resizableEvents?: EventResizeMode
-	/** Allow dragging across empty cells to select a range and create an event. @default false */
-	dragToCreate?: boolean
-	/** Finer snap interval in minutes for drags, resizes, and range selections. */
-	snapDuration?: SnapDuration
-}
 
 /**
  * Opt-in pointer interaction plugin enabling event drag-and-drop, edge resizing,

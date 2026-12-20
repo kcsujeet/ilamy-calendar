@@ -9,13 +9,13 @@ import type {
 import { ChevronDown, XIcon } from 'lucide-react'
 import { type ReactNode, useContext, useState } from 'react'
 import { HeaderDatePickerGrid } from './header-date-picker-grid'
+import { SlotPreviewOptionsContext } from '../contexts/primitive-slot.context'
+import { PrimitiveHeaderView } from './primitive-slot-chrome'
 import {
 	MoreEventsListBody,
 	PrimitiveEventFormBody,
-	PrimitiveHeaderView,
 	RecurrenceScopeListBody,
-	SlotPreviewOptionsContext,
-} from './primitive-slot-chrome'
+} from './primitive-slot-dialogs'
 
 function BaseUiDialogShell({
 	open,

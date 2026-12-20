@@ -1,10 +1,6 @@
 /** @jsxImportSource preact */
 import { useCallback, useRef, useState } from 'preact/hooks'
-import type {
-	CalendarOwnerState,
-	CalendarSlotProps,
-	CalendarView,
-} from '@/index'
+import type { CalendarOwnerState, CalendarSlotProps, CalendarView } from '@/'
 import {
 	CheckIcon,
 	ChevronDownIcon,
@@ -14,7 +10,7 @@ import {
 	ListIcon,
 	SquareIcon,
 } from '@/lib/renderer/components/icons'
-import { rendererKeys } from '@/lib/renderer/utils/keys.utils'
+import { rendererKeys } from '@/lib/renderer/constants/renderer.constants'
 import { buildSlotProps } from '@/lib/renderer/utils/slot-props.utils'
 import { useMenuDismiss } from './use-menu-dismiss'
 

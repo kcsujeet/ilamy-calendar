@@ -1,4 +1,4 @@
-import type { TranslatorFunction } from '../utils/i18n/core-translations'
+import type { TranslatorFunction } from '@/utils/i18n/translations.types'
 import type {
 	CalendarEvent,
 	CalendarEventInput,

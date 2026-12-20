@@ -6,7 +6,7 @@ import {
 	HOUR_OPTIONS,
 	SLOT_MAX_TIME_OPTIONS,
 	SLOT_MIN_TIME_OPTIONS,
-} from '../utils/settings-options.utils'
+} from '../constants/settings-options.constants'
 import { SectionHeading, WeekdayMultiSelectField } from './settings-fields'
 
 const CALLBACK_TOGGLES: { name: keyof PlaygroundSettings; label: string }[] = [

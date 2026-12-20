@@ -2,7 +2,6 @@ import {
 	add,
 	dayKey,
 	formatDate,
-	fromFields,
 	getMonthDays,
 	getWeekDays,
 	isSameDay,
@@ -14,6 +13,10 @@ import {
 } from '@ilamy/calendar'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
+import {
+	MonthPickerSection,
+	YearPickerSection,
+} from './header-date-picker-sections'
 
 interface HeaderDatePickerGridProps {
 	view: string
@@ -55,14 +58,16 @@ function DayPickerSection({
 	for (let row = 0; row < 6; row += 1) {
 		weeks.push(days.slice(row * 7, row * 7 + 7))
 	}
-	const weekLabels = getWeekDays(cursorMonth, 0).map((d) =>
-		formatDate(d, { weekday: 'narrow' }, locale)
+	const weekLabels = getWeekDays(cursorMonth, 0).map((day) =>
+		formatDate(day, { weekday: 'narrow' }, locale)
 	)
-	const weekSet = new Set(
-		highlightedWeek
-			? getWeekDays(selected, 0).map((d) => toOffsetIso(d).slice(0, 10))
-			: []
-	)
+	const highlightedIsoDates: string[] = []
+	if (highlightedWeek) {
+		for (const day of getWeekDays(selected, 0)) {
+			highlightedIsoDates.push(toOffsetIso(day).slice(0, 10))
+		}
+	}
+	const weekSet = new Set(highlightedIsoDates)
 
 	return (
 		<div className="w-64 select-none" data-testid="header-date-picker-grid">
@@ -106,9 +111,8 @@ function DayPickerSection({
 							week.some((day) => weekSet.has(toOffsetIso(day).slice(0, 10)))
 						let rowClass = 'grid grid-cols-7 gap-0.5'
 						if (highlightedWeek) {
-							rowClass = isSelectedWeek
-								? 'grid grid-cols-7'
-								: 'group/week grid grid-cols-7'
+							rowClass = 'group/week grid grid-cols-7'
+							if (isSelectedWeek) rowClass = 'grid grid-cols-7'
 						}
 						return (
 							<div
@@ -122,12 +126,13 @@ function DayPickerSection({
 										isSameDay(day, selected) ||
 										weekSet.has(toOffsetIso(day).slice(0, 10))
 									const isOutside = day.month !== cursorMonth.month
-									const shapeClass = highlightedWeek
-										? 'w-full py-1.5 text-xs font-medium cursor-pointer transition-colors rounded-none first:rounded-l last:rounded-r'
-										: CELL_BASE
-									const hoverClass = highlightedWeek
-										? 'group-hover/week:bg-muted'
-										: 'hover:bg-muted'
+									let shapeClass = CELL_BASE
+									let hoverClass = 'hover:bg-muted'
+									if (highlightedWeek) {
+										shapeClass =
+											'w-full py-1.5 text-xs font-medium cursor-pointer transition-colors rounded-none first:rounded-l last:rounded-r'
+										hoverClass = 'group-hover/week:bg-muted'
+									}
 									let tone = `text-foreground ${hoverClass}`
 									if (isSelected) {
 										tone = 'bg-primary text-primary-foreground'
@@ -161,134 +166,6 @@ function DayPickerSection({
 						)
 					})}
 				</div>
-			</div>
-		</div>
-	)
-}
-
-function MonthPickerSection({
-	selected,
-	locale,
-	onPick,
-}: {
-	selected: ZonedDate
-	locale: string
-	onPick: (picked: ZonedDate) => void
-}) {
-	const [cursorYear, setCursorYear] = useState(selected.year)
-	const months = Array.from({ length: 12 }, (_, idx) =>
-		fromFields(
-			{ year: cursorYear, month: idx + 1, day: 1 },
-			selected.timeZoneId
-		)
-	)
-
-	return (
-		<div className="w-56 select-none" data-testid="header-date-picker-grid">
-			<div className="mb-2 flex items-center justify-between gap-2">
-				<button
-					aria-label="Previous year"
-					className={NAV_BTN}
-					onClick={() => setCursorYear((y) => y - 1)}
-					type="button"
-				>
-					<ChevronLeft className="size-3.5" />
-				</button>
-				<span className="text-sm font-semibold text-foreground">
-					{cursorYear}
-				</span>
-				<button
-					aria-label="Next year"
-					className={NAV_BTN}
-					onClick={() => setCursorYear((y) => y + 1)}
-					type="button"
-				>
-					<ChevronRight className="size-3.5" />
-				</button>
-			</div>
-
-			<div className="grid grid-cols-3 gap-1">
-				{months.map((m) => {
-					const isSelected =
-						m.year === selected.year && m.month === selected.month
-					const tone = isSelected
-						? 'bg-primary text-primary-foreground'
-						: 'text-foreground hover:bg-muted'
-					return (
-						<button
-							aria-pressed={isSelected}
-							className={`${CELL_BASE} ${tone}`}
-							key={m.month}
-							onClick={() => onPick(m)}
-							type="button"
-						>
-							{formatDate(m, { month: 'short' }, locale)}
-						</button>
-					)
-				})}
-			</div>
-		</div>
-	)
-}
-
-function YearPickerSection({
-	selected,
-	onPick,
-}: {
-	selected: ZonedDate
-	onPick: (picked: ZonedDate) => void
-}) {
-	const [startYear, setStartYear] = useState(
-		() => Math.floor(selected.year / 12) * 12
-	)
-	const years = Array.from({ length: 12 }, (_, idx) => startYear + idx)
-
-	return (
-		<div className="w-56 select-none" data-testid="header-date-picker-grid">
-			<div className="mb-2 flex items-center justify-between gap-2">
-				<button
-					aria-label="Previous 12 years"
-					className={NAV_BTN}
-					onClick={() => setStartYear((y) => y - 12)}
-					type="button"
-				>
-					<ChevronLeft className="size-3.5" />
-				</button>
-				<span className="text-sm font-semibold text-foreground">
-					{startYear} – {startYear + 11}
-				</span>
-				<button
-					aria-label="Next 12 years"
-					className={NAV_BTN}
-					onClick={() => setStartYear((y) => y + 12)}
-					type="button"
-				>
-					<ChevronRight className="size-3.5" />
-				</button>
-			</div>
-
-			<div className="grid grid-cols-3 gap-1">
-				{years.map((year) => {
-					const isSelected = year === selected.year
-					const tone = isSelected
-						? 'bg-primary text-primary-foreground'
-						: 'text-foreground hover:bg-muted'
-					return (
-						<button
-							aria-pressed={isSelected}
-							className={`${CELL_BASE} ${tone}`}
-							key={year}
-							onClick={() =>
-								onPick(
-									fromFields({ year, month: 1, day: 1 }, selected.timeZoneId)
-								)
-							}
-							type="button"
-						>
-							{year}
-						</button>
-					)
-				})}
 			</div>
 		</div>
 	)

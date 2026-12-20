@@ -19,7 +19,7 @@ import type {
 import type {
 	EventHandler,
 	SharedCalendarProps,
-} from '../utils/calendar-display.utils'
+} from '../types/calendar-preview.types'
 import { FrameworkCalendarHost } from './framework-calendar-host'
 
 interface MultiZoneStageCardProps {
@@ -59,7 +59,7 @@ function mergeThemeAdapter(
 	}
 }
 
-export interface CalendarStageProps {
+interface CalendarStageProps {
 	values: PlaygroundSettings
 	activeFrameworkMeta: FrameworkOption
 	shared: SharedCalendarProps
@@ -114,9 +114,10 @@ function CalendarSurface({
 
 	const effectiveShared = mergeThemeAdapter(stage.shared, stage.overrideAdapter)
 	if (override.isResource) {
-		const resourceSlots: ReactCalendarSlots | undefined = stage.resourceSlot
-			? { ...effectiveShared.slots, resource: stage.resourceSlot }
-			: effectiveShared.slots
+		let resourceSlots: ReactCalendarSlots | undefined = effectiveShared.slots
+		if (stage.resourceSlot) {
+			resourceSlots = { ...effectiveShared.slots, resource: stage.resourceSlot }
+		}
 		return (
 			<div
 				className="overflow-clip relative"

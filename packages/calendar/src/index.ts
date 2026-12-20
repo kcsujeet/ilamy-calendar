@@ -1,79 +1,83 @@
 // Temporal date primitives (zero global state, framework-agnostic)
 
-export {
-	createCalendarController,
-	pickControllerActions,
-} from './lib/controller/core-calendar-controller'
+export { createCalendarController } from './lib/controller/calendar-controller'
+export { pickControllerActions } from './lib/controller/calendar-controller.utils'
 export {
 	countAtOrBelow,
 	countBelow,
 	createDayColumnSpanner,
 	createHourColumnSpanner,
-	MS_PER_HOUR,
 	wallClockMs,
-	type ZonedBounds,
-} from './lib/layout/core-layout-columns.utils'
+} from './lib/layout/layout-columns.utils'
+export { MS_PER_HOUR } from './lib/layout/layout.constants'
+export type { ZonedBounds } from './lib/layout/layout.types'
+export type {
+	ColumnSpan,
+	HorizontalCellLayout,
+	HorizontalPositionedEvent,
+	VerticalPositionedEvent,
+} from './lib/layout/layout.types'
 export {
-	type ColumnSpan,
 	getHorizontalBarStyle,
 	getVerticalBarStyle,
-	type HorizontalCellLayout,
-	type HorizontalPositionedEvent,
-	type VerticalPositionedEvent,
-} from './lib/layout/core-layout-geometry.utils'
-export {
-	type HorizontalLayoutInput,
-	type HorizontalLayoutResult,
-	layoutHorizontal,
-} from './lib/layout/core-layout-horizontal.utils'
-export {
-	layoutVertical,
-	type VerticalLayoutInput,
-} from './lib/layout/core-layout-vertical.utils'
+} from './lib/layout/layout-geometry.utils'
+export type {
+	HorizontalLayoutInput,
+	HorizontalLayoutResult,
+} from './lib/layout/layout.types'
+export { layoutHorizontal } from './lib/layout/layout-horizontal.utils'
+export { layoutVertical } from './lib/layout/layout-vertical.utils'
+export type { VerticalLayoutInput } from './lib/layout/layout.types'
 export { createPluginRuntime } from './lib/plugins/create-plugin-runtime'
+export type {
+	AgendaDayGroup,
+	AgendaEventEntry,
+	AgendaStep,
+	AgendaViewModel,
+	AgendaWindow,
+	AgendaZonedRange,
+	BuildAgendaViewModelInput,
+} from './lib/view-models/calendar-views.types'
 export {
-	type AgendaDayGroup,
-	type AgendaEventEntry,
-	type AgendaStep,
-	type AgendaViewModel,
-	type AgendaWindow,
-	type AgendaZonedRange,
-	type BuildAgendaViewModelInput,
 	buildAgendaViewModel,
 	resolveAgendaWindowRange,
 	resolveAgendaWindowStep,
-} from './lib/view-models/core-agenda-view-model'
+} from './lib/view-models/agenda-view-model'
+export type {
+	BuildMonthViewModelInput,
+	MonthCellViewModel,
+	MonthViewModel,
+	MonthWeekViewModel,
+} from './lib/view-models/calendar-views.types'
+export { buildMonthViewModel } from './lib/view-models/month-view-model'
+export type {
+	BuildResourceTimelineViewModelInput,
+	HourlyTimelineBar,
+	ResourceTimelineRowViewModel,
+	ResourceTimelineViewModel,
+	TimelineGranularity,
+} from './lib/view-models/time-resource-views.types'
 export {
-	type BuildMonthViewModelInput,
-	buildMonthViewModel,
-	type MonthCellViewModel,
-	type MonthViewModel,
-	type MonthWeekViewModel,
-} from './lib/view-models/core-month-view-model'
-export {
-	type BuildResourceTimelineViewModelInput,
 	buildResourceTimelineViewModel,
-	type HourlyTimelineBar,
-	type ResourceTimelineRowViewModel,
-	type ResourceTimelineViewModel,
 	resolveTimelineGranularity,
-	type TimelineGranularity,
-} from './lib/view-models/core-resource-timeline-view-model'
+} from './lib/view-models/resource-timeline-view-model'
+export type {
+	BuildTimeGridViewModelInput,
+	TimeGridColumnViewModel,
+	TimeGridViewModel,
+} from './lib/view-models/time-resource-views.types'
 export {
-	type BuildTimeGridViewModelInput,
 	buildTimeGridViewModel,
 	isAllDayOrMultiDay,
-	type TimeGridColumnViewModel,
-	type TimeGridViewModel,
-} from './lib/view-models/core-time-grid-view-model'
-export {
-	type BuildYearViewModelInput,
-	buildYearViewModel,
-	type YearDayViewModel,
-	type YearMonthViewModel,
-	type YearViewModel,
-	type YearWeekdayHeader,
-} from './lib/view-models/core-year-view-model'
+} from './lib/view-models/time-grid-view-model'
+export type {
+	BuildYearViewModelInput,
+	YearDayViewModel,
+	YearMonthViewModel,
+	YearViewModel,
+	YearWeekdayHeader,
+} from './lib/view-models/calendar-views.types'
+export { buildYearViewModel } from './lib/view-models/year-view-model'
 export type {
 	BusinessHours,
 	CalendarEvent,
@@ -115,27 +119,29 @@ export type {
 	WeekDays,
 	WeekNumberCalculation,
 } from './types/calendar.types'
+export type {
+	CalendarPlugin,
+	CalendarPluginView,
+	EventResizeEdges,
+	EventResizeMode,
+	InteractionMode,
+	InteractionPreview,
+	PluginEventFormContext,
+	PluginInteractionAttachConfig,
+	PluginInteractionContract,
+	PluginInteractionHostState,
+	PluginInteractionOptionsState,
+	PluginMutationScopeContext,
+	PluginRuntime,
+	PluginSlotName,
+	PluginToolbarContext,
+	PluginViewContext,
+} from './types/plugin.types'
 export {
-	type CalendarPlugin,
-	type CalendarPluginView,
-	type EventResizeEdges,
-	type EventResizeMode,
-	type InteractionMode,
-	type InteractionPreview,
-	type PluginEventFormContext,
-	type PluginInteractionAttachConfig,
-	type PluginInteractionContract,
-	type PluginInteractionHostState,
-	type PluginInteractionOptionsState,
-	type PluginMutationScopeContext,
-	type PluginRuntime,
-	type PluginSlotName,
-	type PluginToolbarContext,
-	type PluginViewContext,
 	SLOT_EVENT_FORM,
 	SLOT_EVENT_MUTATION_SCOPE,
 	SLOT_TOOLBAR,
-} from './types/plugin.types'
+} from './constants/plugin.constants'
 export type {
 	DomCalendarEvent,
 	DomCalendarEventInput,
@@ -161,103 +167,117 @@ export type {
 	SlotName,
 	WideCalendarSlotProps,
 } from './types/slot.types'
+export { DEFAULT_BUSINESS_DAYS } from './utils/calendar-grid.constants'
+export type { IsBusinessHourOptions } from './utils/calendar-utils.types'
 export {
-	type BusinessHoursRange,
-	calculateBusinessHoursRange,
-	DEFAULT_BUSINESS_DAYS,
-	type IsBusinessHourOptions,
 	isBusinessDay,
 	isBusinessHour,
 	isRangeWithinBusinessHours,
+} from './utils/business-hours/business-hours.utils'
+export type {
+	BusinessHoursRange,
+	SelectionConstraintOptions,
+} from './utils/calendar-utils.types'
+export {
+	calculateBusinessHoursRange,
 	isSelectionAllowed,
-	type SelectionConstraintOptions,
-} from './utils/core-business-hours.utils'
+} from './utils/business-hours/business-hours-range.utils'
 export {
 	DAYS_IN_WEEK,
-	type GetDayHoursOptions,
+	HOURS_IN_DAY,
+	MONTH_GRID_WEEKS,
+	WEEK_DAYS_NUMBER_MAP,
+} from './utils/calendar-grid.constants'
+export type { GetDayHoursOptions } from './utils/calendar-utils.types'
+export {
 	getDayHours,
 	getMonthDays,
 	getMonthGridRange,
 	getMonthWeeks,
 	getVisibleDateRange,
 	getWeekDays,
-	HOURS_IN_DAY,
 	isToday,
-	MONTH_GRID_WEEKS,
 	skipHiddenDays,
 	toHiddenDaysSet,
-	WEEK_DAYS_NUMBER_MAP,
 	withoutHiddenDays,
-} from './utils/core-date-grid.utils'
+} from './utils/date-grid.utils'
 export {
 	normalizeEvent,
 	normalizeEvents,
 	resolveEventDate,
-} from './utils/core-normalize.utils'
+} from './utils/normalize-event.utils'
 export {
 	bucketEventsByResource,
 	filterEventsForResource,
 	getEventResourceIds,
 	getResourceEvents,
 	shareInDevBuild,
-} from './utils/core-resource-filter.utils'
+} from './utils/resource-filter.utils'
 export { isSameResourceList } from './utils/resource-list.utils'
 export {
 	collectResourceBusinessHours,
-	type GetViewHoursOptions,
 	getViewHours,
 	parseSlotRange,
-} from './utils/core-view-hours.utils'
-export {
-	createTranslator,
-	defaultTranslations,
-	type TranslationKey,
-	type Translations,
-	type TranslationsInput,
-	type TranslatorFunction,
-} from './utils/i18n/core-translations'
+} from './utils/view-hours.utils'
+export type { GetViewHoursOptions } from './utils/calendar-utils.types'
+export { createTranslator } from './utils/i18n/translations.utils'
+export { defaultTranslations } from './utils/i18n/translations.constants'
+export type {
+	TranslationKey,
+	Translations,
+	TranslationsInput,
+	TranslatorFunction,
+} from './utils/i18n/translations.types'
 export {
 	add,
-	type BoundaryUnit,
-	type DateFields,
-	type DateFieldsInput,
-	type DateInput,
-	type DateUnit,
 	dayKey,
-	diffDayAndTime,
-	elapsedDiff,
 	endOf,
-	formatDate,
-	formatDateRange,
 	fromFields,
 	getFields,
-	getOffsetString,
-	getTransition,
-	getWeekNumber,
+	now,
+	parseDate,
+	resolveZone,
+	startOf,
+	subtract,
+	toDate,
+	toEpochMs,
+	toOffsetIso,
+	toUtcIso,
+	withTime,
+	withZone,
+} from './utils/temporal/temporal.utils'
+export type {
+	BoundaryUnit,
+	DateFields,
+	DateFieldsInput,
+	DateInput,
+	DateUnit,
+	TimeFieldsInput,
+	ZonedDate,
+	ZonedInterval,
+} from './utils/temporal/temporal.types'
+export {
+	elapsedDiff,
 	isAfter,
 	isBefore,
 	isSameDay,
 	isSameInstant,
 	isSameOrAfter,
 	isSameOrBefore,
-	isValidTimeZone,
 	maxDate,
 	minDate,
-	now,
-	offsetMinutes,
 	overlapsRange,
-	parseDate,
-	resolveZone,
-	startOf,
-	subtract,
-	type TimeFieldsInput,
-	toDate,
-	toEpochMs,
-	toOffsetIso,
-	toUtcIso,
 	wallClockDiff,
-	withTime,
-	withZone,
-	type ZonedDate,
-	type ZonedInterval,
-} from './utils/temporal'
+} from './utils/temporal/temporal-compare.utils'
+export {
+	diffDayAndTime,
+	formatDate,
+	formatDateRange,
+	getWeekNumber,
+} from './utils/temporal/temporal-format.utils'
+export {
+	getOffsetString,
+	getTransition,
+	isValidTimeZone,
+	offsetMinutes,
+} from './utils/temporal/temporal-zone.utils'

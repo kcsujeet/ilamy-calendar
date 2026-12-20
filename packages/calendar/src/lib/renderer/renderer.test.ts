@@ -12,11 +12,11 @@ import type {
 	EventsChange,
 	HeaderSlotContext,
 	Resource,
-} from '@/index'
-import { now, parseDate, toOffsetIso } from '@/index'
-import { resolveCommittedDeltas } from './app/mount-calendar'
-import { keepEndAfterStart } from './features/dialogs/event-form-dialog'
-import { mountCalendar } from './index'
+} from '@/'
+import { now, parseDate, toOffsetIso } from '@/'
+import { resolveCommittedDeltas } from './app/mount-calendar/mount-calendar-delta.utils'
+import { keepEndAfterStart } from './features/dialogs/event-form/event-form.utils'
+import { mountCalendar } from './'
 
 const createContainer = (): HTMLDivElement => {
 	const el = document.createElement('div')

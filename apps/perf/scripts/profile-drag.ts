@@ -60,8 +60,15 @@ const COUNT_HOOK = () => {
 			'anonymous'
 		)
 	}
-	const walk = (fiber: any) => {
-		let node = fiber
+	interface FiberNode {
+		tag: number
+		flags: number
+		type?: unknown
+		child?: FiberNode | null
+		sibling?: FiberNode | null
+	}
+	const walk = (fiber: FiberNode) => {
+		let node: FiberNode | null | undefined = fiber
 		while (node) {
 			const isComponent = [0, 1, 11, 14, 15].includes(node.tag)
 			// PerformedWork flag = 1: the component's function ran in this commit.
@@ -85,7 +92,8 @@ const COUNT_HOOK = () => {
 		onPostCommitFiberRoot: () => undefined,
 		onCommitFiberRoot: (_id: number, root: { current: unknown }) => {
 			if (w.__counting) {
-				walk((root.current as { child: unknown }).child)
+				const child = (root.current as { child?: FiberNode | null }).child
+				if (child) walk(child)
 			}
 		},
 	}

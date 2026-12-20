@@ -1,9 +1,8 @@
+import type { SettingsTabId } from '../types/settings.types'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/cn.utils'
 import { CalendarClock, Palette, Puzzle, SlidersHorizontal } from 'lucide-react'
 import { type KeyboardEvent, type ReactNode, useId, useRef } from 'react'
-
-export type SettingsTabId = 'general' | 'theme' | 'plugins' | 'schedule'
 
 interface SettingsTabDef {
 	id: SettingsTabId

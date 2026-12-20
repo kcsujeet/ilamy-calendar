@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from 'bun:test'
-import { now, toOffsetIso } from '@/utils/temporal'
+import { now, toOffsetIso } from '@/utils/temporal/temporal.utils'
 import { agendaPlugin } from '@/features/plugins/agenda'
 import { icalPlugin } from '@/features/plugins/ical'
 import {
 	createAngularCalendar,
 	type IlamyCalendarElement,
 	registerIlamyCalendarElement,
-} from './index'
+} from './'
 
 afterEach(() => {
 	document.body.innerHTML = ''

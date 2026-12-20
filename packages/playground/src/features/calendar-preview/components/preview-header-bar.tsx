@@ -6,16 +6,18 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/cn.utils'
 import {
 	COMPONENT_LIBRARY_OPTIONS,
 	CSS_MODE_OPTIONS,
-	type ComponentLibraryId,
-	type CssMode,
 	FRAMEWORK_OPTIONS,
-	type FrameworkId,
-	getComponentLibraryIncompatibility,
+} from '@/constants/settings-form.constants'
+import type {
+	ComponentLibraryId,
+	CssMode,
+	FrameworkId,
 } from '@/types/settings-form.types'
+import { getComponentLibraryIncompatibility } from '@/utils/settings-form.utils'
 
 interface PreviewHeaderBarProps {
 	framework: FrameworkId
@@ -149,6 +151,8 @@ export function PreviewHeaderBar({
 					<legend className="sr-only">Framework</legend>
 					{FRAMEWORK_OPTIONS.map((fw) => {
 						const isActive = framework === fw.value
+						let versionTone = 'text-muted-foreground'
+						if (isActive) versionTone = 'text-primary-foreground/80'
 						return (
 							<button
 								aria-pressed={isActive}
@@ -165,9 +169,7 @@ export function PreviewHeaderBar({
 								<span
 									className={cn(
 										'hidden @[56rem]:inline font-mono text-[10px]',
-										isActive
-											? 'text-primary-foreground/80'
-											: 'text-muted-foreground'
+										versionTone
 									)}
 								>
 									{fw.version}

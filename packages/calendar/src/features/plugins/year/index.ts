@@ -1,11 +1,10 @@
 import type { CalendarPlugin } from '@ilamy/calendar'
-import { createYearView, type YearPluginOptions } from './create-year-view'
+import { createYearView } from './create-year-view'
+import type { YearPluginOptions } from '@/features/plugins/year/year.types'
 
-export {
-	createYearView,
-	type YearPluginOptions,
-	yearView,
-} from './create-year-view'
+export { createYearView } from './create-year-view'
+export type { YearPluginOptions } from '@/features/plugins/year/year.types'
+export { yearView } from '@/features/plugins/year/year-view.constants'
 
 /**
  * Adds the 12-month year overview view to `@ilamy/calendar`.

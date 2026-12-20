@@ -1,10 +1,10 @@
 /** @jsxImportSource preact */
 import { RRule } from 'rrule'
-import { useRecurrenceEditor } from '@/features/plugins/recurrence/stores/recurrence-editor-context'
+import { useRecurrenceEditor } from '@/features/plugins/recurrence/stores/use-recurrence-editor'
 import {
 	getPresetLabel,
 	resolveByweekday,
-} from '@/features/plugins/recurrence/utils/recurrence-presets'
+} from '@/features/plugins/recurrence/utils/recurrence-presets.utils'
 
 export const RecurrenceMonthlyMode = () => {
 	const { opts, custom, reference, timezone, locale, t, setMonthlyMode } =
@@ -13,7 +13,7 @@ export const RecurrenceMonthlyMode = () => {
 		return null
 	}
 	const isByWeekday = resolveByweekday(opts?.byweekday).some(
-		(d) => typeof d === 'object' && d.n != null
+		(weekday) => typeof weekday === 'object' && weekday.n != null
 	)
 	const value = isByWeekday ? 'weekday' : 'day'
 
@@ -26,9 +26,9 @@ export const RecurrenceMonthlyMode = () => {
 				data-ilamy-slot="select"
 				data-testid="monthly-mode-select"
 				id="monthly-mode"
-				onChange={(e) =>
+				onChange={(event) =>
 					setMonthlyMode(
-						(e.target as HTMLSelectElement).value as 'day' | 'weekday'
+						(event.target as HTMLSelectElement).value as 'day' | 'weekday'
 					)
 				}
 				value={value}

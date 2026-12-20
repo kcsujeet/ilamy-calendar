@@ -1,10 +1,10 @@
-import { now, overlapsRange, parseDate, type ZonedInterval } from './temporal'
-
-export interface ScrollRequest {
-	time: string
-}
-
-export type ScrollToTimeAxis = 'vertical' | 'horizontal'
+import type {
+	ScrollToTimeAxis,
+	ScrollRequest,
+} from '@/utils/calendar-utils.types'
+import { now, parseDate } from './temporal/temporal.utils'
+import type { ZonedInterval } from '@/utils/temporal/temporal.types'
+import { overlapsRange } from './temporal/temporal-compare.utils'
 
 const TIME_PATTERN = /^(\d{1,2})(?::(\d{1,2}))?(?::(\d{1,2}))?$/
 const SECONDS_PER_HOUR = 3600
@@ -109,17 +109,18 @@ const findNowTarget = (viewport: HTMLElement): ScrollTarget | null => {
 	const timedCells = Array.from(
 		viewport.querySelectorAll<HTMLElement>(TIMED_CELL_SELECTOR)
 	)
-	const cells =
-		timedCells.length > 0
-			? timedCells
-			: Array.from(viewport.querySelectorAll<HTMLElement>(ANY_CELL_SELECTOR))
+	let cells = timedCells
+	if (timedCells.length === 0) {
+		cells = Array.from(
+			viewport.querySelectorAll<HTMLElement>(ANY_CELL_SELECTOR)
+		)
+	}
 	const origin = cells.at(0)
 	const currentMoment = now('UTC')
 	const targetIndex = cells.findIndex((cell) => {
 		const interval = readCellInterval(cell)
-		return interval
-			? overlapsRange(interval, currentMoment, currentMoment)
-			: false
+		if (!interval) return false
+		return overlapsRange(interval, currentMoment, currentMoment)
 	})
 	if (!origin || targetIndex === -1) return null
 	const target = resolveHourStartCell(cells, targetIndex)
@@ -184,10 +185,8 @@ const applyScrollToTime = (
 	if (scrollTarget) {
 		const targetRect = scrollTarget.target.getBoundingClientRect()
 		const firstRect = scrollTarget.origin.getBoundingClientRect()
-		const offset =
-			axis === 'horizontal'
-				? targetRect.left - firstRect.left
-				: targetRect.top - firstRect.top
+		let offset = targetRect.top - firstRect.top
+		if (axis === 'horizontal') offset = targetRect.left - firstRect.left
 		const extent = axis === 'horizontal' ? targetRect.width : targetRect.height
 		scrollViewportAlong(viewport, axis, offset + scrollTarget.fraction * extent)
 		return true

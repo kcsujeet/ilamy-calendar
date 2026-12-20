@@ -5,8 +5,8 @@ import {
 	formatICalLocalDateTime,
 	formatICalUtcDateTime,
 	resolveICalTzid,
-} from './ical-format'
-import { fromFields } from './temporal'
+} from './ical-format.utils'
+import { fromFields } from './temporal/temporal.utils'
 
 describe('ical-format', () => {
 	it('formats date-only, local date-time, and UTC date-time per RFC 5545', () => {

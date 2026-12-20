@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test'
 import type { CalendarEvent } from '@ilamy/calendar'
 import { RRule } from 'rrule'
-import { parseDate, toUtcIso } from '@/utils/temporal'
-import { generateRecurringEvents } from './generate-recurring-events'
+import { parseDate, toUtcIso } from '@/utils/temporal/temporal.utils'
+import { generateRecurringEvents } from './generate-recurring-events.utils'
 
 const utcIso = (iso: string): string => {
 	const parsed = parseDate(iso, 'UTC')

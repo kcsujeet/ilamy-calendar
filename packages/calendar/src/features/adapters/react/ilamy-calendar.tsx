@@ -9,77 +9,30 @@ import {
 	useState,
 	useSyncExternalStore,
 } from 'react'
-import {
+import type {
 	createCalendarController,
-	createPluginRuntime,
-	type DomCalendarOptions,
-	isSameResourceList,
-	type MountedCalendar,
-	normalizeEvent,
-	type Resource,
-	resolveZone,
-} from '@/index'
+	DomCalendarOptions,
+	MountedCalendar,
+} from '@/'
 import {
 	buildReplacedOptionsPatch,
 	mountCalendar,
 	shallowEqualOptions,
-} from '@/lib/renderer/index'
-import {
-	buildIlamyCalendarApi,
-	CalendarContext,
-	type CalendarContextSource,
-} from './calendar-context'
+} from '@/lib/renderer'
+import { buildIlamyCalendarApi } from '@/features/adapters/react/calendar-context.utils'
+import { CalendarContext } from './calendar-context'
+import type { CalendarContextSource } from '@/features/adapters/react/react.types'
 import {
 	createPortalRegistry,
 	renderPortalEntry,
 	resolveReactCalendarSlots,
-	type SlotMountCache,
 } from './portal-registry'
-import type { IlamyCalendarProps } from './types'
-
-const buildSnapshotVersionKey = (
-	controller: ReturnType<typeof createCalendarController>,
-	mounted: MountedCalendar | undefined,
-	version: number
-): string => {
-	const st = controller.getState()
-	const snap = mounted?.getSnapshot()
-	return `${version}:${st.currentDate}:${st.view}:${st.timezone}:${st.locale}:${st.events.length}:${st.resources.length}:${snap?.isEventFormOpen ?? false}:${snap?.rawEvents.length ?? 0}:${snap?.visibleEvents.length ?? 0}:${snap?.selectedDate ?? ''}:${snap?.selectedEvent?.id ?? ''}`
-}
-
-/**
- * Thin React 19 calendar component wrapping the shared Preact DOM renderer,
- * forwarding all state, ref methods, Context API, and region portals via `createPortal`.
- */
-const createReactController = (
-	domProps: Omit<IlamyCalendarProps, 'ref' | 'slots' | 'children'>,
-	latestPropsRef: { current: IlamyCalendarProps }
-) => {
-	const runtime = createPluginRuntime(domProps.plugins)
-	const timezone = resolveZone(domProps.timezone)
-	const initialEvents = Array.isArray(domProps.events)
-		? domProps.events.map((ev) =>
-				normalizeEvent(runtime.normalizeEvent(ev, timezone), timezone)
-			)
-		: undefined
-	return createCalendarController({
-		initialDate: domProps.initialDate,
-		initialView: domProps.initialView ?? 'month',
-		events: initialEvents,
-		resources: Array.isArray(domProps.resources)
-			? domProps.resources
-			: undefined,
-		timezone: domProps.timezone,
-		locale: domProps.locale,
-		firstDayOfWeek: domProps.firstDayOfWeek,
-		hiddenDays: domProps.hiddenDays,
-		weekends: domProps.weekends,
-		pluginViews: runtime.getViews(),
-		onDateChange: (date, range) =>
-			latestPropsRef.current.onDateChange?.(date, range),
-		onViewChange: (view) => latestPropsRef.current.onViewChange?.(view),
-	})
-}
+import type { SlotMountCache } from '@/features/adapters/react/react.types'
+import {
+	buildSnapshotVersionKey,
+	createReactCalendarRuntime,
+} from '@/features/adapters/react/react-calendar-runtime.utils'
+import type { IlamyCalendarProps } from './react.types'
 
 function useResolvedReactSlots({
 	slots,
@@ -189,39 +142,11 @@ function useCalendarMountSync({
 		const prev = appliedOptionsRef.current
 		if (prev && shallowEqualOptions(prev, nextDomOptions)) return
 		appliedOptionsRef.current = nextDomOptions
-		const patch = prev
-			? buildReplacedOptionsPatch(Object.keys(prev), nextDomOptions)
-			: nextDomOptions
+		let patch = nextDomOptions
+		if (prev)
+			patch = buildReplacedOptionsPatch(Object.keys(prev), nextDomOptions)
 		mounted.update(patch)
 	})
-}
-
-function createReactCalendarRuntime(
-	domProps: DomCalendarOptions,
-	latestPropsRef: { current: IlamyCalendarProps }
-) {
-	const registry = createPortalRegistry()
-	const slotCache: SlotMountCache = {}
-	const portalCounter = { current: 0 }
-	let lastReportedResources: Resource[] | undefined
-	const reportResourcesSet = (rows: Resource[]) => {
-		if (
-			lastReportedResources &&
-			isSameResourceList(lastReportedResources, rows)
-		) {
-			return
-		}
-		lastReportedResources = rows
-		latestPropsRef.current.resourcesSet?.(rows)
-	}
-	return {
-		controller:
-			domProps.controller ?? createReactController(domProps, latestPropsRef),
-		registry,
-		slotCache,
-		portalCounter,
-		reportResourcesSet,
-	}
 }
 
 function useCalendarContextSource(
@@ -287,12 +212,12 @@ export const IlamyCalendar = (props: IlamyCalendarProps): ReactNode => {
 		portalCounter: runtime.portalCounter,
 	})
 
+	let resourcesSet: typeof runtime.reportResourcesSet | undefined
+	if (domProps.resourcesSet) resourcesSet = runtime.reportResourcesSet
 	const nextDomOptions: DomCalendarOptions = {
 		...domProps,
 		controller: runtime.controller,
-		resourcesSet: domProps.resourcesSet
-			? runtime.reportResourcesSet
-			: undefined,
+		resourcesSet,
 		slots: resolvedSlots,
 	}
 

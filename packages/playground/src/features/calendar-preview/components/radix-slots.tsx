@@ -9,13 +9,13 @@ import { ChevronDown } from 'lucide-react'
 import { useContext, useState } from 'react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { HeaderDatePickerGrid } from './header-date-picker-grid'
+import { SlotPreviewOptionsContext } from '../contexts/primitive-slot.context'
+import { PrimitiveHeaderView } from './primitive-slot-chrome'
 import {
 	MoreEventsListBody,
 	PrimitiveEventFormBody,
-	PrimitiveHeaderView,
 	RecurrenceScopeListBody,
-	SlotPreviewOptionsContext,
-} from './primitive-slot-chrome'
+} from './primitive-slot-dialogs'
 
 /** Radix UI styled calendar header slot with a `@radix-ui/react-popover` date selector. */
 export function RadixHeaderSlot(props: HeaderSlotContext) {

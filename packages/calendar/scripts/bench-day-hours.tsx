@@ -15,8 +15,8 @@ import {
 	add,
 	parseDate,
 	resolveZone,
-	type ZonedDate,
-} from '../src/utils/temporal'
+} from '../src/utils/temporal/temporal.utils'
+import type { ZonedDate } from '../src/utils/temporal/temporal.types'
 
 const calendarZone = process.argv[2]
 const zone = resolveZone(calendarZone)

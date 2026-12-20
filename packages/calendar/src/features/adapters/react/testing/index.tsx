@@ -1,16 +1,14 @@
 /** @jsxImportSource react */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import { type DomCalendarOptions, resolveZone } from '@/index'
+import { type DomCalendarOptions, resolveZone } from '@/'
 import {
 	buildReplacedOptionsPatch,
 	createHeadlessMountedCalendar,
 	shallowEqualOptions,
-} from '@/lib/renderer/index'
-import {
-	CalendarContext,
-	type CalendarContextSource,
-} from '../calendar-context'
-import type { IlamyCalendarProps } from '../types'
+} from '@/lib/renderer'
+import { CalendarContext } from '../calendar-context'
+import type { CalendarContextSource } from '@/features/adapters/react/react.types'
+import type { IlamyCalendarProps } from '../react.types'
 
 type CalendarTestProviderProps = Partial<IlamyCalendarProps> & {
 	children: ReactNode

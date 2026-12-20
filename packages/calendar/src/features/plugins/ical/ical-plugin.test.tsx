@@ -5,7 +5,7 @@ import {
 	SLOT_TOOLBAR,
 } from '@ilamy/calendar'
 import { screen } from '@testing-library/react'
-import { icalPlugin } from './index'
+import { icalPlugin } from './'
 
 const makeToolbarContext = (): PluginToolbarContext => ({
 	placement: 'desktop',

@@ -1,21 +1,27 @@
 import { describe, expect, it } from 'bun:test'
-import { add, parseDate, toOffsetIso, toUtcIso } from '@ilamy/calendar'
 import {
-	type ConstraintCheckOptions,
+	add,
+	isSelectionAllowed,
+	parseDate,
+	toOffsetIso,
+	toUtcIso,
+} from '@ilamy/calendar'
+import type {
+	ConstraintCheckOptions,
+	PlacementCell,
+} from '@/features/plugins/interaction/interaction.types'
+import {
 	calculateMovePlacement,
 	calculateResizePlacement,
 	canDragEvent,
-	computeGrabOffset,
 	getCellSpan,
-	getDragSegment,
 	getPressedResizeEdge,
 	getResourceUpdates,
 	isPlacementAllowed,
-	isSelectionAllowed,
-	NO_GRAB_OFFSET,
-	type PlacementCell,
 	resolveEventResizeEdges,
 } from './event-placement.utils'
+import { computeGrabOffset, getDragSegment } from './grab-offset.utils'
+import { NO_GRAB_OFFSET } from '@/features/plugins/interaction/interaction.constants'
 
 const utc = (iso: string) => {
 	const d = parseDate(iso, 'UTC')

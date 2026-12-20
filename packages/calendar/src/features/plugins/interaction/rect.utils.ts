@@ -1,27 +1,11 @@
+import type {
+	EdgeScrollOptions,
+	PointerPoint,
+	Rect,
+} from '@/features/plugins/interaction/interaction.types'
 /** Viewport-relative bounding box matching DOMRect geometry fields. */
-export interface Rect {
-	top: number
-	left: number
-	width: number
-	height: number
-}
-
 /** Pointer coordinates in client viewport pixels. */
-export interface PointerPoint {
-	clientX: number
-	clientY: number
-}
-
 /** Configuration for container edge auto-scroll during an active drag. */
-export interface EdgeScrollOptions {
-	/** Distance (px) from a container edge that triggers auto-scroll. */
-	edge: number
-	/** Scroll step (px) applied per animation frame while in the edge zone. */
-	speed: number
-	/** Axis lock for auto-scroll ('y', 'x', or 'both'). Default 'both'. */
-	axis?: 'x' | 'y' | 'both'
-}
-
 const DEFAULT_THRESHOLD_PX = 2
 
 /** Whether pointer displacement `(dx, dy)` meets or exceeds `min` pixels. */

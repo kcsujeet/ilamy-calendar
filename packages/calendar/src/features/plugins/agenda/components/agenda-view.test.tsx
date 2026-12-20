@@ -10,8 +10,8 @@ import {
 import { fireEvent, screen } from '@testing-library/react'
 import { render as preactRender } from 'preact'
 import { act } from 'preact/test-utils'
-import { createCalendarController } from '@/lib/controller/core-calendar-controller'
-import { createAgendaView } from '../utils/create-agenda-view'
+import { createCalendarController } from '@/lib/controller/calendar-controller'
+import { createAgendaView } from '../create-agenda-view'
 import { AgendaView } from './agenda-view'
 
 const mkEvent = (

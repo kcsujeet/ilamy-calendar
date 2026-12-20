@@ -1,6 +1,5 @@
 /** @jsxImportSource preact */
 import {
-	add,
 	type AgendaDayGroup,
 	type AgendaEventEntry,
 	type AgendaWindow,
@@ -10,47 +9,18 @@ import {
 	now,
 	type PluginViewContext,
 	parseDate,
-	startOf,
-	toOffsetIso,
 } from '@ilamy/calendar'
 import { useMemo } from 'preact/hooks'
 import { SlotHost } from '@/lib/renderer/components/slot-host'
 import { resolveEventBarSurface } from '@/lib/renderer/utils/event-color.utils'
-import { rendererKeys } from '@/lib/renderer/utils/keys.utils'
+import { rendererKeys } from '@/lib/renderer/constants/renderer.constants'
+import { buildSlotProps } from '@/lib/renderer/utils/slot-props.utils'
 import {
-	buildCurrentTimeIndicatorContext,
-	buildSlotProps,
-} from '@/lib/renderer/utils/slot-props.utils'
-import { toEpochMs } from '@/utils/temporal'
-
-const triggerAgendaEventClick = (
-	context: PluginViewContext,
-	event: AgendaEventEntry['event']
-) => {
-	if (context.disableEventClick) return
-	if (context.onEventClick) {
-		context.onEventClick(event)
-		return
-	}
-	context.openEventForm(event)
-}
-
-const formatAgendaEntryTime = (
-	entry: AgendaEventEntry,
-	context: PluginViewContext
-): string => {
-	if (entry.isAllDayLabel) return context.t('allDay')
-	const edgeTime = entry.isMultiDay && entry.isLastDay ? entry.end : entry.start
-	return formatDate(
-		edgeTime,
-		{
-			hour: 'numeric',
-			minute: '2-digit',
-			hour12: (context.timeFormat ?? '12-hour') === '12-hour',
-		},
-		context.locale
-	)
-}
+	buildNowContext,
+	formatAgendaEntryTime,
+	resolveAgendaNowInsertIndex,
+	triggerAgendaEventClick,
+} from './agenda-view.utils'
 
 const AgendaEventTitle = ({
 	entry,
@@ -103,17 +73,6 @@ interface AgendaViewProps {
 	window: AgendaWindow
 }
 
-const resolveAgendaNowInsertIndex = (
-	entries: AgendaEventEntry[],
-	timezone: string
-): number => {
-	const nowMs = toEpochMs(now(timezone))
-	const firstFutureTimedIndex = entries.findIndex(
-		(entry) => !entry.isAllDayLabel && entry.startMs > nowMs
-	)
-	return firstFutureTimedIndex === -1 ? entries.length : firstFutureTimedIndex
-}
-
 const AgendaEventRow = ({
 	context,
 	entry,
@@ -126,6 +85,8 @@ const AgendaEventRow = ({
 	const evt = entry.event
 	const surface = resolveEventBarSurface(evt, Boolean(context.unstyled), false)
 	const dotBg = !context.unstyled ? surface.style?.backgroundColor : undefined
+	const dotStyle =
+		!surface.className && dotBg ? { backgroundColor: String(dotBg) } : undefined
 	return (
 		<button
 			data-event-id={String(evt.id)}
@@ -142,11 +103,7 @@ const AgendaEventRow = ({
 			<span
 				className={surface.className}
 				data-ilamy-part="agenda-dot"
-				style={
-					!surface.className && dotBg
-						? { backgroundColor: String(dotBg) }
-						: undefined
-				}
+				style={dotStyle}
 			/>
 			<AgendaEventTitle context={context} entry={entry} />
 			{!hasCustomContent && entry.isMultiDay && (
@@ -172,17 +129,22 @@ const AgendaNowIndicator = ({
 		'nowIndicator',
 		context.ownerState
 	)
-	const dayStart = startOf(group.date, 'day')
-	const nowCtx = context.currentTimeIndicatorSlot
-		? buildCurrentTimeIndicatorContext({
-				timezone: context.timezone,
-				rangeStart: toOffsetIso(dayStart),
-				rangeEnd: toOffsetIso(add(dayStart, 1, 'day')),
-				progress: nowPercent,
-				axis: 'vertical',
-				view: context.state.view,
-			})
-		: null
+	const nowCtx = buildNowContext(context, group.date, nowPercent)
+	let indicatorContent = (
+		<>
+			<span data-ilamy-part="now-line-dot" />
+			<span data-ilamy-part="now-line-bar" />
+		</>
+	)
+	if (context.currentTimeIndicatorSlot && nowCtx) {
+		indicatorContent = (
+			<SlotHost
+				context={nowCtx}
+				slot={context.currentTimeIndicatorSlot}
+				slotKey="now-indicator-agenda"
+			/>
+		)
+	}
 
 	return (
 		<div
@@ -191,18 +153,7 @@ const AgendaNowIndicator = ({
 			data-testid="now-indicator"
 			style={nowSlot.style}
 		>
-			{context.currentTimeIndicatorSlot && nowCtx ? (
-				<SlotHost
-					context={nowCtx}
-					slot={context.currentTimeIndicatorSlot}
-					slotKey="now-indicator-agenda"
-				/>
-			) : (
-				<>
-					<span data-ilamy-part="now-line-dot" />
-					<span data-ilamy-part="now-line-bar" />
-				</>
-			)}
+			{indicatorContent}
 		</div>
 	)
 }
@@ -217,9 +168,10 @@ const AgendaDayRow = ({
 	hasCustomContent: boolean
 }) => {
 	const hasNow = group.nowIndicatorPercent !== null
-	const splitIndex = hasNow
-		? resolveAgendaNowInsertIndex(group.entries, context.timezone)
-		: group.entries.length
+	let splitIndex = group.entries.length
+	if (hasNow) {
+		splitIndex = resolveAgendaNowInsertIndex(group.entries, context.timezone)
+	}
 	const beforeNow = group.entries.slice(0, splitIndex)
 	const afterNow = hasNow ? group.entries.slice(splitIndex) : []
 

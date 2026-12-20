@@ -240,7 +240,7 @@ export function FrameworkSwitcher() {
 		event: KeyboardEvent<HTMLButtonElement>,
 		index: number
 	) => {
-		let nextIndex = index
+		let nextIndex: number
 		if (event.key === 'ArrowRight') {
 			nextIndex = (index + 1) % targets.length
 		} else if (event.key === 'ArrowLeft') {

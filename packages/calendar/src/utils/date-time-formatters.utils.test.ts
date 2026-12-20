@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { parseDate } from '@/utils/temporal'
+import { parseDate } from '@/utils/temporal/temporal.utils'
 import {
 	createCalendarFormatters,
 	formatCalendarHeaderTitle,

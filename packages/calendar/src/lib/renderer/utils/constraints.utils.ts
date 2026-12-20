@@ -1,4 +1,4 @@
-import { type BusinessHours, type CellInfo, isSelectionAllowed } from '@/index'
+import { type BusinessHours, type CellInfo, isSelectionAllowed } from '@/'
 import type {
 	DomCalendarEvent,
 	DomCalendarOptions,

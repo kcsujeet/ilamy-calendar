@@ -10,12 +10,9 @@ import {
 	type MountedCalendar,
 	type PublicDateInput,
 	pickControllerActions,
-} from '@/index'
-import {
-	buildReplacedOptionsPatch,
-	DOM_CALENDAR_OPTION_KEYS,
-	mountCalendar,
-} from '@/lib/renderer/index'
+} from '@/'
+import { buildReplacedOptionsPatch, mountCalendar } from '@/lib/renderer'
+import { DOM_CALENDAR_OPTION_KEYS } from '@/lib/renderer/constants/renderer.constants'
 
 export interface AngularIlamyCalendarHandle extends HeadlessCalendarActions {
 	readonly state: Signal<HeadlessCalendarState>
@@ -66,10 +63,15 @@ export const mountAngularCalendar = (
 type IlamyCalendarElementConstructor = new () => HTMLElement &
 	Partial<Omit<DomCalendarOptions, 'className'>>
 
+function resolveHtmlElementBase(): IlamyCalendarElementConstructor {
+	if (typeof HTMLElement === 'undefined') {
+		return class {} as IlamyCalendarElementConstructor
+	}
+	return HTMLElement as unknown as IlamyCalendarElementConstructor
+}
+
 const HtmlElementBase: IlamyCalendarElementConstructor =
-	typeof HTMLElement === 'undefined'
-		? (class {} as IlamyCalendarElementConstructor)
-		: (HTMLElement as unknown as IlamyCalendarElementConstructor)
+	resolveHtmlElementBase()
 
 /**
  * Standards-based `<ilamy-calendar>` Custom Element tailored for Angular 22
@@ -204,9 +206,13 @@ export class IlamyCalendarElement extends HtmlElementBase {
 	private syncMounted(): void {
 		if (!this.mounted) return
 		const next = this.buildBridgedOptions()
-		const patch = this.lastBridgedOptions
-			? buildReplacedOptionsPatch(Object.keys(this.lastBridgedOptions), next)
-			: next
+		let patch = next
+		if (this.lastBridgedOptions) {
+			patch = buildReplacedOptionsPatch(
+				Object.keys(this.lastBridgedOptions),
+				next
+			)
+		}
 		this.lastBridgedOptions = next
 		this.mounted.update(patch)
 	}

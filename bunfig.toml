@@ -26,7 +26,7 @@ ignorePatterns = [
 ]
 
 [lint]
-plugins = ["./lint/no-inline-template-keys.js"]
+plugins = ["./lint/ilamy-plugin.js"]
 ignorePatterns = [
 	"examples/",
 	"dist/",
@@ -46,7 +46,7 @@ ignorePatterns = [
 	"error",
 	{
 		paths = [
-			{ name = "dayjs", message = "Use packages/calendar/src/utils/temporal instead." },
+			{ name = "dayjs", message = "Use packages/calendar/src/utils/temporal/temporal.utils instead." },
 		],
 		patterns = [
 			{
@@ -73,7 +73,7 @@ files = ["packages/calendar/src/**"]
 			{ name = "class-variance-authority", message = "@ilamy/calendar uses CSS slot attributes, never CVA." },
 			{ name = "clsx", message = "@ilamy/calendar uses simple string concatenation, never clsx." },
 			{ name = "tailwind-merge", message = "@ilamy/calendar uses CSS slot attributes, never tailwind-merge." },
-			{ name = "dayjs", message = "Please use packages/calendar/src/utils/temporal instead." },
+			{ name = "dayjs", message = "Please use packages/calendar/src/utils/temporal/temporal.utils instead." },
 		],
 		patterns = [
 			{
@@ -113,6 +113,7 @@ excludeFiles = ["**/*.test.*", "**/*.spec.*"]
 [[lint.overrides]]
 files = [
 	"packages/calendar/src/index.ts",
+	"packages/calendar/src/constants/**",
 	"packages/calendar/src/types/**",
 	"packages/calendar/src/utils/**",
 	"packages/calendar/src/lib/**",
@@ -131,7 +132,7 @@ excludeFiles = [
 	"error",
 	{
 		paths = [
-			{ name = "dayjs", message = "Use packages/calendar/src/utils/temporal instead." },
+			{ name = "dayjs", message = "Use packages/calendar/src/utils/temporal/temporal.utils instead." },
 			{ name = "react", message = "Framework-free core and non-React adapters cannot import react." },
 			{ name = "react-dom", message = "Framework-free core and non-React adapters cannot import react-dom." },
 			{ name = "preact", message = "Preact must stay inside lib/renderer and never leak into headless core or adapters." },
@@ -171,7 +172,7 @@ excludeFiles = ["**/*.test.ts", "**/*.test.tsx"]
 	"error",
 	{
 		paths = [
-			{ name = "dayjs", message = "Use packages/calendar/src/utils/temporal instead." },
+			{ name = "dayjs", message = "Use packages/calendar/src/utils/temporal/temporal.utils instead." },
 			{ name = "react", message = "lib/renderer uses Preact, never React." },
 			{ name = "react-dom", message = "lib/renderer uses Preact, never React DOM." },
 			{ name = "@dnd-kit/core", message = "lib/renderer delegates interactions via PluginInteractionContract, never @dnd-kit." },
@@ -206,13 +207,13 @@ excludeFiles = ["**/*.test.ts", "**/*.test.tsx"]
 
 # Bulletproof React feature boundaries inside @ilamy/playground
 [[lint.overrides]]
-files = ["packages/playground/src/features/**"]
+files = ["packages/playground/src/features/calendar-preview/**"]
 [lint.overrides.rules]
 "no-restricted-imports" = [
 	"error",
 	{
 		paths = [
-			{ name = "dayjs", message = "Use packages/calendar/src/utils/temporal instead." },
+			{ name = "dayjs", message = "Use packages/calendar/src/utils/temporal/temporal.utils instead." },
 		],
 		patterns = [
 			{
@@ -221,14 +222,10 @@ files = ["packages/playground/src/features/**"]
 			},
 			{
 				group = [
-					"../../calendar-preview/*",
-					"../../calendar-preview/**",
 					"../../code-and-log/*",
 					"../../code-and-log/**",
 					"../../settings/*",
 					"../../settings/**",
-					"@/features/calendar-preview/*",
-					"@/features/calendar-preview/**",
 					"@/features/code-and-log/*",
 					"@/features/code-and-log/**",
 					"@/features/settings/*",
@@ -243,6 +240,179 @@ files = ["packages/playground/src/features/**"]
 		],
 	},
 ]
+
+[[lint.overrides]]
+files = ["packages/playground/src/features/code-and-log/**"]
+[lint.overrides.rules]
+"no-restricted-imports" = [
+	"error",
+	{
+		paths = [
+			{ name = "dayjs", message = "Use packages/calendar/src/utils/temporal/temporal.utils instead." },
+		],
+		patterns = [
+			{
+				group = ["../../../app/*", "../../../app/**", "@/app/*", "@/app/**"],
+				message = "Features cannot import from the app layer (Bulletproof React: shared -> features -> app).",
+			},
+			{
+				group = [
+					"../../calendar-preview/*",
+					"../../calendar-preview/**",
+					"../../settings/*",
+					"../../settings/**",
+					"@/features/calendar-preview/*",
+					"@/features/calendar-preview/**",
+					"@/features/settings/*",
+					"@/features/settings/**",
+				],
+				message = "Features cannot import other features directly (Bulletproof React). Compose features in src/app/ or move shared code to src/{components,hooks,lib,types,utils}/.",
+			},
+			{
+				group = ["../../*", "../../**"],
+				message = "Use the @/* path alias instead of deep relative imports (only ./ and ../ are allowed).",
+			},
+		],
+	},
+]
+
+[[lint.overrides]]
+files = ["packages/playground/src/features/settings/**"]
+[lint.overrides.rules]
+"no-restricted-imports" = [
+	"error",
+	{
+		paths = [
+			{ name = "dayjs", message = "Use packages/calendar/src/utils/temporal/temporal.utils instead." },
+		],
+		patterns = [
+			{
+				group = ["../../../app/*", "../../../app/**", "@/app/*", "@/app/**"],
+				message = "Features cannot import from the app layer (Bulletproof React: shared -> features -> app).",
+			},
+			{
+				group = [
+					"../../calendar-preview/*",
+					"../../calendar-preview/**",
+					"../../code-and-log/*",
+					"../../code-and-log/**",
+					"@/features/calendar-preview/*",
+					"@/features/calendar-preview/**",
+					"@/features/code-and-log/*",
+					"@/features/code-and-log/**",
+				],
+				message = "Features cannot import other features directly (Bulletproof React). Compose features in src/app/ or move shared code to src/{components,hooks,lib,types,utils}/.",
+			},
+			{
+				group = ["../../*", "../../**"],
+				message = "Use the @/* path alias instead of deep relative imports (only ./ and ../ are allowed).",
+			},
+		],
+	},
+]
+
+[[lint.overrides]]
+files = [
+	"packages/calendar/src/**/*.ts",
+	"packages/calendar/src/**/*.tsx",
+	"packages/playground/src/**/*.ts",
+	"packages/playground/src/**/*.tsx",
+]
+excludeFiles = ["**/*.test.*", "**/*.spec.*"]
+[lint.overrides.rules]
+"max-lines" = ["error", { max = 300, skipBlankLines = true, skipComments = true }]
+"complexity" = ["error", 12]
+"max-depth" = ["error", 3]
+"no-nested-ternary" = "error"
+"no-unneeded-ternary" = "error"
+"id-length" = ["error", { min = 2, exceptions = ["_", "i", "j", "x", "y", "t", "h", "a", "b"] }]
+"ilamy/no-multiline-ternary" = "error"
+"ilamy/no-vague-names" = "error"
+
+[[lint.overrides]]
+files = [
+	"packages/calendar/src/**/*.ts",
+	"packages/calendar/src/**/*.tsx",
+	"packages/playground/src/**/*.ts",
+	"packages/playground/src/**/*.tsx",
+	"apps/demo/src/**/*.ts",
+	"apps/demo/src/**/*.tsx",
+	"apps/website/src/**/*.ts",
+	"apps/website/src/**/*.tsx",
+]
+[lint.overrides.rules]
+"import/no-default-export" = "error"
+
+[[lint.overrides]]
+files = [
+	"packages/calendar/src/**/*.ts",
+	"packages/calendar/src/**/*.tsx",
+	"packages/playground/src/**/*.ts",
+	"packages/playground/src/**/*.tsx",
+]
+excludeFiles = ["**/*.test.*", "**/*.spec.*", "**/index.ts", "**/index.tsx"]
+[lint.overrides.rules]
+"ilamy/only-export-component-or-hook" = "error"
+
+[[lint.overrides]]
+files = [
+	"packages/calendar/src/**/*.ts",
+	"packages/calendar/src/**/*.tsx",
+	"packages/playground/src/**/*.ts",
+	"packages/playground/src/**/*.tsx",
+]
+excludeFiles = [
+	"**/*.test.*",
+	"**/*.spec.*",
+	"**/index.ts",
+	"**/index.tsx",
+	"**/augment.ts",
+	"packages/calendar/src/adapters/*.ts",
+	"packages/calendar/src/plugins/*.ts",
+]
+[lint.overrides.rules]
+"ilamy/types-only-in-types-file" = "error"
+"ilamy/utils-only-in-utils-file" = "error"
+
+[[lint.overrides]]
+files = [
+	"packages/calendar/src/**/*.ts",
+	"packages/calendar/src/**/*.tsx",
+	"packages/playground/src/**/*.ts",
+	"packages/playground/src/**/*.tsx",
+]
+excludeFiles = [
+	"**/*.test.*",
+	"**/*.spec.*",
+	"**/index.ts",
+	"**/index.tsx",
+	"**/translations/**",
+	"**/seed.ts",
+	"packages/calendar/src/adapters/*.ts",
+	"packages/calendar/src/plugins/*.ts",
+]
+[lint.overrides.rules]
+"ilamy/constants-only-in-constants-file" = "error"
+
+[[lint.overrides]]
+files = [
+	"packages/calendar/src/**/*.ts",
+	"packages/calendar/src/**/*.tsx",
+	"packages/playground/src/**/*.ts",
+	"packages/playground/src/**/*.tsx",
+]
+excludeFiles = [
+	"**/*.test.*",
+	"**/*.spec.*",
+	"**/index.ts",
+	"**/index.tsx",
+	"**/augment.ts",
+	"**/translations/**",
+	"packages/calendar/src/adapters/*.ts",
+	"packages/calendar/src/plugins/*.ts",
+]
+[lint.overrides.rules]
+"ilamy/group-related-files" = "error"
 
 [[lint.overrides]]
 files = ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"]

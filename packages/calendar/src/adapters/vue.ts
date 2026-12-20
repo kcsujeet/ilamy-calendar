@@ -1,1 +1,1 @@
-export * from '../features/adapters/vue/index'
+export * from '../features/adapters/vue'

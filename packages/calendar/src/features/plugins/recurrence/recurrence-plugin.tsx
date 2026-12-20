@@ -13,11 +13,14 @@ import { mountPreactSlot } from '@/lib/renderer/utils/preact-slot.utils'
 import { RecurrenceEditDialog } from './components/recurrence-edit-dialog/recurrence-edit-dialog'
 import { RecurrenceFormSection } from './components/recurrence-form-section'
 import { recurrenceICalProperties } from './ical'
-import type { RecurrenceEditScope } from './types'
-import { deleteRecurringEvent } from './utils/delete-recurring-event'
-import { generateRecurringEvents } from './utils/generate-recurring-events'
-import { getEventParentUID, isRecurringEvent } from './utils/series-helpers'
-import { updateRecurringEvent } from './utils/update-recurring-event'
+import type { RecurrenceEditScope } from './recurrence.types'
+import { deleteRecurringEvent } from './utils/delete-recurring-event.utils'
+import { generateRecurringEvents } from './utils/generate-recurring-events.utils'
+import {
+	getEventParentUID,
+	isRecurringEvent,
+} from './utils/series-helpers.utils'
+import { updateRecurringEvent } from './utils/update-recurring-event.utils'
 
 export const recurrencePlugin = (): CalendarPlugin => ({
 	name: 'recurrence',

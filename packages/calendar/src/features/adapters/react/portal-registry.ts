@@ -1,27 +1,14 @@
-/** @jsxImportSource react */
 import { type ComponentType, createElement, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import type { CalendarSlots, SlotMount, SlotName } from '@/index'
-import type { ReactCalendarSlots } from './types'
+import type { CalendarSlots, SlotMount, SlotName } from '@/'
+import type {
+	PortalEntry,
+	PortalRegistry,
+	ReactCalendarSlots,
+	SlotMountCache,
+} from './react.types'
 
-export type PortalKind = SlotName
-
-export interface PortalEntry {
-	id: string
-	kind: PortalKind
-	host: HTMLElement
-	context: unknown
-}
-
-export interface PortalRegistry {
-	subscribe: (listener: () => void) => () => void
-	getSnapshot: () => readonly PortalEntry[]
-	getServerSnapshot: () => readonly PortalEntry[]
-	upsert: (entry: PortalEntry) => void
-	updateProps: (id: string, context: unknown) => void
-	remove: (id: string) => void
-	clear: () => void
-}
+type PortalKind = SlotName
 
 const EMPTY_PORTALS: readonly PortalEntry[] = []
 
@@ -78,10 +65,6 @@ const SLOT_NAMES: readonly SlotName[] = [
 	'hour',
 	'currentTimeIndicator',
 ]
-
-export type SlotMountCache = Partial<{
-	[K in PortalKind]: SlotMount<never>
-}>
 
 const getOrCreateSlotMount = <K extends PortalKind>(
 	cache: SlotMountCache,
@@ -164,10 +147,10 @@ export const renderPortalEntry = (
 	const componentName =
 		(SlotComponent as { displayName?: string; name?: string }).displayName ||
 		SlotComponent.name
-	const slotTypeKey =
-		componentName && componentName !== slotName
-			? `${entry.id}:${componentName}`
-			: entry.id
+	let slotTypeKey = entry.id
+	if (componentName && componentName !== slotName) {
+		slotTypeKey = `${entry.id}:${componentName}`
+	}
 	return createPortal(
 		createElement(StableSlotBridge, {
 			context: entry.context,

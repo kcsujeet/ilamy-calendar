@@ -1,19 +1,5 @@
+import type { HeaderSlotStyleTokens } from '../types/calendar-preview.types'
 import type { CssMode } from '@/types/settings-form.types'
-
-export interface HeaderSlotStyleTokens {
-	header: string
-	arrowGroup: string
-	arrowBtn: string
-	todayBtn: string
-	titleBtn: string
-	switcherGroup: string
-	viewBtn: string
-	viewBtnActive: string
-	newBtn: string
-	menuDropdown: string
-	menuItem: string
-	menuItemActive: string
-}
 
 export function resolvePrimitiveHeaderStyles(
 	cssMode: CssMode,

@@ -1,1 +1,1 @@
-export * from '../features/plugins/ical/index'
+export * from '../features/plugins/ical'

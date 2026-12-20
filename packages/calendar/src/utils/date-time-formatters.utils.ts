@@ -1,19 +1,22 @@
+import type { CalendarFormatters } from '@/utils/calendar-utils.types'
 import type { CalendarEvent, TimeFormat } from '../types/calendar.types'
-import { getWeekDays, withoutHiddenDays } from './core-date-grid.utils'
+import { getWeekDays, withoutHiddenDays } from './date-grid.utils'
 import {
 	endOf,
-	formatDate,
-	formatDateRange as formatTemporalRange,
-	isSameDay,
 	now,
 	parseDate,
 	resolveZone,
 	startOf,
 	withZone,
-	type ZonedDate,
-} from './temporal'
+} from './temporal/temporal.utils'
+import type { ZonedDate } from '@/utils/temporal/temporal.types'
+import { isSameDay } from './temporal/temporal-compare.utils'
+import {
+	formatDate,
+	formatDateRange as formatTemporalRange,
+} from './temporal/temporal-format.utils'
 
-export interface FormatterOptionsInput {
+interface FormatterOptionsInput {
 	view: string
 	locale: string
 	timezone?: string
@@ -25,20 +28,6 @@ export interface FormatterOptionsInput {
 	titleFormat?: Intl.DateTimeFormatOptions
 	displayEventTime?: boolean
 	displayEventEnd?: boolean
-}
-
-export interface CalendarFormatters {
-	formatDateRange: (
-		startInput: ZonedDate | string,
-		endInput: ZonedDate | string
-	) => string
-	formatSlotHeader: (dateInput: ZonedDate | string) => string
-	formatDayHeader: (dateInput: ZonedDate | string) => string
-	formatEventTime: (event: CalendarEvent) => string | undefined
-	formatTitle: (
-		startInput: ZonedDate | string,
-		endInput: ZonedDate | string
-	) => string | undefined
 }
 
 const DEFAULT_EVENT_TIME_FORMAT: Intl.DateTimeFormatOptions = {

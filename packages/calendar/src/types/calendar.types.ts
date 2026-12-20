@@ -1,4 +1,4 @@
-import type { DateUnit } from '../utils/temporal'
+import type { DateUnit } from '@/utils/temporal/temporal.types'
 
 /**
  * Canonical ISO 8601 date-time string with offset (e.g. `'2026-03-02T09:00:00-05:00'`).

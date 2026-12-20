@@ -15,24 +15,19 @@ import { SlidersHorizontal } from 'lucide-react'
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { CalendarDisplay } from '../features/calendar-preview/components/calendar-display'
-import {
-	type ActivityLogEntry,
-	CodeAndLogPanel,
-} from '../features/code-and-log/components/code-and-log-panel'
+import type { ActivityLogEntry } from '@/features/code-and-log/types/code-and-log.types'
+import { CodeAndLogPanel } from '../features/code-and-log/components/code-and-log-panel'
 import { GeneralPanel } from '../features/settings/components/general-panel'
 import { PluginsPanel } from '../features/settings/components/plugins-panel'
 import { SchedulePanel } from '../features/settings/components/schedule-panel'
-import {
-	type SettingsTabId,
-	SettingsTabs,
-} from '../features/settings/components/settings-tabs'
+import type { SettingsTabId } from '@/features/settings/types/settings.types'
+import { SettingsTabs } from '../features/settings/components/settings-tabs'
 import { ThemePanel } from '../features/settings/components/theme-panel'
 import { dummyEvents } from '../lib/seed'
-import {
-	defaultSettings,
-	type PlaygroundSettings,
-} from '../types/settings-form.types'
-import { createResourceEvents, demoResources } from '../utils/demo-data.utils'
+import { defaultSettings } from '@/constants/settings-form.constants'
+import type { PlaygroundSettings } from '../types/settings-form.types'
+import { createResourceEvents } from '../utils/calendar-data.utils'
+import { demoResources } from '@/constants/calendar-data.constants'
 import { PlaygroundToolbar } from './playground-toolbar'
 
 const MAX_LOG_ENTRIES = 12
@@ -96,10 +91,14 @@ export function Playground() {
 		setCustomEvents((prev) => [...prev, event])
 	}
 	const onEventUpdate = (event: CalendarEvent) => {
-		setCustomEvents((prev) => prev.map((e) => (e.id === event.id ? event : e)))
+		setCustomEvents((prev) =>
+			prev.map((existing) => (existing.id === event.id ? event : existing))
+		)
 	}
 	const onEventDelete = (event: CalendarEvent) => {
-		setCustomEvents((prev) => prev.filter((e) => e.id !== event.id))
+		setCustomEvents((prev) =>
+			prev.filter((existing) => existing.id !== event.id)
+		)
 	}
 
 	const onEventsChange = useCallback(
@@ -130,9 +129,9 @@ export function Playground() {
 
 	const [selectedResourceIds, setSelectedResourceIds] = useState<
 		Set<string | number>
-	>(() => new Set(demoResources.map((r) => r.id)))
-	const activeResources = demoResources.filter((r) =>
-		selectedResourceIds.has(r.id)
+	>(() => new Set(demoResources.map((resource) => resource.id)))
+	const activeResources = demoResources.filter((resource) =>
+		selectedResourceIds.has(resource.id)
 	)
 	const toggleResource = (id: string | number) => {
 		setSelectedResourceIds((prev) => {
@@ -145,7 +144,9 @@ export function Playground() {
 
 	const handleReset = () => {
 		setCustomEvents(dummyEvents)
-		setSelectedResourceIds(new Set(demoResources.map((r) => r.id)))
+		setSelectedResourceIds(
+			new Set(demoResources.map((resource) => resource.id))
+		)
 		setLogs([])
 	}
 

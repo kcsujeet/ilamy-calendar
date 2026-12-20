@@ -1,8 +1,8 @@
 /** @jsxImportSource preact */
 import { createTranslator, type TranslatorFunction } from '@ilamy/calendar'
 import { DialogShell } from '@/lib/renderer/components/dialog-shell'
-import { rendererKeys } from '@/lib/renderer/utils/keys.utils'
-import type { RecurrenceEditScope } from '@/features/plugins/recurrence/types'
+import { rendererKeys } from '@/lib/renderer/constants/renderer.constants'
+import type { RecurrenceEditScope } from '@/features/plugins/recurrence/recurrence.types'
 
 const defaultT: TranslatorFunction = createTranslator()
 

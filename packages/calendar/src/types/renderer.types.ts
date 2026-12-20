@@ -1,4 +1,4 @@
-import type { TranslationsInput } from '../utils/i18n/core-translations'
+import type { TranslationsInput } from '@/utils/i18n/translations.types'
 import type {
 	BusinessHours,
 	CalendarEvent,

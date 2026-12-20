@@ -10,7 +10,7 @@ import {
 	type SlotStyleProps,
 	type StyleRecord,
 	toOffsetIso,
-} from '@/index'
+} from '@/'
 
 export const resolveSlotStyle = (
 	slotProps: CalendarSlotProps | undefined,

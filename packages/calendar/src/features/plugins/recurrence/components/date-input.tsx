@@ -1,5 +1,10 @@
 /** @jsxImportSource preact */
-import { dayKey, parseDate, resolveZone, toDate } from '@/utils/temporal'
+import {
+	dayKey,
+	parseDate,
+	resolveZone,
+	toDate,
+} from '@/utils/temporal/temporal.utils'
 
 interface DateInputProps {
 	date: Date | undefined

@@ -9,18 +9,16 @@ import {
 	parseDate,
 	resolveZone,
 	toDate,
-} from '@/utils/temporal'
-import {
-	type RecurrenceEditorContextValue,
-	RecurrenceEditorProvider,
-} from '@/features/plugins/recurrence/stores/recurrence-editor-context'
-import type { RRuleOptions } from '@/features/plugins/recurrence/types'
+} from '@/utils/temporal/temporal.utils'
+import type { RecurrenceEditorContextValue } from '@/features/plugins/recurrence/recurrence.types'
+import { RecurrenceEditorContext } from '@/features/plugins/recurrence/stores/recurrence-editor-context'
+import type { RRuleOptions } from '@/features/plugins/recurrence/recurrence.types'
 import {
 	detectPreset,
 	getPresetRRule,
-	type RecurrencePreset,
 	resolveByweekday,
-} from '@/features/plugins/recurrence/utils/recurrence-presets'
+} from '@/features/plugins/recurrence/utils/recurrence-presets.utils'
+import type { RecurrencePreset } from '@/features/plugins/recurrence/recurrence.types'
 import { RecurrenceEndFields } from './recurrence-end-fields'
 import { RecurrenceFrequencyFields } from './recurrence-frequency-fields'
 import { RecurrenceMonthlyMode } from './recurrence-monthly-mode'
@@ -129,7 +127,8 @@ export const RecurrenceEditor = ({
 	const toggleDay = (day: Weekday) => {
 		const curr = resolveByweekday(opts?.byweekday) as Weekday[]
 		const isSelected = curr.includes(day)
-		const next = isSelected ? curr.filter((d) => d !== day) : [...curr, day]
+		let next = [...curr, day]
+		if (isSelected) next = curr.filter((entry) => entry !== day)
 		update({ byweekday: next.length ? next : undefined })
 	}
 
@@ -148,8 +147,8 @@ export const RecurrenceEditor = ({
 		update(changes)
 	}
 
-	const setUntil = (d: Date | undefined) => {
-		const parsed = d ? parseDate(d, zone) : undefined
+	const setUntil = (untilDate: Date | undefined) => {
+		const parsed = untilDate ? parseDate(untilDate, zone) : undefined
 		const until = parsed ? toDate(endOf(parsed, 'day')) : undefined
 		update({ until })
 	}
@@ -182,7 +181,7 @@ export const RecurrenceEditor = ({
 	const showSummary = Boolean(show && value)
 
 	return (
-		<RecurrenceEditorProvider value={editor}>
+		<RecurrenceEditorContext.Provider value={editor}>
 			<div data-ilamy-part="repeat-card" data-testid="recurrence-editor">
 				<div data-ilamy-part="repeat-header">
 					<label data-ilamy-part="form-checkbox-row" htmlFor="recurring">
@@ -190,7 +189,9 @@ export const RecurrenceEditor = ({
 							checked={show}
 							data-testid="toggle-recurrence"
 							id="recurring"
-							onChange={(e) => toggle((e.target as HTMLInputElement).checked)}
+							onChange={(event) =>
+								toggle((event.target as HTMLInputElement).checked)
+							}
 							type="checkbox"
 						/>
 						<span>{t('repeat')}</span>
@@ -212,6 +213,6 @@ export const RecurrenceEditor = ({
 					</div>
 				)}
 			</div>
-		</RecurrenceEditorProvider>
+		</RecurrenceEditorContext.Provider>
 	)
 }

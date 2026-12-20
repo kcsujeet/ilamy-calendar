@@ -1,3 +1,7 @@
+import type {
+	ExportICalendarOptions,
+	CollectFn,
+} from '@/features/plugins/ical/ical.types'
 import type { CalendarEvent } from '@ilamy/calendar'
 import {
 	formatICalAllDayDate,
@@ -5,16 +9,18 @@ import {
 	formatICalLocalDateTime,
 	formatICalUtcDateTime,
 	resolveICalTzid,
-} from '@/utils/ical-format'
+} from '@/utils/ical-format.utils'
 import {
 	fromFields,
-	getTransition,
 	now,
-	offsetMinutes,
 	parseDate,
 	subtract,
-	type ZonedDate,
-} from '@/utils/temporal'
+} from '@/utils/temporal/temporal.utils'
+import type { ZonedDate } from '@/utils/temporal/temporal.types'
+import {
+	getTransition,
+	offsetMinutes,
+} from '@/utils/temporal/temporal-zone.utils'
 
 const CRLF = '\r\n'
 const MAX_LINE_OCTETS = 75
@@ -125,19 +131,6 @@ const buildVTimezone = (
 	}
 
 	return ['BEGIN:VTIMEZONE', `TZID:${tzid}`, ...subcomponents, 'END:VTIMEZONE']
-}
-
-export type CollectFn = (point: string, event: CalendarEvent) => unknown[]
-
-export interface ExportICalendarOptions {
-	/** `X-WR-CALNAME` / description label. Defaults to `'ilamy Calendar'`. */
-	calendarName?: string
-	/**
-	 * Calendar IANA timezone (e.g. `'America/New_York'`). When set (or when an
-	 * event specifies `event.timezone`), timed events emit `DTSTART;TZID=` /
-	 * `DTEND;TZID=` paired with RFC 5545 §3.6.5 `VTIMEZONE` definitions.
-	 */
-	timezone?: string
 }
 
 const normalizeOptions = (

@@ -27,7 +27,7 @@ const open = async (page: Page, options: ScenarioOptions) => {
 		const fiberKey = Object.keys(button ?? {}).find((key) =>
 			key.startsWith('__reactFiber$')
 		)
-		// biome-ignore lint/suspicious/noExplicitAny: test-only fiber walk
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any -- test-only fiber walk
 		let fiber: any = (button as any)[fiberKey as string]
 		while (fiber && !fiber.memoizedProps?.calendarRef) {
 			fiber = fiber.return

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join, dirname, resolve } from 'node:path'
 
 const PKG_ROOT = resolve(import.meta.dir, '..')
 const REPO_ROOT = resolve(PKG_ROOT, '../..')
@@ -121,7 +121,21 @@ describe('Published @ilamy/calendar dist contract', () => {
 			resolve(DIST_DIR, 'plugins/recurrence.d.ts'),
 			'utf8'
 		)
-		expect(recurrenceDts).toContain("declare module '@ilamy/calendar'")
+		expect(recurrenceDts).toContain('../features/plugins/recurrence/index.js')
+		const recurrenceFeatureDts = readFileSync(
+			resolve(DIST_DIR, 'features/plugins/recurrence/index.d.ts'),
+			'utf8'
+		)
+		expect(recurrenceFeatureDts).toContain('./augment.js')
+		const augmentDts = readFileSync(
+			resolve(DIST_DIR, 'features/plugins/recurrence/augment.d.ts'),
+			'utf8'
+		)
+		expect(augmentDts).toMatch(
+			/declare module ['"](@ilamy\/calendar|\.\.\/\.\.\/\.\.\/index\.js)['"]/
+		)
+		expect(augmentDts).toContain('interface CalendarEvent')
+		expect(augmentDts).toContain('rrule?: RRuleOptions')
 	})
 
 	it('moves rrule out of dependencies and restricts rrule imports exclusively to recurrence plugin', () => {
@@ -319,14 +333,31 @@ console.log('SUBPATH_OK:' + jsSubpaths.length + ':' + cssSubpaths.length);
 	})
 
 	it('exports shared domain/slot types and SLOT_* exclusively from core, not framework adapters', async () => {
-		const parseExportedSymbols = (dts: string): Set<string> => {
+		const parseExportedSymbols = (
+			filePath: string,
+			seen = new Set<string>()
+		): Set<string> => {
 			const names = new Set<string>()
+			if (seen.has(filePath) || !existsSync(filePath)) return names
+			seen.add(filePath)
+			const dts = readFileSync(filePath, 'utf8')
 			for (const match of dts.matchAll(/export\s*(?:type\s*)?\{([^}]+)\}/g)) {
 				for (const item of match[1].split(',')) {
-					const trimmed = item.trim()
+					const trimmed = item.trim().replace(/^type\s+/, '')
 					if (!trimmed) continue
 					const parts = trimmed.split(/\s+as\s+/)
 					names.add((parts[1] ?? parts[0]).trim())
+				}
+			}
+			for (const match of dts.matchAll(
+				/export\s*\*\s*from\s*['"](\.[^'"]+)['"]/g
+			)) {
+				const target = resolve(
+					dirname(filePath),
+					match[1].replace(/\.js$/, '.d.ts')
+				)
+				for (const sym of parseExportedSymbols(target, seen)) {
+					names.add(sym)
 				}
 			}
 			return names
@@ -361,9 +392,7 @@ console.log('SUBPATH_OK:' + jsSubpaths.length + ':' + cssSubpaths.length);
 			'SLOT_TOOLBAR',
 		]
 
-		const coreExports = parseExportedSymbols(
-			readFileSync(resolve(DIST_DIR, 'index.d.ts'), 'utf8')
-		)
+		const coreExports = parseExportedSymbols(resolve(DIST_DIR, 'index.d.ts'))
 		for (const sym of sharedCoreSymbols) {
 			expect(coreExports.has(sym), `core dist/index.d.ts missing ${sym}`).toBe(
 				true
@@ -373,7 +402,7 @@ console.log('SUBPATH_OK:' + jsSubpaths.length + ':' + cssSubpaths.length);
 		const adapterNames = ['react', 'vue', 'svelte', 'solid', 'angular']
 		for (const adapter of adapterNames) {
 			const adapterExports = parseExportedSymbols(
-				readFileSync(resolve(DIST_DIR, `adapters/${adapter}.d.ts`), 'utf8')
+				resolve(DIST_DIR, `adapters/${adapter}.d.ts`)
 			)
 			for (const sym of [
 				...sharedCoreSymbols,

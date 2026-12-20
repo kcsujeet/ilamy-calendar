@@ -186,7 +186,6 @@ export const DayPickerGrid = ({
 				</button>
 			</div>
 			<div data-ilamy-part="picker-grid-wrap" ref={gridRef}>
-				{/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: WAI-ARIA datepicker grid pattern uses role="grid" on table */}
 				<table role="grid" tabIndex={-1}>
 					<thead>
 						<tr>

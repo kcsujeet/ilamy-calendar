@@ -66,7 +66,6 @@ export const useStickyInsets = (
 	viewportRef: RefObject<HTMLElement | null>,
 	remeasureKey: string
 ): void => {
-	// biome-ignore lint/correctness/useExhaustiveDependencies: remeasureKey intentionally triggers re-subscription when grid headers/gutters change
 	useLayoutEffect(() => {
 		const viewport = viewportRef.current
 		if (!viewport) return

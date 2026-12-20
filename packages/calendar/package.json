@@ -30,6 +30,9 @@
 		"recurring-events"
 	],
 	"type": "module",
+	"sideEffects": [
+		"**/*.css"
+	],
 	"main": "./dist/index.js",
 	"module": "./dist/index.js",
 	"types": "./dist/index.d.ts",
@@ -92,17 +95,15 @@
 		"LICENSE"
 	],
 	"scripts": {
-		"build": "CI=true NODE_ENV=production bunx bunup && bun scripts/build-styles.ts",
+		"build": "CI=true NODE_ENV=production bun scripts/build.ts && bun scripts/build-styles.ts",
 		"test": "bun --conditions=browser test",
 		"test:coverage": "bun --conditions=browser test --coverage",
 		"type-check": "bun check --no-script",
 		"check:dist-types": "bun check --no-script -p tsconfig.dist.json",
-		"lint": "bunx biome lint . --diagnostic-level=error",
-		"check": "bunx biome check . --diagnostic-level=error",
-		"check:fix": "bunx biome check --write .",
-		"ci": "bun run check && bun run type-check && bun run test && bun run build",
-		"prepack": "bun scripts/prepack.ts",
-		"postpack": "bun scripts/postpack.ts"
+		"lint": "bun lint --no-script .",
+		"check": "bun fmt --no-script --check && bun lint --no-script .",
+		"check:fix": "bun fmt --no-script && bun lint --no-script --fix .",
+		"ci": "bun run check && bun run type-check && bun run test && bun run build"
 	},
 	"peerDependencies": {
 		"@angular/core": "^22.0.0",
@@ -141,16 +142,16 @@
 		}
 	},
 	"dependencies": {
-		"preact": "11.2.0",
-		"temporal-polyfill": "1.0.8"
+		"preact": "11.3.0",
+		"temporal-polyfill": "1.0.9"
 	},
 	"devDependencies": {
-		"@angular/core": "22.3.0",
+		"@angular/core": "22.3.4",
 		"rrule": "2.8.1",
 		"rxjs": "7.8.2",
-		"solid-js": "2.0.3",
-		"svelte": "5.59.1",
-		"vue": "3.5.45"
+		"solid-js": "2.0.6",
+		"svelte": "5.63.0",
+		"vue": "3.5.48"
 	},
 	"publishConfig": {
 		"access": "public"

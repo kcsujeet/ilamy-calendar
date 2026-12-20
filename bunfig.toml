@@ -24,3 +24,227 @@ ignorePatterns = [
 	"**/*.html",
 	"**/*.toml",
 ]
+
+[lint]
+plugins = ["./lint/no-inline-template-keys.js"]
+ignorePatterns = [
+	"examples/",
+	"dist/",
+	"dist-*/",
+	"coverage/",
+	"out/",
+	"**/*.css",
+	"**/*.md",
+	"**/*.mdx",
+	"**/*.astro",
+	"**/*.svelte",
+]
+
+[lint.rules]
+"no-unused-vars" = ["error", { argsIgnorePattern = "^_", varsIgnorePattern = "^_", caughtErrorsIgnorePattern = "^_" }]
+"no-restricted-imports" = [
+	"error",
+	{
+		paths = [
+			{ name = "dayjs", message = "Use packages/calendar/src/utils/temporal instead." },
+		],
+		patterns = [
+			{
+				group = ["../../*", "../../**"],
+				message = "Use the @/* path alias instead of deep relative imports (only ./ and ../ are allowed).",
+			},
+		],
+	},
+]
+
+# @ilamy/calendar: zero dropped UI/DnD/theme dependencies or deleted private packages
+[[lint.overrides]]
+files = ["packages/calendar/src/**"]
+[lint.overrides.rules]
+"no-restricted-imports" = [
+	"error",
+	{
+		paths = [
+			{ name = "@mui/material", message = "@ilamy/calendar does not depend on @mui/material; styling recipes live in docs/examples." },
+			{ name = "@stylexjs/stylex", message = "@ilamy/calendar does not depend on @stylexjs/stylex; styling recipes live in docs/examples." },
+			{ name = "@dnd-kit/core", message = "@ilamy/calendar uses its built-in pointer interaction engine, never @dnd-kit." },
+			{ name = "@dnd-kit/modifiers", message = "@ilamy/calendar uses its built-in pointer interaction engine, never @dnd-kit." },
+			{ name = "lucide-react", message = "@ilamy/calendar uses inline SVGs, never lucide-react." },
+			{ name = "class-variance-authority", message = "@ilamy/calendar uses CSS slot attributes, never CVA." },
+			{ name = "clsx", message = "@ilamy/calendar uses simple string concatenation, never clsx." },
+			{ name = "tailwind-merge", message = "@ilamy/calendar uses CSS slot attributes, never tailwind-merge." },
+			{ name = "dayjs", message = "Please use packages/calendar/src/utils/temporal instead." },
+		],
+		patterns = [
+			{
+				group = [
+					"@mui/material/*",
+					"@dnd-kit/*",
+					"@radix-ui/*",
+					"@ilamy/core",
+					"@ilamy/dom",
+					"@ilamy/ui",
+					"@ilamy/ui/*",
+					"@ilamy/utils",
+					"@ilamy/utils/*",
+					"@ilamy/types",
+					"@ilamy/theme-*",
+					"@ilamy/adapter-*",
+					"@ilamy/calendar-*",
+				],
+				message = "Do not import dropped UI/DnD/theme dependencies or deleted private packages inside @ilamy/calendar.",
+			},
+			{
+				group = ["../../*", "../../**"],
+				message = "Use the @/* path alias instead of deep relative imports (only ./ and ../ are allowed).",
+			},
+		],
+	},
+]
+
+# Custom inline template literal rule inside @ilamy/calendar non-test source
+[[lint.overrides]]
+files = ["packages/calendar/src/**/*.tsx", "packages/calendar/src/**/*.jsx"]
+excludeFiles = ["**/*.test.*", "**/*.spec.*"]
+[lint.overrides.rules]
+"ilamy/no-inline-template-keys" = "error"
+
+# Framework-free core and non-React adapters
+[[lint.overrides]]
+files = [
+	"packages/calendar/src/index.ts",
+	"packages/calendar/src/types/**",
+	"packages/calendar/src/utils/**",
+	"packages/calendar/src/lib/**",
+	"packages/calendar/src/features/adapters/vue/**",
+	"packages/calendar/src/features/adapters/svelte/**",
+	"packages/calendar/src/features/adapters/solid/**",
+	"packages/calendar/src/features/adapters/angular/**",
+]
+excludeFiles = [
+	"packages/calendar/src/lib/renderer/**",
+	"**/*.test.ts",
+	"**/*.test.tsx",
+]
+[lint.overrides.rules]
+"no-restricted-imports" = [
+	"error",
+	{
+		paths = [
+			{ name = "dayjs", message = "Use packages/calendar/src/utils/temporal instead." },
+			{ name = "react", message = "Framework-free core and non-React adapters cannot import react." },
+			{ name = "react-dom", message = "Framework-free core and non-React adapters cannot import react-dom." },
+			{ name = "preact", message = "Preact must stay inside lib/renderer and never leak into headless core or adapters." },
+			{ name = "@dnd-kit/core", message = "Headless lib and non-React adapters cannot depend on @dnd-kit." },
+			{ name = "@dnd-kit/modifiers", message = "Headless lib and non-React adapters cannot depend on @dnd-kit." },
+			{ name = "@mui/material", message = "@ilamy/calendar does not depend on @mui/material." },
+			{ name = "@stylexjs/stylex", message = "@ilamy/calendar does not depend on @stylexjs/stylex." },
+		],
+		patterns = [
+			{
+				group = [
+					"react/*",
+					"react-dom/*",
+					"preact/*",
+					"@dnd-kit/*",
+					"@radix-ui/*",
+					"**/features/plugins/**",
+					"@/features/plugins/*",
+					"@/features/plugins/**",
+				],
+				message = "Preact, React, @dnd-kit, @radix-ui, and feature plugins cannot be imported in headless core or non-React adapters.",
+			},
+			{
+				group = ["../../*", "../../**"],
+				message = "Use the @/* path alias instead of deep relative imports (only ./ and ../ are allowed).",
+			},
+		],
+	},
+]
+
+# Internal Preact renderer boundaries
+[[lint.overrides]]
+files = ["packages/calendar/src/lib/renderer/**"]
+excludeFiles = ["**/*.test.ts", "**/*.test.tsx"]
+[lint.overrides.rules]
+"no-restricted-imports" = [
+	"error",
+	{
+		paths = [
+			{ name = "dayjs", message = "Use packages/calendar/src/utils/temporal instead." },
+			{ name = "react", message = "lib/renderer uses Preact, never React." },
+			{ name = "react-dom", message = "lib/renderer uses Preact, never React DOM." },
+			{ name = "@dnd-kit/core", message = "lib/renderer delegates interactions via PluginInteractionContract, never @dnd-kit." },
+			{ name = "@dnd-kit/modifiers", message = "lib/renderer delegates interactions via PluginInteractionContract, never @dnd-kit." },
+			{ name = "lucide-react", message = "lib/renderer uses inline SVGs, never lucide-react." },
+			{ name = "class-variance-authority", message = "lib/renderer uses CSS slot attributes, never CVA." },
+			{ name = "clsx", message = "lib/renderer uses simple string concatenation, never clsx." },
+			{ name = "tailwind-merge", message = "lib/renderer uses CSS slot attributes, never tailwind-merge." },
+			{ name = "@mui/material", message = "@ilamy/calendar does not depend on @mui/material." },
+			{ name = "@stylexjs/stylex", message = "@ilamy/calendar does not depend on @stylexjs/stylex." },
+		],
+		patterns = [
+			{
+				group = [
+					"react/*",
+					"react-dom/*",
+					"@dnd-kit/*",
+					"@radix-ui/*",
+					"**/features/plugins/**",
+					"@/features/plugins/*",
+					"@/features/plugins/**",
+				],
+				message = "lib/renderer uses internal Preact + semantic native HTML only (zero React, @dnd-kit, Radix, or direct plugin imports).",
+			},
+			{
+				group = ["../../*", "../../**"],
+				message = "Use the @/* path alias instead of deep relative imports (only ./ and ../ are allowed).",
+			},
+		],
+	},
+]
+
+# Bulletproof React feature boundaries inside @ilamy/playground
+[[lint.overrides]]
+files = ["packages/playground/src/features/**"]
+[lint.overrides.rules]
+"no-restricted-imports" = [
+	"error",
+	{
+		paths = [
+			{ name = "dayjs", message = "Use packages/calendar/src/utils/temporal instead." },
+		],
+		patterns = [
+			{
+				group = ["../../../app/*", "../../../app/**", "@/app/*", "@/app/**"],
+				message = "Features cannot import from the app layer (Bulletproof React: shared -> features -> app).",
+			},
+			{
+				group = [
+					"../../calendar-preview/*",
+					"../../calendar-preview/**",
+					"../../code-and-log/*",
+					"../../code-and-log/**",
+					"../../settings/*",
+					"../../settings/**",
+					"@/features/calendar-preview/*",
+					"@/features/calendar-preview/**",
+					"@/features/code-and-log/*",
+					"@/features/code-and-log/**",
+					"@/features/settings/*",
+					"@/features/settings/**",
+				],
+				message = "Features cannot import other features directly (Bulletproof React). Compose features in src/app/ or move shared code to src/{components,hooks,lib,types,utils}/.",
+			},
+			{
+				group = ["../../*", "../../**"],
+				message = "Use the @/* path alias instead of deep relative imports (only ./ and ../ are allowed).",
+			},
+		],
+	},
+]
+
+[[lint.overrides]]
+files = ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"]
+[lint.overrides.rules]
+"no-console" = "off"

@@ -23,8 +23,8 @@ jobs:
         with:
           bun-version: latest
 
-      # Biome is a standalone binary that lints/formats source directly, so this
-      # job needs neither `bun install` nor a build. Runs in parallel with the rest.
+      # `bun lint` and `bun fmt` are built into Bun, so this job needs neither
+      # `bun install` nor a build. Runs in parallel with the rest.
       - name: Lint & format
         run: bun run check
 
@@ -188,26 +188,3 @@ jobs:
           name: playwright-a11y-report
           path: apps/e2e/playwright-report/
           retention-days: 7
-
-  fallow:
-    name: Fallow analysis
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          # Full history so the action can resolve the PR base commit and diff
-          # changed files; a shallow clone omits the base ref.
-          fetch-depth: 0
-
-      # Official composite action (prebuilt Rust binary, no Node runtime). Reads
-      # fallow.toml. Defaults applied: gate=new-only (only findings introduced by
-      # the change fail), auto-changed-since=true (PR/push delta scope),
-      # fail-on-issues=true (gates the job).
-      - name: Run fallow audit
-        uses: fallow-rs/fallow@v3
-        with:
-          command: audit
-          version: 3.20.0
-          format: human

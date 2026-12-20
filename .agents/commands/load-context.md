@@ -9,8 +9,7 @@ Read `AGENTS.md` (or `CLAUDE.md`, which symlinks to it) at the project root. Thi
 ### Root Config & Workspaces
 
 - `package.json` - Workspace root (`packages/*`, `apps/*`) and CI scripts (`bun run ci`)
-- `biome.json` - Linter/formatter (Biome v2) enforcing strict layer and import boundaries
-- `fallow.toml` - Static analysis config (`bunx fallow@3.20.0 audit --changed-since main --gate new-only --no-cache`)
+- `bunfig.toml` - Bun config (`[install]`, `[fmt]`, `[lint]` with strict layer and import boundaries)
 - `packages/calendar/` - Published `@ilamy/calendar` library
 - `packages/playground/` - Private 3-axis (Framework × CSS × Components) playground shared by `apps/demo` & `apps/website`
 - `apps/demo/`, `apps/website/`, `apps/e2e/`, `apps/perf/` - Demo, docs site, Playwright E2E harness, perf benchmarks

@@ -114,7 +114,6 @@ export class IlamyCalendarElement extends HtmlElementBase {
 		return (this.domListeners.get(name)?.size ?? 0) > 0
 	}
 
-	// fallow-ignore-next-line unused-class-member
 	override addEventListener(
 		type: string,
 		listener: EventListenerOrEventListenerObject | null,
@@ -132,7 +131,6 @@ export class IlamyCalendarElement extends HtmlElementBase {
 		}
 	}
 
-	// fallow-ignore-next-line unused-class-member
 	override removeEventListener(
 		type: string,
 		listener: EventListenerOrEventListenerObject | null,
@@ -149,7 +147,6 @@ export class IlamyCalendarElement extends HtmlElementBase {
 		}
 	}
 
-	// fallow-ignore-next-line unused-class-member
 	connectedCallback(): void {
 		this.style.display = 'block'
 		this.style.width = '100%'
@@ -162,54 +159,44 @@ export class IlamyCalendarElement extends HtmlElementBase {
 		}
 	}
 
-	// fallow-ignore-next-line unused-class-member
 	disconnectedCallback(): void {
 		this.mounted?.destroy()
 		this.mounted = undefined
 		this.lastBridgedOptions = undefined
 	}
 
-	// fallow-ignore-next-line unused-class-member
 	nextPeriod(): void {
 		this.mounted?.controller.nextPeriod()
 	}
 
-	// fallow-ignore-next-line unused-class-member
 	prevPeriod(): void {
 		this.mounted?.controller.prevPeriod()
 	}
 
-	// fallow-ignore-next-line unused-class-member
 	today(): void {
 		this.mounted?.controller.today()
 	}
 
-	// fallow-ignore-next-line unused-class-member
 	setView(view: CalendarView, date?: PublicDateInput): void {
 		this.mounted?.controller.setView(view, date)
 	}
 
-	// fallow-ignore-next-line unused-class-member
 	selectDate(date: PublicDateInput): void {
 		this.mounted?.controller.selectDate(date)
 	}
 
-	// fallow-ignore-next-line unused-class-member
 	scrollToTime(time: string): void {
 		this.mounted?.scrollToTime(time)
 	}
 
-	// fallow-ignore-next-line unused-class-member
 	refetchEvents(): void {
 		this.mounted?.refetchEvents()
 	}
 
-	// fallow-ignore-next-line unused-class-member
 	refetchResources(): void {
 		this.mounted?.refetchResources()
 	}
 
-	// fallow-ignore-next-line unused-class-member
 	getController(): HeadlessCalendarController | undefined {
 		return this.mounted?.controller
 	}

@@ -1,6 +1,6 @@
 {
 	"*.{js,ts,jsx,tsx,json,jsonc}": [
 		"bun fmt --no-script",
-		"biome lint --write --staged"
+		"bun lint --no-script --fix"
 	]
 }

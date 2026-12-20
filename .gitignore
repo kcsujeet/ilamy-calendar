@@ -42,8 +42,9 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # (vcs.useIgnoreFile) does not lint them as nested projects.
 .claude/worktrees/
 
-# Generated at pack time from the repo-root README (see packages/calendar/scripts/prepack.ts)
+# Generated at build time from repo-root docs (see packages/calendar/scripts/build.ts)
 packages/calendar/README.md
+packages/calendar/LICENSE
 
 # Playwright (apps/e2e)
 test-results/

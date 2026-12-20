@@ -90,7 +90,6 @@ export function CodeBlock({
 
 			<div
 				className="overflow-x-auto w-full bg-card flex [&_pre]:w-full [&_pre]:m-0"
-				// biome-ignore lint/security/noDangerouslySetInnerHtml: syntax-highlighted output from trusted Shiki at build time
 				dangerouslySetInnerHTML={{ __html: html }}
 			/>
 		</div>

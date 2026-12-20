@@ -328,7 +328,6 @@ export const MonthCell = ({
 	})
 
 	return (
-		// biome-ignore lint/a11y/useKeyWithClickEvents: keyboard creation via New button; grid navigation preserves cell semantics
 		<div
 			{...buildMonthCellAttrs({
 				cellModel,

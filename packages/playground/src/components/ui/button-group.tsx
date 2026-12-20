@@ -1,4 +1,3 @@
-// biome-ignore-all lint/a11y/useSemanticElements: shadcn ButtonGroup is a div with role="group"; a <fieldset> would change layout and semantics
 import { cva, type VariantProps } from 'class-variance-authority'
 import type * as React from 'react'
 

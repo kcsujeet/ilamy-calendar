@@ -7,7 +7,6 @@ import { cn } from '@/lib/utils'
 
 function InputGroup({ className, ...props }: React.ComponentProps<'div'>) {
 	return (
-		// biome-ignore lint/a11y/useSemanticElements: input-with-addon group; fieldset would impose form-only semantics
 		<div
 			className={cn(
 				'group/input-group relative flex w-full items-center rounded-md border border-input shadow-xs transition-[color,box-shadow] outline-none dark:bg-input/30',
@@ -61,8 +60,6 @@ function InputGroupAddon({
 	...props
 }: React.ComponentProps<'div'> & VariantProps<typeof inputGroupAddonVariants>) {
 	return (
-		// biome-ignore lint/a11y/useKeyWithClickEvents: addon click is a convenience focus-shifter; keyboard users tab directly to the input
-		// biome-ignore lint/a11y/useSemanticElements: addon container groups visual decorations around the input; no native element fits
 		<div
 			className={cn(inputGroupAddonVariants({ align }), className)}
 			data-align={align}

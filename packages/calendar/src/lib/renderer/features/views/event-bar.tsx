@@ -488,7 +488,6 @@ export const EventBar = (props: EventBarProps) => {
 	const { divProps, segmentValue, slotContext, resizeEdges } =
 		useEventBarProps(props)
 	return (
-		// biome-ignore lint/a11y/useSemanticElements: interactive bar supports custom event slot content & pointer drag handles
 		<div {...divProps}>
 			<EventBarContent
 				axis={props.axis}

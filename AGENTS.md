@@ -184,22 +184,16 @@ bun run test                       # All tests (fans out per package via --filte
 # NEVER run bare `bun test` at the repo root — it bypasses each package's
 # bunfig happy-dom preload and fails en masse. Inside a package it's fine.
 bun test --coverage                # Tests with coverage (run inside a package)
-bun run lint                       # Lint (Biome)
-bun run lint:fix                   # Fix lint issues (Biome)
+bun run lint                       # Lint (bun lint --no-script, config in bunfig.toml)
+bun run lint:fix                   # Fix lint issues (bun lint --no-script --fix)
 bun run format:check               # Check formatting (bun fmt --check)
 bun run format                     # Fix formatting (bun fmt)
-bun run check:fix                  # Combined format (bun fmt) + lint (Biome) fixes
+bun run check:fix                  # Combined format (bun fmt) + lint (bun lint) fixes
 bun run pre-commit                 # = check:fix
-bun run build                      # Production build (bunup)
+bun run build                      # Production build (Bun.build + dts: true)
 bun run type-check                 # TypeScript check (bun check across workspaces + astro check)
 bun run check:dist-types           # Strict bun check over the BUILT dist/*.d.ts (run after build)
 bun run ci                         # Full CI: check + build + check:dist-types + type-check + test
-
-# Match the CI gate locally (Fallow static analysis; CI runs fallow-rs/fallow@v3
-# pinned to 3.20.0, config in fallow.toml). Always pass --no-cache:
-# `--changed-since` otherwise registers a per-base-sha git worktree under $TMPDIR
-# as a cache, and those accumulate in `git worktree list`. --no-cache leaves none.
-bunx fallow@3.20.0 audit --changed-since main --gate new-only --no-cache
 ```
 
 ## Troubleshooting the dev server and installs
@@ -258,7 +252,7 @@ Single internal Preact 11 renderer (`packages/calendar/src/lib/renderer/`, never
 
 ### Monorepo layout (Bun workspaces)
 
-**2 workspace packages (`packages/calendar` and `packages/playground`); only `@ilamy/calendar` is published.** All library source lives inside `packages/calendar/src/` following a **fractal Bulletproof React** architecture (`config/`, `types/`, `utils/`, `lib/{controller,interactions,layout,plugins,view-models,renderer}` -> isolated `features/{adapters,plugins}`), with strict unidirectional layer boundaries and zero relative cross-feature imports enforced by Biome `noRestrictedImports` (plugins import only top-level `types/`, `utils/`, `lib/` — never React or `features/adapters/*`).
+**2 workspace packages (`packages/calendar` and `packages/playground`); only `@ilamy/calendar` is published.** All library source lives inside `packages/calendar/src/` following a **fractal Bulletproof React** architecture (`config/`, `types/`, `utils/`, `lib/{controller,interactions,layout,plugins,view-models,renderer}` -> isolated `features/{adapters,plugins}`), with strict unidirectional layer boundaries and zero relative cross-feature imports enforced by `bun lint` `no-restricted-imports` in `bunfig.toml` (plugins import only top-level `types/`, `utils/`, `lib/` — never React or `features/adapters/*`).
 
 ```
 packages/
@@ -358,7 +352,7 @@ packages/calendar/
         features/                              #   Isolated renderer features: header, dialogs, views
     features/                                  # Independent vertical features (ZERO relative cross-feature imports):
       adapters/
-        react/                                 #   Thin React 19 wrapper over lib/renderer + lib/controller (./react; strict unidirectional layers via Biome noRestrictedImports):
+        react/                                 #   Thin React 19 wrapper over lib/renderer + lib/controller (./react; strict unidirectional layers via `bun lint` `no-restricted-imports`):
           index.ts                             #     React public API exports
           ilamy-calendar.tsx                   #     <IlamyCalendar /> wrapper, ReactDOM.createPortal slot bridge
           calendar-context.ts                  #     useIlamyCalendarContext hook

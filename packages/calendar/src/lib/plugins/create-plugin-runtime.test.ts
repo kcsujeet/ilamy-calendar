@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { CalendarPlugin } from '../../types/plugin.types'
+import type { CalendarPlugin } from '@/types/plugin.types'
 import { createPluginRuntime } from './create-plugin-runtime'
 
 describe('createPluginRuntime', () => {

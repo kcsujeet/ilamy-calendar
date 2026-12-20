@@ -7,7 +7,7 @@ import {
 	parseDate,
 	resolveZone,
 	type ZonedDate,
-} from '../../../../utils/temporal'
+} from '@/utils/temporal'
 import type { RRuleOptions } from '../types'
 
 export type RecurrencePreset =

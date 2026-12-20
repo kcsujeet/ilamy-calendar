@@ -5,7 +5,7 @@ import {
 	formatICalLocalDateTime,
 	formatICalUtcDateTime,
 	resolveICalTzid,
-} from '../../../utils/ical-format'
+} from '@/utils/ical-format'
 import {
 	fromFields,
 	getTransition,
@@ -14,7 +14,7 @@ import {
 	parseDate,
 	subtract,
 	type ZonedDate,
-} from '../../../utils/temporal'
+} from '@/utils/temporal'
 
 const CRLF = '\r\n'
 const MAX_LINE_OCTETS = 75

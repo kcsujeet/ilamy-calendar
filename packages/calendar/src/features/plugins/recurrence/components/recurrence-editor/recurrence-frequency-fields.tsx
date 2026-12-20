@@ -1,6 +1,6 @@
 /** @jsxImportSource preact */
 import { RRule } from 'rrule'
-import { useRecurrenceEditor } from '../../stores/recurrence-editor-context'
+import { useRecurrenceEditor } from '@/features/plugins/recurrence/stores/recurrence-editor-context'
 
 const FREQ_MAP = {
 	DAILY: RRule.DAILY,

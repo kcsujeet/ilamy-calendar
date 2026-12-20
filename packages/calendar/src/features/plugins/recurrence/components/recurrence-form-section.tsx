@@ -1,7 +1,7 @@
 /** @jsxImportSource preact */
 import type { CalendarEvent, PluginEventFormContext } from '@ilamy/calendar'
 import { useLayoutEffect, useState } from 'preact/hooks'
-import { parseDate, resolveZone, toDate } from '../../../../utils/temporal'
+import { parseDate, resolveZone, toDate } from '@/utils/temporal'
 import type { RRuleOptions } from '../types'
 import { RecurrenceEditor } from './recurrence-editor/recurrence-editor'
 

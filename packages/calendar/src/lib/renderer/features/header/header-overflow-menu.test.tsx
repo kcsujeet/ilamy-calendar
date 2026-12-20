@@ -7,7 +7,7 @@ import {
 	type CalendarPlugin,
 	type PluginToolbarContext,
 	SLOT_TOOLBAR,
-} from '../../../../index'
+} from '@/index'
 import { HeaderOverflowMenu } from './header-overflow-menu'
 
 const ownerState: CalendarOwnerState = {

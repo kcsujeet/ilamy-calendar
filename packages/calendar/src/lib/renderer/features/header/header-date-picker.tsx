@@ -7,15 +7,15 @@ import {
 	parseDate,
 	toOffsetIso,
 	type ZonedDate,
-} from '../../../../index'
-import { ChevronDownIcon } from '../../components/icons'
+} from '@/index'
+import { ChevronDownIcon } from '@/lib/renderer/components/icons'
 import {
 	DayPickerGrid,
 	MonthPickerGrid,
 	PopoverShell,
 	YearPickerGrid,
-} from '../../components/mini-calendar'
-import { buildSlotProps } from '../../utils/slot-props.utils'
+} from '@/lib/renderer/components/mini-calendar'
+import { buildSlotProps } from '@/lib/renderer/utils/slot-props.utils'
 
 interface HeaderDatePickerProps {
 	title: string

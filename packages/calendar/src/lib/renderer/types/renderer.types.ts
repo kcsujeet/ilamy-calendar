@@ -9,7 +9,7 @@ import type {
 	OpenEventFormInput,
 	PluginRuntime,
 	TranslatorFunction,
-} from '../../../index'
+} from '@/index'
 
 export type {
 	DomCalendarEvent,
@@ -17,7 +17,7 @@ export type {
 	DomCalendarOptions,
 	DomMutationScope,
 	MountedCalendar,
-} from '../../../index'
+} from '@/index'
 
 export interface RendererActions {
 	ownerState: CalendarOwnerState

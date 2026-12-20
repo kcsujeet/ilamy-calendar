@@ -1,4 +1,4 @@
-import type { CalendarEvent, StyleRecord } from '../../types/calendar.types'
+import type { CalendarEvent, StyleRecord } from '@/types/calendar.types'
 
 interface PositionedEventBase {
 	event: CalendarEvent

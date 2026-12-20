@@ -33,44 +33,86 @@ import {
 	withoutHiddenDays,
 	withTime,
 	type ZonedDate,
-} from '../../../../index'
-import { formatSubCellSnapMinutes } from '../../../../utils/helpers'
-import { MoreEventsButton } from '../../components/more-events-button'
-import { SlotHost } from '../../components/slot-host'
+} from '@/index'
+import { formatSubCellSnapMinutes, resolveSlotDuration } from '@/utils/helpers'
+import { MoreEventsButton } from '@/lib/renderer/components/more-events-button'
+import { SlotHost } from '@/lib/renderer/components/slot-host'
 import type {
 	DomCalendarEvent,
 	DomCalendarOptions,
 	RendererActions,
-} from '../../types/renderer.types'
+} from '@/lib/renderer/types/renderer.types'
 import {
 	buildTimedCellProps,
 	clipSegmentIsoRange,
 	resolveAnchorDate,
 	resolveSlotMetaFromFlags,
 	useMonthViewportSetup,
-} from '../../utils/cell-slot.utils'
+} from '@/lib/renderer/utils/cell-slot.utils'
 import {
 	handleCalendarCellClick,
 	resolveEffectiveBusinessHours,
-} from '../../utils/constraints.utils'
-import { resolveDragPreviewEvent } from '../../utils/drag-preview.utils'
-import type { CalendarFormatters } from '../../utils/format.utils'
-import { rendererKeys } from '../../utils/keys.utils'
+} from '@/lib/renderer/utils/constraints.utils'
+import { resolveDragPreviewEvent } from '@/lib/renderer/utils/drag-preview.utils'
+import type { CalendarFormatters } from '@/utils/date-time-formatters.utils'
+import {
+	appendCellContentLabels,
+	formatAllDayCellAriaLabel,
+	formatDayCellAriaLabel,
+	formatTimeSlotAriaLabel,
+	type GridCellKeyboardProps,
+	resolveInitialTimeRow,
+	useGridKeyboardNavigation,
+} from '@/lib/renderer/utils/grid-keyboard-nav.utils'
+import { rendererKeys } from '@/lib/renderer/utils/keys.utils'
 import {
 	type ScrollRequest,
 	useScrollToTime,
-} from '../../utils/scroll-to-time.utils'
+} from '@/lib/renderer/utils/scroll-to-time.utils'
 import {
 	buildCurrentTimeIndicatorContext,
 	buildSlotProps,
-} from '../../utils/slot-props.utils'
-import { useStickyInsets } from '../../utils/sticky-insets.utils'
+} from '@/lib/renderer/utils/slot-props.utils'
+import { useStickyInsets } from '@/lib/renderer/utils/sticky-insets.utils'
 import { EventBar } from './event-bar'
 import { HorizontalCellContent } from './month-grid-cells'
 import { ResourceHeaderContent } from './resource-header-content'
 import { ResourceHorizontalGrid } from './resource-horizontal-grid'
 
 const HOUR_ROW_HEIGHT_PX = 60
+const MIN_SLOT_ROW_HEIGHT_PX = 15
+const DEFAULT_VERTICAL_EVENT_MIN_HEIGHT_PX = 15
+
+const resolveVerticalTimeGridRowMetrics = (
+	slotDuration: number | undefined
+) => {
+	const slotMinutes = resolveSlotDuration(slotDuration)
+	const slotsPerHour = 60 / slotMinutes
+	const slotHeightPx = Math.max(
+		MIN_SLOT_ROW_HEIGHT_PX,
+		HOUR_ROW_HEIGHT_PX / slotsPerHour
+	)
+	return {
+		slotMinutes,
+		slotsPerHour,
+		slotHeightPx,
+		hourRowHeightPx: slotHeightPx * slotsPerHour,
+	}
+}
+
+const resolveVerticalMinEventHours = (
+	verticalEventMinHeight: number | undefined,
+	hourRowHeightPx: number
+): number => {
+	const hasValidMinHeight =
+		verticalEventMinHeight !== undefined &&
+		Number.isFinite(verticalEventMinHeight) &&
+		verticalEventMinHeight >= 0
+	const minHeightPx = hasValidMinHeight
+		? verticalEventMinHeight
+		: DEFAULT_VERTICAL_EVENT_MIN_HEIGHT_PX
+	return minHeightPx / hourRowHeightPx
+}
 
 const buildVerticalNowSlotContext = ({
 	day,
@@ -177,6 +219,78 @@ const NowLine = ({
 	)
 }
 
+const DailyResourceHeaderRow = ({
+	mode,
+	firstDay,
+	colTemplate,
+	dayHeaderSlot,
+	resources,
+	locale,
+	controller,
+	options,
+	actions,
+}: {
+	mode: 'week' | 'month'
+	firstDay: ZonedDate | undefined
+	colTemplate: string
+	dayHeaderSlot: ReturnType<typeof buildSlotProps>
+	resources: Resource[]
+	locale: string
+	controller: HeadlessCalendarController
+	options: DomCalendarOptions
+	actions: RendererActions
+}) => (
+	<div
+		data-ilamy-part="time-grid-header-row"
+		style={{ gridTemplateColumns: colTemplate }}
+	>
+		<div
+			className={dayHeaderSlot.className}
+			data-ilamy-part="header-corner"
+			data-sticky="true"
+			data-sticky-inset="left"
+			style={dayHeaderSlot.style}
+		>
+			{mode === 'week' && options.weekNumbers !== false && (
+				<WeekNumberCorner
+					day={firstDay}
+					locale={locale}
+					options={options}
+					weekLabel={actions.t('week')}
+				/>
+			)}
+		</div>
+		{resources.map((resource) => {
+			const slotProps = buildSlotProps(
+				options.slotProps,
+				'resourceHeader',
+				actions.ownerState,
+				undefined,
+				{
+					backgroundColor: resource.backgroundColor,
+					color: resource.color,
+				}
+			)
+			return (
+				<div
+					className={slotProps.className}
+					data-ilamy-slot="resource-header"
+					data-resource-id={String(resource.id)}
+					data-testid={rendererKeys.testId.resourceHeader(resource.id)}
+					key={resource.id}
+					style={slotProps.style}
+				>
+					<ResourceHeaderContent
+						controller={controller}
+						options={options}
+						resource={resource}
+					/>
+				</div>
+			)
+		})}
+	</div>
+)
+
 const VerticalResourceDayGrid = ({
 	mode,
 	controller,
@@ -209,6 +323,23 @@ const VerticalResourceDayGrid = ({
 		axis: 'vertical',
 	})
 	const testId = rendererKeys.testId.modeView(mode)
+	const rawDays =
+		mode === 'week'
+			? getWeekDays(current, state.firstDayOfWeek)
+			: getMonthDays(current)
+	const days = withoutHiddenDays(rawDays, state.hiddenDays)
+	const firstDay = days.at(0)
+	const todayDayIdx = days.findIndex((d) => isToday(d))
+	const dailyNav = useGridKeyboardNavigation({
+		containerRef: viewportRef,
+		mode: 'vertical-daily-resource',
+		rowCount: days.length,
+		colCount: state.resources.length,
+		initialCell: { row: Math.max(0, todayDayIdx), col: 0 },
+		currentPeriodKey: `${mode}:${firstDay ? dayKey(firstDay) : state.currentDate}`,
+		onPrevPeriod: () => controller.prevPeriod(),
+		onNextPeriod: () => controller.nextPeriod(),
+	})
 	if (state.resources.length === 0) {
 		return (
 			<div
@@ -218,12 +349,6 @@ const VerticalResourceDayGrid = ({
 			/>
 		)
 	}
-	const rawDays =
-		mode === 'week'
-			? getWeekDays(current, state.firstDayOfWeek)
-			: getMonthDays(current)
-	const days = withoutHiddenDays(rawDays, state.hiddenDays)
-	const firstDay = days.at(0)
 	const colTemplate = `64px repeat(${state.resources.length}, minmax(80px, 1fr))`
 	const viewHeaderSlot = buildSlotProps(
 		options.slotProps,
@@ -240,55 +365,17 @@ const VerticalResourceDayGrid = ({
 				data-sticky-inset={isSticky ? 'top' : undefined}
 				style={viewHeaderSlot.style}
 			>
-				<div
-					data-ilamy-part="time-grid-header-row"
-					style={{ gridTemplateColumns: colTemplate }}
-				>
-					<div
-						className={dayHeaderSlot.className}
-						data-ilamy-part="header-corner"
-						data-sticky="true"
-						data-sticky-inset="left"
-						style={dayHeaderSlot.style}
-					>
-						{mode === 'week' && options.weekNumbers !== false && (
-							<WeekNumberCorner
-								day={firstDay}
-								locale={state.locale}
-								options={options}
-								weekLabel={actions.t('week')}
-							/>
-						)}
-					</div>
-					{state.resources.map((resource) => {
-						const slotProps = buildSlotProps(
-							options.slotProps,
-							'resourceHeader',
-							actions.ownerState,
-							undefined,
-							{
-								backgroundColor: resource.backgroundColor,
-								color: resource.color,
-							}
-						)
-						return (
-							<div
-								className={slotProps.className}
-								data-ilamy-slot="resource-header"
-								data-resource-id={String(resource.id)}
-								data-testid={rendererKeys.testId.resourceHeader(resource.id)}
-								key={resource.id}
-								style={slotProps.style}
-							>
-								<ResourceHeaderContent
-									controller={controller}
-									options={options}
-									resource={resource}
-								/>
-							</div>
-						)
-					})}
-				</div>
+				<DailyResourceHeaderRow
+					actions={actions}
+					colTemplate={colTemplate}
+					controller={controller}
+					dayHeaderSlot={dayHeaderSlot}
+					firstDay={firstDay}
+					locale={state.locale}
+					mode={mode}
+					options={options}
+					resources={state.resources}
+				/>
 			</div>
 
 			<div
@@ -352,13 +439,15 @@ const VerticalResourceDayGrid = ({
 					})}
 				</div>
 
-				{state.resources.map((resource) => (
+				{state.resources.map((resource, colIdx) => (
 					<VerticalResourceDayColumn
 						actions={actions}
+						colIdx={colIdx}
 						controller={controller}
 						days={days}
 						dragPreviewEvent={dragPreviewEvent}
 						formatters={formatters}
+						gridNav={dailyNav}
 						key={resource.id}
 						options={options}
 						resource={resource}
@@ -432,6 +521,8 @@ const DailyResourceDayCell = ({
 	resource,
 	effHours,
 	timezone,
+	locale,
+	keyboardProps,
 	options,
 	actions,
 }: {
@@ -440,6 +531,8 @@ const DailyResourceDayCell = ({
 	resource: Resource
 	effHours: BusinessHours | BusinessHours[] | undefined
 	timezone: string
+	locale: string
+	keyboardProps: GridCellKeyboardProps
 	options: DomCalendarOptions
 	actions: RendererActions
 }) => {
@@ -452,14 +545,16 @@ const DailyResourceDayCell = ({
 			actions,
 		})
 	return (
-		// biome-ignore lint/a11y/useKeyWithClickEvents: cell click action paired with New button
 		<div
+			aria-label={formatDayCellAriaLabel(day, locale, resource.title)}
 			className={cellSlot.className}
 			data-all-day="true"
 			data-cell="true"
 			data-date={dayKey(day)}
 			data-disabled={isDisabled ? 'true' : 'false'}
 			data-end={toUtcIso(cellEnd)}
+			data-grid-col={keyboardProps['data-grid-col']}
+			data-grid-row={keyboardProps['data-grid-row']}
 			data-ilamy-slot="cell"
 			data-last-row={isLastRow ? 'true' : undefined}
 			data-non-business={isNonBusiness ? 'true' : undefined}
@@ -469,14 +564,20 @@ const DailyResourceDayCell = ({
 			onClick={() => {
 				handleCalendarCellClick(options, actions, cellInfo, timezone)
 			}}
+			onFocus={keyboardProps.onFocus}
+			onKeyDown={keyboardProps.onKeyDown}
+			role="group"
 			style={cellSlot.style}
+			tabIndex={keyboardProps.tabIndex}
 		/>
 	)
 }
 
 const VerticalResourceDayColumn = ({
 	resource,
+	colIdx,
 	days,
+	gridNav,
 	controller,
 	options,
 	actions,
@@ -485,7 +586,9 @@ const VerticalResourceDayColumn = ({
 	dragPreviewEvent,
 }: {
 	resource: Resource
+	colIdx: number
 	days: ZonedDate[]
+	gridNav: ReturnType<typeof useGridKeyboardNavigation>
 	controller: HeadlessCalendarController
 	options: DomCalendarOptions
 	actions: RendererActions
@@ -512,18 +615,36 @@ const VerticalResourceDayColumn = ({
 			data-resource-id={String(resource.id)}
 			style={{ height: `${days.length * HOUR_ROW_HEIGHT_PX}px` }}
 		>
-			{days.map((day, dayIdx) => (
-				<DailyResourceDayCell
-					actions={actions}
-					day={day}
-					effHours={effHours}
-					isLastRow={dayIdx === days.length - 1}
-					key={dayKey(day)}
-					options={options}
-					resource={resource}
-					timezone={state.timezone}
-				/>
-			))}
+			{days.map((day, dayIdx) => {
+				const cellStart = startOf(day, 'day')
+				const cellInfo: CellInfo = {
+					start: toOffsetIso(cellStart),
+					end: toOffsetIso(add(cellStart, 1, 'day')),
+					allDay: true,
+					resource,
+				}
+				return (
+					<DailyResourceDayCell
+						actions={actions}
+						day={day}
+						effHours={effHours}
+						isLastRow={dayIdx === days.length - 1}
+						key={dayKey(day)}
+						keyboardProps={gridNav.getCellKeyboardProps(dayIdx, colIdx, () =>
+							handleCalendarCellClick(
+								options,
+								actions,
+								cellInfo,
+								state.timezone
+							)
+						)}
+						locale={state.locale}
+						options={options}
+						resource={resource}
+						timezone={state.timezone}
+					/>
+				)
+			})}
 
 			<div data-ilamy-part="events-layer">
 				{positioned.map((item) => (
@@ -1183,6 +1304,7 @@ const TimeGridAllDayRow = ({
 	columns,
 	colTemplate,
 	dragPreviewEvent,
+	gridNav,
 	controller,
 	options,
 	actions,
@@ -1191,6 +1313,7 @@ const TimeGridAllDayRow = ({
 	columns: TimeGridColumnViewModel[]
 	colTemplate: string
 	dragPreviewEvent?: DomCalendarEvent | null
+	gridNav: ReturnType<typeof useGridKeyboardNavigation>
 	controller: HeadlessCalendarController
 	options: DomCalendarOptions
 	actions: RendererActions
@@ -1261,15 +1384,31 @@ const TimeGridAllDayRow = ({
 						options={options}
 					/>
 				)
+				const keyboardProps = gridNav.getCellKeyboardProps(0, idx, () =>
+					handleCalendarCellClick(options, actions, cellInfo, state.timezone)
+				)
 				return (
-					// biome-ignore lint/a11y/useKeyWithClickEvents: all-day cell creation paired with New button
 					<div
+						aria-label={appendCellContentLabels(
+							formatAllDayCellAriaLabel(
+								col.day,
+								actions.t('allDay'),
+								state.locale,
+								col.resource?.title
+							),
+							{
+								hiddenCount: cellLayout?.hiddenCount,
+								moreLabel: actions.t('more'),
+							}
+						)}
 						className={cellSlot.className}
 						data-all-day="true"
 						data-cell="true"
 						data-date={dayKey(col.day)}
 						data-disabled={isDisabled ? 'true' : 'false'}
 						data-end={toUtcIso(dayEnd)}
+						data-grid-col={keyboardProps['data-grid-col']}
+						data-grid-row={keyboardProps['data-grid-row']}
 						data-ilamy-part="all-day-cell"
 						data-ilamy-slot="cell"
 						data-last-col={idx === columns.length - 1 ? 'true' : undefined}
@@ -1296,7 +1435,11 @@ const TimeGridAllDayRow = ({
 								state.timezone
 							)
 						}}
+						onFocus={keyboardProps.onFocus}
+						onKeyDown={keyboardProps.onKeyDown}
+						role="group"
 						style={cellSlot.style}
+						tabIndex={keyboardProps.tabIndex}
 					>
 						<HorizontalCellContent
 							cellLayout={cellLayout}
@@ -1441,6 +1584,9 @@ const TimeGridSlotCell = ({
 	isLastRow,
 	effHours,
 	timezone,
+	locale,
+	timeFormat,
+	keyboardProps,
 	options,
 	actions,
 }: {
@@ -1453,6 +1599,9 @@ const TimeGridSlotCell = ({
 	isLastRow: boolean
 	effHours: BusinessHours | BusinessHours[] | undefined
 	timezone: string
+	locale: string
+	timeFormat: '12-hour' | '24-hour'
+	keyboardProps: GridCellKeyboardProps
 	options: DomCalendarOptions
 	actions: RendererActions
 }) => {
@@ -1468,16 +1617,24 @@ const TimeGridSlotCell = ({
 		options,
 		actions,
 	})
+	const slotStart = withTime(col.day, { hour: hourNum, minute, second: 0 })
 
 	return (
-		// biome-ignore lint/a11y/useKeyWithClickEvents: cell selection triggers create dialog
 		<div
+			aria-label={formatTimeSlotAriaLabel(
+				slotStart,
+				timeFormat,
+				locale,
+				col.resource?.title
+			)}
 			className={meta.cellSlot.className}
 			data-all-day="false"
 			data-cell="true"
 			data-date={dayKey(col.day)}
 			data-disabled={meta.isDisabled}
 			data-end={meta.dataEnd}
+			data-grid-col={keyboardProps['data-grid-col']}
+			data-grid-row={keyboardProps['data-grid-row']}
 			data-hour={String(hourNum).padStart(2, '0')}
 			data-hour-end={meta.hourEnd}
 			data-ilamy-part="time-slot"
@@ -1498,19 +1655,211 @@ const TimeGridSlotCell = ({
 			onClick={() => {
 				handleCalendarCellClick(options, actions, meta.cellInfo, timezone)
 			}}
+			onFocus={keyboardProps.onFocus}
+			onKeyDown={keyboardProps.onKeyDown}
+			role="group"
 			style={meta.cellSlot.style}
+			tabIndex={keyboardProps.tabIndex}
 		/>
 	)
 }
 
+const resolveColumnPreviewItems = (
+	dragPreviewEvent: DomCalendarEvent | null,
+	col: TimeGridColumnViewModel,
+	hours: ZonedDate[],
+	minEventDurationHours: number
+) => {
+	if (!dragPreviewEvent || dragPreviewEvent.allDay) return []
+	const matchesColResource =
+		!col.resource ||
+		String(dragPreviewEvent.resourceId ?? '') === String(col.resource.id)
+	if (!matchesColResource) return []
+	const colHours = hours.map((hour) =>
+		withTime(col.day, { hour: hour.hour, minute: 0, second: 0 })
+	)
+	return layoutVertical({
+		events: [dragPreviewEvent],
+		days: colHours,
+		gridType: 'hour',
+		minEventDurationUnits: minEventDurationHours,
+	})
+}
+
+const renderColumnSlotCells = ({
+	col,
+	colIdx,
+	hours,
+	slotsPerHour,
+	slotMinutes,
+	slotHeightPx,
+	showAllDayRow,
+	effHours,
+	gridNav,
+	timezone,
+	locale,
+	options,
+	actions,
+}: {
+	col: TimeGridColumnViewModel
+	colIdx: number
+	hours: ZonedDate[]
+	slotsPerHour: number
+	slotMinutes: number
+	slotHeightPx: number
+	showAllDayRow: boolean
+	effHours: BusinessHours | BusinessHours[] | undefined
+	gridNav: ReturnType<typeof useGridKeyboardNavigation>
+	timezone: string
+	locale: string
+	options: DomCalendarOptions
+	actions: RendererActions
+}) =>
+	hours.flatMap((hour, hourIdx) =>
+		Array.from({ length: slotsPerHour }, (_, sub) => {
+			const minute = sub * slotMinutes
+			const rowIdx = (showAllDayRow ? 1 : 0) + hourIdx * slotsPerHour + sub
+			const slotStart = withTime(col.day, {
+				hour: hour.hour,
+				minute,
+				second: 0,
+			})
+			const cellInfo: CellInfo = {
+				start: toOffsetIso(slotStart),
+				end: toOffsetIso(add(slotStart, slotMinutes, 'minute')),
+				allDay: false,
+				resource: col.resource,
+			}
+			return (
+				<TimeGridSlotCell
+					actions={actions}
+					col={col}
+					effHours={effHours}
+					hourNum={hour.hour}
+					isHourEnd={sub === slotsPerHour - 1}
+					isLastRow={hourIdx === hours.length - 1 && sub === slotsPerHour - 1}
+					key={rendererKeys.key.hourMinute(hour.hour, minute)}
+					keyboardProps={gridNav.getCellKeyboardProps(rowIdx, colIdx, () =>
+						handleCalendarCellClick(options, actions, cellInfo, timezone)
+					)}
+					locale={locale}
+					minute={minute}
+					options={options}
+					slotHeightPx={slotHeightPx}
+					slotMinutes={slotMinutes}
+					timeFormat={options.timeFormat ?? '12-hour'}
+					timezone={timezone}
+				/>
+			)
+		})
+	)
+
+const TimeGridEventsLayer = ({
+	col,
+	hoursCount,
+	hourRowHeightPx,
+	previewItems,
+	timezone,
+	controller,
+	options,
+	actions,
+	formatters,
+}: {
+	col: TimeGridColumnViewModel
+	hoursCount: number
+	hourRowHeightPx: number
+	previewItems: ReturnType<typeof layoutVertical>
+	timezone: string
+	controller: HeadlessCalendarController
+	options: DomCalendarOptions
+	actions: RendererActions
+	formatters: CalendarFormatters
+}) => (
+	<div data-ilamy-part="events-layer">
+		{col.positionedEvents.map((item) => {
+			const barHeightPx = (item.height / 100) * hoursCount * hourRowHeightPx
+			const colStart = startOf(col.day, 'day')
+			const colEnd = add(colStart, 1, 'day')
+			const { evStart, evEnd, segStart, segEnd } = clipSegmentIsoRange({
+				eventStart: item.event.start,
+				eventEnd: item.event.end,
+				timezone,
+				rowStart: colStart,
+				rowEnd: colEnd,
+			})
+			return (
+				<EventBar
+					actions={actions}
+					axis="vertical"
+					compact={barHeightPx <= 40}
+					controller={controller}
+					event={item.event as DomCalendarEvent}
+					formatters={formatters}
+					key={item.event.id}
+					options={options}
+					segEnd={segEnd}
+					segStart={segStart}
+					segment={{
+						isStart:
+							!item.isTruncatedStart &&
+							(!evStart || isSameDay(col.day, evStart)),
+						isEnd:
+							!item.isTruncatedEnd &&
+							(!evEnd || isSameDay(col.day, add(evEnd, -1, 'millisecond'))),
+					}}
+					style={{
+						...getVerticalBarStyle(item),
+						position: 'absolute',
+						pointerEvents: 'auto',
+						paddingInline: '1px',
+						zIndex: item.zIndex !== undefined ? String(item.zIndex) : undefined,
+					}}
+				/>
+			)
+		})}
+		{previewItems.map((item) => (
+			<EventBar
+				actions={actions}
+				axis="vertical"
+				controller={controller}
+				event={item.event as DomCalendarEvent}
+				formatters={formatters}
+				isPreview
+				key={rendererKeys.key.previewEvent(
+					item.event.id,
+					item.top,
+					item.height
+				)}
+				options={options}
+				style={{
+					...getVerticalBarStyle(item),
+					position: 'absolute',
+					padding: '1px',
+					zIndex: '25',
+					pointerEvents: 'none',
+				}}
+			/>
+		))}
+	</div>
+)
+
+interface TimeGridColumnLayout {
+	firstHourNum: number
+	lastHourNum: number
+	slotMinutes: number
+	slotsPerHour: number
+	slotHeightPx: number
+	hourRowHeightPx: number
+	minEventDurationHours: number
+	showAllDayRow: boolean
+}
+
 const TimeGridColumn = ({
 	col,
+	colIdx,
 	hours,
-	firstHourNum,
-	lastHourNum,
-	slotMinutes,
-	slotsPerHour,
-	slotHeightPx,
+	layout,
+	gridNav,
 	dragPreviewEvent,
 	mode,
 	showNowDot,
@@ -1520,12 +1869,10 @@ const TimeGridColumn = ({
 	formatters,
 }: {
 	col: TimeGridColumnViewModel
+	colIdx: number
 	hours: ZonedDate[]
-	firstHourNum: number
-	lastHourNum: number
-	slotMinutes: number
-	slotsPerHour: number
-	slotHeightPx: number
+	layout: TimeGridColumnLayout
+	gridNav: ReturnType<typeof useGridKeyboardNavigation>
 	dragPreviewEvent: DomCalendarEvent | null
 	mode: 'day' | 'week' | 'month'
 	showNowDot: boolean
@@ -1536,118 +1883,50 @@ const TimeGridColumn = ({
 }) => {
 	const state = controller.getState()
 	const effHours = resolveEffectiveBusinessHours(options, col.resource)
-	const colHours = hours.map((hour) =>
-		withTime(col.day, { hour: hour.hour, minute: 0, second: 0 })
+	const previewItems = resolveColumnPreviewItems(
+		dragPreviewEvent,
+		col,
+		hours,
+		layout.minEventDurationHours
 	)
-	const matchesColResource =
-		!col.resource ||
-		String(dragPreviewEvent?.resourceId ?? '') === String(col.resource.id)
-	const previewItems =
-		dragPreviewEvent && !dragPreviewEvent.allDay && matchesColResource
-			? layoutVertical({
-					events: [dragPreviewEvent],
-					days: colHours,
-					gridType: 'hour',
-				})
-			: []
 
 	return (
 		<div
 			data-date={dayKey(col.day)}
-			data-first-hour={String(firstHourNum)}
+			data-first-hour={String(layout.firstHourNum)}
 			data-ilamy-part="time-col"
-			data-last-hour={String(lastHourNum)}
+			data-last-hour={String(layout.lastHourNum)}
 			data-resource-id={col.resource ? String(col.resource.id) : undefined}
 			data-time-column="true"
-			style={{ height: `${hours.length * HOUR_ROW_HEIGHT_PX}px` }}
+			style={{ height: `${hours.length * layout.hourRowHeightPx}px` }}
 		>
-			{hours.flatMap((hour, hourIdx) =>
-				Array.from({ length: slotsPerHour }, (_, sub) => (
-					<TimeGridSlotCell
-						actions={actions}
-						col={col}
-						effHours={effHours}
-						hourNum={hour.hour}
-						isHourEnd={sub === slotsPerHour - 1}
-						isLastRow={hourIdx === hours.length - 1 && sub === slotsPerHour - 1}
-						key={rendererKeys.key.hourMinute(hour.hour, sub * slotMinutes)}
-						minute={sub * slotMinutes}
-						options={options}
-						slotHeightPx={slotHeightPx}
-						slotMinutes={slotMinutes}
-						timezone={state.timezone}
-					/>
-				))
-			)}
+			{renderColumnSlotCells({
+				col,
+				colIdx,
+				hours,
+				slotsPerHour: layout.slotsPerHour,
+				slotMinutes: layout.slotMinutes,
+				slotHeightPx: layout.slotHeightPx,
+				showAllDayRow: layout.showAllDayRow,
+				effHours,
+				gridNav,
+				timezone: state.timezone,
+				locale: state.locale,
+				options,
+				actions,
+			})}
 
-			<div data-ilamy-part="events-layer">
-				{col.positionedEvents.map((item) => {
-					const barHeightPx =
-						(item.height / 100) * hours.length * HOUR_ROW_HEIGHT_PX
-					const colStart = startOf(col.day, 'day')
-					const colEnd = add(colStart, 1, 'day')
-					const { evStart, evEnd, segStart, segEnd } = clipSegmentIsoRange({
-						eventStart: item.event.start,
-						eventEnd: item.event.end,
-						timezone: state.timezone,
-						rowStart: colStart,
-						rowEnd: colEnd,
-					})
-					return (
-						<EventBar
-							actions={actions}
-							axis="vertical"
-							compact={barHeightPx <= 40}
-							controller={controller}
-							event={item.event as DomCalendarEvent}
-							formatters={formatters}
-							key={item.event.id}
-							options={options}
-							segEnd={segEnd}
-							segStart={segStart}
-							segment={{
-								isStart:
-									!item.isTruncatedStart &&
-									(!evStart || isSameDay(col.day, evStart)),
-								isEnd:
-									!item.isTruncatedEnd &&
-									(!evEnd || isSameDay(col.day, add(evEnd, -1, 'millisecond'))),
-							}}
-							style={{
-								...getVerticalBarStyle(item),
-								position: 'absolute',
-								pointerEvents: 'auto',
-								paddingInline: '1px',
-								zIndex:
-									item.zIndex !== undefined ? String(item.zIndex) : undefined,
-							}}
-						/>
-					)
-				})}
-				{previewItems.map((item) => (
-					<EventBar
-						actions={actions}
-						axis="vertical"
-						controller={controller}
-						event={item.event as DomCalendarEvent}
-						formatters={formatters}
-						isPreview
-						key={rendererKeys.key.previewEvent(
-							item.event.id,
-							item.top,
-							item.height
-						)}
-						options={options}
-						style={{
-							...getVerticalBarStyle(item),
-							position: 'absolute',
-							padding: '1px',
-							zIndex: '25',
-							pointerEvents: 'none',
-						}}
-					/>
-				))}
-			</div>
+			<TimeGridEventsLayer
+				actions={actions}
+				col={col}
+				controller={controller}
+				formatters={formatters}
+				hourRowHeightPx={layout.hourRowHeightPx}
+				hoursCount={hours.length}
+				options={options}
+				previewItems={previewItems}
+				timezone={state.timezone}
+			/>
 
 			<NowLine
 				actions={actions}
@@ -1668,6 +1947,7 @@ const TimeAxisColumn = ({
 	hours,
 	hasToday,
 	currentHour,
+	hourRowHeightPx,
 	options,
 	actions,
 	formatters,
@@ -1675,6 +1955,7 @@ const TimeAxisColumn = ({
 	hours: ZonedDate[]
 	hasToday: boolean
 	currentHour: number
+	hourRowHeightPx: number
 	options: DomCalendarOptions
 	actions: RendererActions
 	formatters: CalendarFormatters
@@ -1692,7 +1973,7 @@ const TimeAxisColumn = ({
 				data-hour={String(hour.hour).padStart(2, '0')}
 				data-ilamy-part="time-axis-hour"
 				key={rendererKeys.key.timeAxisHour(hour.hour, index)}
-				style={{ height: `${HOUR_ROW_HEIGHT_PX}px` }}
+				style={{ height: `${hourRowHeightPx}px` }}
 			>
 				{options.slots?.hour ? (
 					<SlotHost
@@ -1720,6 +2001,12 @@ const buildVerticalGridViewModel = (
 	visibleEvents: DomCalendarEvent[]
 ) => {
 	const state = controller.getState()
+	const { slotMinutes, slotsPerHour, slotHeightPx, hourRowHeightPx } =
+		resolveVerticalTimeGridRowMetrics(options.slotDuration)
+	const minEventDurationHours = resolveVerticalMinEventHours(
+		options.verticalEventMinHeight,
+		hourRowHeightPx
+	)
 	const model = buildTimeGridViewModel({
 		mode,
 		currentDate: current,
@@ -1734,6 +2021,7 @@ const buildVerticalGridViewModel = (
 		slotMinTime: options.slotMinTime,
 		slotMaxTime: options.slotMaxTime,
 		nowIndicator: options.nowIndicator,
+		minEventDurationUnits: minEventDurationHours,
 	})
 	const colMinPx = state.resources.length > 0 ? 80 : 0
 	const colMinWidth = `${colMinPx}px`
@@ -1741,17 +2029,131 @@ const buildVerticalGridViewModel = (
 		colMinPx > 0
 			? `max(100%, ${64 + model.columns.length * colMinPx}px)`
 			: '100%'
-	const slotMinutes = options.slotDuration ?? 60
-	const slotsPerHour = Math.max(1, 60 / slotMinutes)
 	return {
 		model,
 		colTemplate: `64px repeat(${model.columns.length}, minmax(${colMinWidth}, 1fr))`,
 		frameMinWidth,
 		slotMinutes,
 		slotsPerHour,
-		slotHeightPx: HOUR_ROW_HEIGHT_PX / slotsPerHour,
+		slotHeightPx,
+		hourRowHeightPx,
+		minEventDurationHours,
 		firstHourNum: model.hours.at(0)?.hour ?? 0,
 		lastHourNum: (model.hours.at(-1)?.hour ?? 23) + 1,
+	}
+}
+
+const resolveInitialTimeGridCell = ({
+	columns,
+	hours,
+	firstTodayColIdx,
+	anchorDayKey,
+	slotsPerHour,
+	options,
+	timezone,
+	showAllDayRow,
+}: {
+	columns: TimeGridColumnViewModel[]
+	hours: ZonedDate[]
+	firstTodayColIdx: number
+	anchorDayKey: string
+	slotsPerHour: number
+	options: DomCalendarOptions
+	timezone: string
+	showAllDayRow: boolean
+}) => {
+	const anchorColIdx = columns.findIndex((c) => dayKey(c.day) === anchorDayKey)
+	const col =
+		firstTodayColIdx >= 0 ? firstTodayColIdx : Math.max(0, anchorColIdx)
+	const row = resolveInitialTimeRow({
+		hours,
+		slotsPerHour,
+		scrollTime: options.scrollTime,
+		scrollToNow: options.scrollToNow,
+		timezone,
+		hasAllDayRow: showAllDayRow,
+	})
+	return { row, col }
+}
+
+const useVerticalTimeGridSetup = ({
+	mode,
+	current,
+	scrollRequest,
+	controller,
+	options,
+	actions,
+	visibleEvents,
+}: {
+	mode: 'day' | 'week'
+	current: ZonedDate
+	scrollRequest?: ScrollRequest
+	controller: HeadlessCalendarController
+	options: DomCalendarOptions
+	actions: RendererActions
+	visibleEvents: DomCalendarEvent[]
+}) => {
+	const viewportRef = useRef<HTMLDivElement>(null)
+	const gridFrameRef = useRef<HTMLDivElement>(null)
+	const state = controller.getState()
+	const grid = buildVerticalGridViewModel(
+		mode,
+		current,
+		controller,
+		options,
+		visibleEvents
+	)
+	const isSticky = options.stickyViewHeader !== false
+	const showAllDayRow = options.allDaySlot !== false
+	const firstTodayColIdx = grid.model.columns.findIndex((c) => c.isToday)
+	const anchorDayKey = dayKey(current)
+	const initialCell = resolveInitialTimeGridCell({
+		columns: grid.model.columns,
+		hours: grid.model.hours,
+		firstTodayColIdx,
+		anchorDayKey,
+		slotsPerHour: grid.slotsPerHour,
+		options,
+		timezone: state.timezone,
+		showAllDayRow,
+	})
+	const hasResourceAxis = actions.ownerState.hasResourceAxis
+	const timeGridNav = useGridKeyboardNavigation({
+		containerRef: hasResourceAxis ? viewportRef : gridFrameRef,
+		mode: 'time-grid',
+		rowCount:
+			(showAllDayRow ? 1 : 0) + grid.model.hours.length * grid.slotsPerHour,
+		colCount: grid.model.columns.length,
+		initialCell,
+		currentPeriodKey: `${mode}:${anchorDayKey}:${grid.slotMinutes}`,
+		onPrevPeriod: () => controller.prevPeriod(),
+		onNextPeriod: () => controller.nextPeriod(),
+	})
+
+	useStickyInsets(
+		viewportRef,
+		`time:${mode}:${state.currentDate}:${isSticky}:${showAllDayRow}:${state.resources.length}`
+	)
+	useScrollToTime({
+		viewportRef,
+		scrollTime: options.scrollTime,
+		scrollToNow: options.scrollToNow,
+		scrollRequest,
+		enabled: !hasResourceAxis || state.resources.length > 0,
+		scrollKey: `${mode}:${state.currentDate}:${grid.firstHourNum}-${grid.lastHourNum}:${grid.slotMinutes}`,
+		axis: 'vertical',
+	})
+
+	return {
+		viewportRef,
+		gridFrameRef,
+		state,
+		grid,
+		isSticky,
+		showAllDayRow,
+		firstTodayColIdx,
+		timeGridNav,
+		hasResourceAxis,
 	}
 }
 
@@ -1776,8 +2178,25 @@ const VerticalTimeGrid = ({
 	formatters: CalendarFormatters
 	visibleEvents: DomCalendarEvent[]
 }) => {
-	const viewportRef = useRef<HTMLDivElement>(null)
-	const state = controller.getState()
+	const {
+		viewportRef,
+		gridFrameRef,
+		state,
+		grid,
+		isSticky,
+		showAllDayRow,
+		firstTodayColIdx,
+		timeGridNav,
+		hasResourceAxis,
+	} = useVerticalTimeGridSetup({
+		mode,
+		current,
+		scrollRequest,
+		controller,
+		options,
+		actions,
+		visibleEvents,
+	})
 	const {
 		model,
 		colTemplate,
@@ -1785,35 +2204,13 @@ const VerticalTimeGrid = ({
 		slotMinutes,
 		slotsPerHour,
 		slotHeightPx,
+		hourRowHeightPx,
+		minEventDurationHours,
 		firstHourNum,
 		lastHourNum,
-	} = buildVerticalGridViewModel(
-		mode,
-		current,
-		controller,
-		options,
-		visibleEvents
-	)
-	const isSticky = options.stickyViewHeader !== false
-	const showAllDayRow = options.allDaySlot !== false
+	} = grid
 	const hasToday = model.columns.some((c) => c.isToday)
-	const firstTodayColIdx = model.columns.findIndex((c) => c.isToday)
 	const currentHour = now(state.timezone).hour
-
-	useStickyInsets(
-		viewportRef,
-		`time:${mode}:${state.currentDate}:${options.stickyViewHeader !== false}:${options.allDaySlot !== false}:${state.resources.length}`
-	)
-
-	useScrollToTime({
-		viewportRef,
-		scrollTime: options.scrollTime,
-		scrollToNow: options.scrollToNow,
-		scrollRequest,
-		enabled: !actions.ownerState.hasResourceAxis || state.resources.length > 0,
-		scrollKey: `${mode}:${state.currentDate}:${firstHourNum}-${lastHourNum}`,
-		axis: 'vertical',
-	})
 
 	const viewHeaderSlot = buildSlotProps(
 		options.slotProps,
@@ -1846,11 +2243,23 @@ const VerticalTimeGrid = ({
 					controller={controller}
 					dragPreviewEvent={dragPreviewEvent}
 					formatters={formatters}
+					gridNav={timeGridNav}
 					options={options}
 				/>
 			)}
 		</div>
 	)
+
+	const colLayout: TimeGridColumnLayout = {
+		firstHourNum,
+		lastHourNum,
+		slotMinutes,
+		slotsPerHour,
+		slotHeightPx,
+		hourRowHeightPx,
+		minEventDurationHours,
+		showAllDayRow,
+	}
 
 	const gridBody = (
 		<div
@@ -1862,6 +2271,7 @@ const VerticalTimeGrid = ({
 				currentHour={currentHour}
 				formatters={formatters}
 				hasToday={hasToday}
+				hourRowHeightPx={hourRowHeightPx}
 				hours={model.hours}
 				options={options}
 			/>
@@ -1870,25 +2280,23 @@ const VerticalTimeGrid = ({
 				<TimeGridColumn
 					actions={actions}
 					col={col}
+					colIdx={colIdx}
 					controller={controller}
 					dragPreviewEvent={dragPreviewEvent}
-					firstHourNum={firstHourNum}
 					formatters={formatters}
+					gridNav={timeGridNav}
 					hours={model.hours}
 					key={rendererKeys.key.weekdayCol('col', colIdx)}
-					lastHourNum={lastHourNum}
+					layout={colLayout}
 					mode={mode}
 					options={options}
 					showNowDot={colIdx === firstTodayColIdx}
-					slotHeightPx={slotHeightPx}
-					slotMinutes={slotMinutes}
-					slotsPerHour={slotsPerHour}
 				/>
 			))}
 		</div>
 	)
 
-	if (actions.ownerState.hasResourceAxis) {
+	if (hasResourceAxis) {
 		return (
 			<div
 				data-ilamy-slot="grid-scroll"
@@ -1907,7 +2315,7 @@ const VerticalTimeGrid = ({
 	}
 
 	return (
-		<div data-ilamy-part="time-grid-regular-frame">
+		<div data-ilamy-part="time-grid-regular-frame" ref={gridFrameRef}>
 			{gridHeader}
 			<div
 				data-ilamy-slot="grid-scroll"

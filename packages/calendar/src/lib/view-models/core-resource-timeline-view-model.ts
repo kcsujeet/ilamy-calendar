@@ -2,17 +2,17 @@ import type {
 	BusinessHours,
 	CalendarEvent,
 	Resource,
-} from '../../types/calendar.types'
+} from '@/types/calendar.types'
 import {
 	getMonthDays,
 	getWeekDays,
 	withoutHiddenDays,
-} from '../../utils/core-date-grid.utils'
-import { getResourceEvents } from '../../utils/core-resource-filter.utils'
+} from '@/utils/core-date-grid.utils'
+import { getResourceEvents } from '@/utils/core-resource-filter.utils'
 import {
 	collectResourceBusinessHours,
 	getViewHours,
-} from '../../utils/core-view-hours.utils'
+} from '@/utils/core-view-hours.utils'
 import {
 	add,
 	isSameDay,
@@ -20,7 +20,7 @@ import {
 	startOf,
 	withTime,
 	type ZonedDate,
-} from '../../utils/temporal'
+} from '@/utils/temporal'
 import { MS_PER_HOUR, wallClockMs } from '../layout/core-layout-columns.utils'
 import {
 	type HorizontalLayoutResult,

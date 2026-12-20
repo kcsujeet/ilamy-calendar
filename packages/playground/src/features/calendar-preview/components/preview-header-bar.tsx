@@ -1,12 +1,12 @@
-import { CardHeader } from '../../../components/ui/card'
+import { CardHeader } from '@/components/ui/card'
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from '../../../components/ui/select'
-import { cn } from '../../../lib/utils'
+} from '@/components/ui/select'
+import { cn } from '@/lib/utils'
 import {
 	COMPONENT_LIBRARY_OPTIONS,
 	CSS_MODE_OPTIONS,
@@ -15,7 +15,7 @@ import {
 	FRAMEWORK_OPTIONS,
 	type FrameworkId,
 	getComponentLibraryIncompatibility,
-} from '../../../types/settings-form.types'
+} from '@/types/settings-form.types'
 
 interface PreviewHeaderBarProps {
 	framework: FrameworkId

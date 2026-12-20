@@ -1,8 +1,8 @@
 import { useFormContext, useWatch } from 'react-hook-form'
-import { FormButtonGroup } from '../../../components/form/form-button-group'
-import { FormCheckbox } from '../../../components/form/form-checkbox'
-import { FormSelect } from '../../../components/form/form-select'
-import type { PlaygroundSettings } from '../../../types/settings-form.types'
+import { FormButtonGroup } from '@/components/form/form-button-group'
+import { FormCheckbox } from '@/components/form/form-checkbox'
+import { FormSelect } from '@/components/form/form-select'
+import type { PlaygroundSettings } from '@/types/settings-form.types'
 import {
 	AGENDA_WINDOW_OPTIONS,
 	DAY_MAX_EVENTS_OPTIONS,

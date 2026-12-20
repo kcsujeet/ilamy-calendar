@@ -1,8 +1,4 @@
-import {
-	fromFields,
-	resolveZone,
-	type ZonedDate,
-} from '../../../../utils/temporal'
+import { fromFields, resolveZone, type ZonedDate } from '@/utils/temporal'
 
 /**
  * Converts a `ZonedDate` to a "Floating Time" `Date` representation: a UTC

@@ -8,7 +8,7 @@ import {
 	toOffsetIso,
 	toUtcIso,
 	type ZonedDate,
-} from '../../../utils/temporal'
+} from '@/utils/temporal'
 import { recurrenceICalProperties } from './ical'
 
 const localDay = (day: string, time = '00:00:00.000'): ZonedDate => {

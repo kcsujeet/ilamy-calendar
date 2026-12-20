@@ -13,11 +13,8 @@ import {
 import { createRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { Frequency } from 'rrule'
-import {
-	createCalendarController,
-	type HeaderSlotContext,
-} from '../../../index'
-import { recurrencePlugin } from '../../plugins/recurrence'
+import { createCalendarController, type HeaderSlotContext } from '@/index'
+import { recurrencePlugin } from '@/features/plugins/recurrence'
 import { IlamyCalendar, useIlamyCalendarContext } from './index'
 import { CalendarTestProvider } from './testing/index'
 import type { IlamyCalendarApi } from './types'

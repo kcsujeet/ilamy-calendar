@@ -17,12 +17,12 @@ import type {
 	WeekNumberCalculation,
 } from '@ilamy/calendar'
 import type { IlamyPlugin, ReactCalendarSlots } from '@ilamy/calendar/react'
-import type { PlaygroundSettings } from '../../../types/settings-form.types'
+import type { PlaygroundSettings } from '@/types/settings-form.types'
 import {
 	handleDateClick,
 	handleEventClick,
 	handleMoreEventsClick,
-} from '../../../utils/demo-data.utils'
+} from '@/utils/demo-data.utils'
 import {
 	CustomCalendarHeader,
 	CustomCurrentTimeIndicatorSlot,

@@ -1,6 +1,6 @@
 import type { WeekDays } from '@ilamy/calendar'
 import type { AgendaWindow } from '@ilamy/calendar/plugins/agenda'
-import type { ThemeColorMode } from '../../../types/settings-form.types'
+import type { ThemeColorMode } from '@/types/settings-form.types'
 
 export interface SelectOption<T extends string = string> {
 	value: T
@@ -141,13 +141,23 @@ export const TIME_FORMAT_OPTIONS: SelectOption[] = [
 export const SLOT_DURATION_OPTIONS: SelectOption[] = [
 	{ value: '60', label: '60 min' },
 	{ value: '30', label: '30 min' },
+	{ value: '20', label: '20 min' },
 	{ value: '15', label: '15 min' },
+	{ value: '12', label: '12 min' },
+	{ value: '10', label: '10 min' },
+	{ value: '6', label: '6 min' },
+	{ value: '5', label: '5 min' },
 ]
 
 export const SNAP_DURATION_OPTIONS: SelectOption[] = [
 	{ value: '0', label: 'Match slot' },
 	{ value: '30', label: '30 min' },
+	{ value: '20', label: '20 min' },
 	{ value: '15', label: '15 min' },
+	{ value: '12', label: '12 min' },
+	{ value: '10', label: '10 min' },
+	{ value: '6', label: '6 min' },
+	{ value: '5', label: '5 min' },
 ]
 
 export const RESIZABLE_EVENTS_OPTIONS: SelectOption[] = [

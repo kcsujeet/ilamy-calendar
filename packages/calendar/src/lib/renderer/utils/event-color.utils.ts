@@ -1,8 +1,9 @@
-import type { StyleRecord } from '../../../index'
-import { readableTextColor } from '../../../utils/helpers'
+import type { StyleRecord } from '@/index'
+import { readableTextColor } from '@/utils/helpers'
 import type { DomCalendarEvent } from '../types/renderer.types'
 
 const DEFAULT_EVENT_BG = '#2563eb'
+const DEFAULT_LIGHT_EVENT_BG = '#f8fafc'
 const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
 const TAILWIND_COLOR_RE = /(?:^|\s)(?:[a-z0-9-]+:)*(?:bg|text)-/
 const BG_TOKEN_RE = /(?:^|\s)(?:[a-z0-9-]+:)*bg-/
@@ -57,11 +58,17 @@ const applyFallbackBackground = (
 	if (hasBgToken(fg) || hasSlotBg) {
 		return
 	}
-	style.backgroundColor = DEFAULT_EVENT_BG
 	if (fg && !isTailwindToken(fg)) {
+		const trimmed = fg.trim()
+		const needsLightFill =
+			HEX_COLOR_RE.test(trimmed) && readableTextColor(trimmed) === '#ffffff'
+		style.backgroundColor = needsLightFill
+			? DEFAULT_LIGHT_EVENT_BG
+			: DEFAULT_EVENT_BG
 		style.color = fg
 		return
 	}
+	style.backgroundColor = DEFAULT_EVENT_BG
 	if (!fg) {
 		style.color = readableTextColor(DEFAULT_EVENT_BG)
 	}

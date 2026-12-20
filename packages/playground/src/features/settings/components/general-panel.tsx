@@ -1,9 +1,9 @@
 import type { Resource } from '@ilamy/calendar'
-import { cn } from '../../../lib/utils'
+import { cn } from '@/lib/utils'
 import { useFormContext, useWatch } from 'react-hook-form'
-import { FormButtonGroup } from '../../../components/form/form-button-group'
-import { FormSelect } from '../../../components/form/form-select'
-import type { PlaygroundSettings } from '../../../types/settings-form.types'
+import { FormButtonGroup } from '@/components/form/form-button-group'
+import { FormSelect } from '@/components/form/form-select'
+import type { PlaygroundSettings } from '@/types/settings-form.types'
 import {
 	BASE_VIEW_OPTIONS,
 	CALENDAR_HEIGHT_OPTIONS,

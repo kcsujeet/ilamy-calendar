@@ -3,7 +3,7 @@ import type {
 	PublishedChange,
 	PublishedFetch,
 	PublishedRow,
-} from '../../src/published-change'
+} from '@/published-change'
 
 /**
  * Page objects wrap the testids the components emit, so a markup change breaks

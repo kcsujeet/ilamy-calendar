@@ -3,6 +3,7 @@
 	"compilerOptions": {
 		"types": ["bun"],
 		"paths": {
+			"@/*": ["./src/*"],
 			"@ilamy/calendar": ["./src/index.ts"],
 			"@ilamy/calendar/react": ["./src/adapters/react.ts"],
 			"@ilamy/calendar/testing": ["./src/testing/index.tsx"]

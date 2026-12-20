@@ -6,7 +6,7 @@ import {
 	applyScrollRequestIfNew,
 	type ScrollRequest,
 	type ScrollToTimeAxis,
-} from '../../../utils/scroll-to-time-dom.utils'
+} from '@/utils/scroll-to-time-dom.utils'
 
 export type { ScrollRequest }
 

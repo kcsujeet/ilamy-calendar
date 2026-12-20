@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test'
-import { parseDate } from '../../utils/temporal'
+import { parseDate } from '@/utils/temporal'
 import {
 	createCalendarFormatters,
 	formatCalendarHeaderTitle,
 	formatCompactCalendarHeaderTitle,
-} from './utils/format.utils'
+} from './date-time-formatters.utils'
 
-describe('lib/renderer format.utils', () => {
+describe('date-time-formatters.utils', () => {
 	const sampleEvent = {
 		id: 'ev1',
 		title: 'Sync',

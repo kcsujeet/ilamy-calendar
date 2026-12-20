@@ -16,7 +16,8 @@ import {
 	parseDate,
 	type ResourcesFetcher,
 	resolveZone,
-} from '../../../index'
+} from '@/index'
+import { resolveSlotDuration } from '@/utils/helpers'
 import { FloatingScrollbars } from '../components/floating-scrollbars'
 import { SlotHost } from '../components/slot-host'
 import {
@@ -46,7 +47,7 @@ import { handleCalendarEventClick } from '../utils/constraints.utils'
 import {
 	type CalendarFormatters,
 	createCalendarFormatters,
-} from '../utils/format.utils'
+} from '@/utils/date-time-formatters.utils'
 import {
 	useInvalidSlotPropsWarning,
 	useOrientationWithoutResourcesWarning,
@@ -270,7 +271,7 @@ const useCalendarInteractionsBinding = ({
 					disableCellClick: cur.options.disableCellClick,
 					isCellDisabled: cur.options.isCellDisabled,
 					eventAllow: cur.options.eventAllow,
-					slotDurationMinutes: cur.options.slotDuration,
+					slotDurationMinutes: resolveSlotDuration(cur.options.slotDuration),
 					scrollAxis,
 				}
 			},

@@ -20,21 +20,24 @@ import {
 	startOf,
 	toOffsetIso,
 	type ZonedDate,
-} from '../../../../index'
-import { readableTextColor } from '../../../../utils/helpers'
-import { DialogShell } from '../../components/dialog-shell'
-import { DayPickerGrid, PopoverShell } from '../../components/mini-calendar'
-import { PluginSlotHost } from '../../components/plugin-slot-host'
-import { SlotHost } from '../../components/slot-host'
+} from '@/index'
+import { readableTextColor } from '@/utils/helpers'
+import { DialogShell } from '@/lib/renderer/components/dialog-shell'
+import {
+	DayPickerGrid,
+	PopoverShell,
+} from '@/lib/renderer/components/mini-calendar'
+import { PluginSlotHost } from '@/lib/renderer/components/plugin-slot-host'
+import { SlotHost } from '@/lib/renderer/components/slot-host'
 import type {
 	DomCalendarEvent,
 	DomCalendarEventInput,
 	DomCalendarOptions,
 	DomMutationScope,
 	RendererActions,
-} from '../../types/renderer.types'
-import { resolveEffectiveBusinessHours } from '../../utils/constraints.utils'
-import { rendererKeys } from '../../utils/keys.utils'
+} from '@/lib/renderer/types/renderer.types'
+import { resolveEffectiveBusinessHours } from '@/lib/renderer/utils/constraints.utils'
+import { rendererKeys } from '@/lib/renderer/utils/keys.utils'
 
 const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
 
@@ -408,6 +411,11 @@ const EventColorSwatches = ({
 		}
 	}
 
+	const handlePickerChange = (e: Event) => {
+		const val = (e.target as HTMLInputElement).value
+		onPick(val, readableTextColor(val))
+	}
+
 	return (
 		<div>
 			<span data-ilamy-part="form-label">{t('color')}</span>
@@ -429,10 +437,8 @@ const EventColorSwatches = ({
 					aria-label="Custom color picker"
 					data-ilamy-part="color-picker-input"
 					data-testid="event-color-picker"
-					onInput={(e) => {
-						const val = (e.target as HTMLInputElement).value
-						onPick(val, readableTextColor(val))
-					}}
+					onChange={handlePickerChange}
+					onInput={handlePickerChange}
 					type="color"
 					value={toSixDigitHex(bgColor)}
 				/>
@@ -1353,7 +1359,6 @@ export const EventFormDialog = ({
 	if (!dialogState.open) return null
 
 	const title = actions.t(existing ? 'editEvent' : 'createEvent')
-	const subtitle = actions.t(existing ? 'editEventDetails' : 'addNewEvent')
 
 	const { startZoned, displayEndZoned } = resolveDisplayEnd(
 		initialStart,
@@ -1366,7 +1371,6 @@ export const EventFormDialog = ({
 		<DialogShell
 			onClose={onClose}
 			open={dialogState.open}
-			subtitle={subtitle}
 			testId="dom-event-dialog"
 			title={title}
 		>

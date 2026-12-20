@@ -1,5 +1,5 @@
-import type { CalendarEvent } from '../../types/calendar.types'
-import { getWeekDays } from '../../utils/core-date-grid.utils'
+import type { CalendarEvent } from '@/types/calendar.types'
+import { getWeekDays } from '@/utils/core-date-grid.utils'
 import {
 	add,
 	dayKey,
@@ -14,7 +14,7 @@ import {
 	startOf,
 	withZone,
 	type ZonedDate,
-} from '../../utils/temporal'
+} from '@/utils/temporal'
 
 const MONTHS_IN_YEAR = 12
 const DAYS_IN_MINI_CALENDAR = 42

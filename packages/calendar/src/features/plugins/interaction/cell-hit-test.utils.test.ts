@@ -1,10 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test'
-import {
-	dayKey,
-	parseDate,
-	toUtcIso,
-	type ZonedDate,
-} from '../../../utils/temporal'
+import { dayKey, parseDate, toUtcIso, type ZonedDate } from '@/utils/temporal'
 import {
 	cellElementAt,
 	computeSelectionRange,

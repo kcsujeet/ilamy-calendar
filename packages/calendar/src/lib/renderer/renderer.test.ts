@@ -1,19 +1,19 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { resolve } from 'node:path'
 import { Frequency } from 'rrule'
-import { agendaPlugin } from '../../features/plugins/agenda'
-import { exportToICalendar, icalPlugin } from '../../features/plugins/ical'
-import { interactionPlugin } from '../../features/plugins/interaction'
-import { recurrencePlugin } from '../../features/plugins/recurrence'
-import { yearPlugin } from '../../features/plugins/year'
+import { agendaPlugin } from '@/features/plugins/agenda'
+import { exportToICalendar, icalPlugin } from '@/features/plugins/ical'
+import { interactionPlugin } from '@/features/plugins/interaction'
+import { recurrencePlugin } from '@/features/plugins/recurrence'
+import { yearPlugin } from '@/features/plugins/year'
 import type {
 	CalendarPlugin,
 	EventFormSlotContext,
 	EventsChange,
 	HeaderSlotContext,
 	Resource,
-} from '../../index'
-import { now, parseDate, toOffsetIso } from '../../index'
+} from '@/index'
+import { now, parseDate, toOffsetIso } from '@/index'
 import { resolveCommittedDeltas } from './app/mount-calendar'
 import { keepEndAfterStart } from './features/dialogs/event-form-dialog'
 import { mountCalendar } from './index'
@@ -583,11 +583,11 @@ describe('lib/renderer Preact mountCalendar', () => {
 		)
 		expect(dialog).not.toBeNull()
 		const titleId = dialog?.getAttribute('aria-labelledby')
-		const descId = dialog?.getAttribute('aria-describedby')
 		expect(dialog?.querySelector(`#${titleId}`)?.textContent).toBe('Edit Event')
-		expect(dialog?.querySelector(`#${descId}`)?.textContent).toBe(
-			'Edit your event details'
-		)
+		expect(dialog?.getAttribute('aria-describedby')).toBeNull()
+		expect(
+			dialog?.querySelector('[data-ilamy-part="dialog-subtitle"]')
+		).toBeNull()
 
 		cal.destroy()
 	})
@@ -2761,6 +2761,262 @@ cal.destroy();
 			.rawEvents.find((evt) => evt.title === 'Custom Hex Event')
 		expect(created?.backgroundColor).toBe('#1d4ed8')
 		expect(created?.color).toBe('#ffffff')
+
+		cal.destroy()
+	})
+
+	it('applies verticalEventMinHeight in vertical day and week views before overlap clustering', async () => {
+		const container = document.createElement('div')
+		document.body.appendChild(container)
+		const events = [
+			{
+				id: 'short-1',
+				title: 'First 5m',
+				start: '2026-03-10T09:00:00+00:00',
+				end: '2026-03-10T09:05:00+00:00',
+			},
+			{
+				id: 'short-2',
+				title: 'Second 5m',
+				start: '2026-03-10T09:05:00+00:00',
+				end: '2026-03-10T09:10:00+00:00',
+			},
+		]
+
+		const cal = mountCalendar(container, {
+			events,
+			initialDate: '2026-03-10T09:00:00+00:00',
+			initialView: 'week',
+			timezone: 'UTC',
+		})
+		await flushPreact()
+
+		const barWrapper = (id: string) =>
+			container.querySelector<HTMLElement>(`[data-event-id="${id}"]`)
+
+		// Default: 15px floor => (0.25 / 24) * 100%, back-to-back 5m events offset horizontally
+		const defaultFirst = barWrapper('short-1')
+		const defaultSecond = barWrapper('short-2')
+		expect(Number.parseFloat(defaultFirst?.style.height ?? '')).toBeCloseTo(
+			(0.25 / 24) * 100,
+			4
+		)
+		expect(Number.parseFloat(defaultFirst?.style.left ?? '')).toBe(0)
+		expect(Number.parseFloat(defaultSecond?.style.left ?? '')).toBe(25)
+
+		// Custom override: 24px floor => (24 / 60 / 24) * 100%
+		cal.update({ verticalEventMinHeight: 24, initialView: 'day' })
+		await flushPreact()
+		expect(
+			Number.parseFloat(barWrapper('short-1')?.style.height ?? '')
+		).toBeCloseTo((24 / 60 / 24) * 100, 4)
+
+		// Disable floor: 0 => exact proportional 5m height, no overlap offset
+		cal.update({ verticalEventMinHeight: 0 })
+		await flushPreact()
+		expect(
+			Number.parseFloat(barWrapper('short-1')?.style.height ?? '')
+		).toBeCloseTo((5 / 60 / 24) * 100, 4)
+		expect(Number.parseFloat(barWrapper('short-1')?.style.left ?? '')).toBe(0)
+		expect(Number.parseFloat(barWrapper('short-2')?.style.left ?? '')).toBe(0)
+
+		cal.destroy()
+	})
+
+	it('scales vertical hour row heights for finer slotDuration divisors with a 15px slot floor', async () => {
+		const container = document.createElement('div')
+		document.body.appendChild(container)
+		const events = [
+			{
+				id: 'five-min',
+				title: '5m check',
+				start: '2026-03-10T09:00:00+00:00',
+				end: '2026-03-10T09:05:00+00:00',
+			},
+		]
+
+		const cal = mountCalendar(container, {
+			events,
+			initialDate: '2026-03-10T09:00:00+00:00',
+			initialView: 'day',
+			slotDuration: 5,
+			timezone: 'UTC',
+		})
+		await flushPreact()
+
+		const hourSlots = container.querySelectorAll<HTMLElement>(
+			'[data-ilamy-part="time-slot"][data-hour="09"]'
+		)
+		expect(hourSlots.length).toBe(12)
+		expect(hourSlots[0]?.style.height).toBe('15px')
+		expect(
+			container.querySelector<HTMLElement>('[data-ilamy-part="time-axis-hour"]')
+				?.style.height
+		).toBe('180px')
+		expect(
+			container.querySelector<HTMLElement>('[data-time-column="true"]')?.style
+				.height
+		).toBe('4320px')
+		expect(
+			Number.parseFloat(
+				container.querySelector<HTMLElement>('[data-event-id="five-min"]')
+					?.style.height ?? ''
+			)
+		).toBeCloseTo((5 / 60 / 24) * 100, 4)
+
+		cal.update({ slotDuration: 10 })
+		await flushPreact()
+		expect(
+			container.querySelectorAll(
+				'[data-ilamy-part="time-slot"][data-hour="09"]'
+			).length
+		).toBe(6)
+		expect(
+			container.querySelector<HTMLElement>('[data-ilamy-part="time-axis-hour"]')
+				?.style.height
+		).toBe('90px')
+
+		cal.update({ slotDuration: 20 })
+		await flushPreact()
+		expect(
+			container.querySelectorAll(
+				'[data-ilamy-part="time-slot"][data-hour="09"]'
+			).length
+		).toBe(3)
+		expect(
+			container.querySelector<HTMLElement>(
+				'[data-ilamy-part="time-slot"][data-hour="09"]'
+			)?.style.height
+		).toBe('20px')
+		expect(
+			container.querySelector<HTMLElement>('[data-ilamy-part="time-axis-hour"]')
+				?.style.height
+		).toBe('60px')
+
+		for (const slotDuration of [15, 30, 60] as const) {
+			cal.update({ slotDuration })
+			await flushPreact()
+			expect(
+				container.querySelector<HTMLElement>(
+					'[data-ilamy-part="time-axis-hour"]'
+				)?.style.height
+			).toBe('60px')
+		}
+
+		cal.destroy()
+	})
+
+	it('supports roving tabindex, full-date aria-labels, arrow navigation, period flips, and Enter activation across month, week, day, and resource views (#393)', async () => {
+		const container = document.createElement('div')
+		document.body.appendChild(container)
+		const keyEvent = (el: Element, key: string) => {
+			el.dispatchEvent(
+				new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+			)
+		}
+
+		// 1. Month view
+		const cal = mountCalendar(container, {
+			events: [],
+			initialDate: '2026-03-10T09:00:00+00:00',
+			initialView: 'month',
+			timezone: 'UTC',
+			locale: 'en-US',
+		})
+		await flushPreact()
+
+		const monthCells = () =>
+			Array.from(container.querySelectorAll<HTMLElement>('[data-cell="true"]'))
+		expect(monthCells().filter((c) => c.tabIndex === 0).length).toBe(1)
+		const activeMonthCell = monthCells().find((c) => c.tabIndex === 0)
+		expect(activeMonthCell?.getAttribute('data-date')).toBe('2026-03-10')
+		expect(activeMonthCell?.textContent).toContain('March 10, 2026')
+		expect(
+			container.querySelectorAll('[data-cell="true"] [data-ilamy-sr-only]')
+				.length
+		).toBeGreaterThan(0)
+		expect(
+			container.querySelectorAll('[data-ilamy-part="sr-only"]').length
+		).toBe(0)
+
+		activeMonthCell?.focus()
+		if (activeMonthCell) keyEvent(activeMonthCell, 'ArrowRight')
+		await flushPreact()
+		expect(document.activeElement?.getAttribute('data-date')).toBe('2026-03-11')
+
+		if (document.activeElement) keyEvent(document.activeElement, 'ArrowDown')
+		await flushPreact()
+		expect(document.activeElement?.getAttribute('data-date')).toBe('2026-03-18')
+
+		if (document.activeElement) keyEvent(document.activeElement, 'Home')
+		await flushPreact()
+		expect(document.activeElement?.getAttribute('data-grid-col')).toBe('0')
+
+		// Flip from last cell of month to next month
+		const lastCell = monthCells().at(-1)
+		lastCell?.focus()
+		await flushPreact()
+		if (lastCell) keyEvent(lastCell, 'ArrowRight')
+		await flushPreact()
+		expect(cal.controller.getState().currentDate.startsWith('2026-04')).toBe(
+			true
+		)
+
+		// Enter opens event form
+		if (document.activeElement) keyEvent(document.activeElement, 'Enter')
+		await flushPreact()
+		expect(
+			container.querySelector('[data-testid="dom-event-dialog"]')
+		).not.toBeNull()
+		keyEvent(document.body, 'Escape')
+		await flushPreact()
+
+		// 2. Week view with scrollTime landing on 09:00
+		cal.update({
+			initialView: 'week',
+			initialDate: '2026-03-11T09:00:00+00:00',
+			scrollTime: '09:00',
+		})
+		await flushPreact()
+		const weekFocusables = Array.from(
+			container.querySelectorAll<HTMLElement>('[data-cell="true"]')
+		).filter((c) => c.tabIndex === 0)
+		expect(weekFocusables.length).toBe(1)
+		expect(weekFocusables[0]?.getAttribute('data-hour')).toBe('09')
+		expect(weekFocusables[0]?.getAttribute('aria-label')).toContain(
+			'March 11, 2026'
+		)
+		expect(weekFocusables[0]?.getAttribute('aria-label')).toContain('9:00')
+
+		// 3. Day view ArrowRight flips to next day
+		cal.update({ initialView: 'day' })
+		await flushPreact()
+		const dayCell = Array.from(
+			container.querySelectorAll<HTMLElement>('[data-cell="true"]')
+		).find((c) => c.tabIndex === 0)
+		dayCell?.focus()
+		await flushPreact()
+		if (dayCell) keyEvent(dayCell, 'ArrowRight')
+		await flushPreact()
+		expect(cal.controller.getState().currentDate.startsWith('2026-03-12')).toBe(
+			true
+		)
+
+		// 4. Horizontal resource week view announces resource title + date
+		cal.update({
+			initialView: 'week',
+			orientation: 'horizontal',
+			resources: [
+				{ id: 'r1', title: 'Room A' },
+				{ id: 'r2', title: 'Room B' },
+			],
+		})
+		await flushPreact()
+		const resCell = Array.from(
+			container.querySelectorAll<HTMLElement>('[data-cell="true"]')
+		).find((c) => c.tabIndex === 0)
+		expect(resCell?.getAttribute('aria-label')).toContain('Room A')
+		expect(resCell?.getAttribute('aria-label')).toContain('2026')
 
 		cal.destroy()
 	})

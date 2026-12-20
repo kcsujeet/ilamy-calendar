@@ -18,7 +18,7 @@ import {
 	parseDate,
 	type Resource,
 	resolveZone,
-} from '../../../index'
+} from '@/index'
 import type { EventFormDialogState } from '../features/dialogs/event-form-dialog'
 import type { MoreEventsDialogState } from '../features/dialogs/more-events-dialog'
 import type { ScopeDialogState } from '../features/dialogs/recurrence-scope-dialog'

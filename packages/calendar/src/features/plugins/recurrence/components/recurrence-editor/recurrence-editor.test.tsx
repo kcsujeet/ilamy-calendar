@@ -4,12 +4,12 @@ import { fireEvent as rawFireEvent, screen } from '@testing-library/react'
 import { render as preactRender } from 'preact'
 import { act } from 'preact/test-utils'
 import { RRule } from 'rrule'
-import type { RRuleOptions } from '../../types'
+import type { RRuleOptions } from '@/features/plugins/recurrence/types'
 import {
 	detectPreset,
 	getNthWeekdayOfMonth,
 	getPresetRRule,
-} from '../../utils/recurrence-presets'
+} from '@/features/plugins/recurrence/utils/recurrence-presets'
 import { RecurrenceEditor } from './recurrence-editor'
 
 const fireEvent = new Proxy(rawFireEvent, {

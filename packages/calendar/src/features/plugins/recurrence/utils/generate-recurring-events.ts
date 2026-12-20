@@ -10,7 +10,7 @@ import {
 	toEpochMs,
 	toOffsetIso,
 	type ZonedDate,
-} from '../../../../utils/temporal'
+} from '@/utils/temporal'
 import type { RRuleOptions } from '../types'
 import { fromFloatingDate, toFloatingDate } from './floating-time'
 import { getEventParentUID } from './series-helpers'

@@ -4,17 +4,17 @@ import type {
 	HeadlessCalendarController,
 	IsoDateString,
 	MoreEventsDialogSlotContext,
-} from '../../../../index'
-import { DialogShell } from '../../components/dialog-shell'
-import { SlotHost } from '../../components/slot-host'
+} from '@/index'
+import { DialogShell } from '@/lib/renderer/components/dialog-shell'
+import { SlotHost } from '@/lib/renderer/components/slot-host'
 import type {
 	DomCalendarEvent,
 	DomCalendarOptions,
 	RendererActions,
-} from '../../types/renderer.types'
-import type { CalendarFormatters } from '../../utils/format.utils'
-import { handleCalendarEventClick } from '../../utils/constraints.utils'
-import { rendererKeys } from '../../utils/keys.utils'
+} from '@/lib/renderer/types/renderer.types'
+import type { CalendarFormatters } from '@/utils/date-time-formatters.utils'
+import { handleCalendarEventClick } from '@/lib/renderer/utils/constraints.utils'
+import { rendererKeys } from '@/lib/renderer/utils/keys.utils'
 import { EventBar } from '../views/event-bar'
 
 export interface MoreEventsDialogState {

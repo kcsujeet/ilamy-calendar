@@ -28,7 +28,7 @@ import {
 	useRef,
 	useState,
 } from 'react'
-import type { CssMode } from '../../../types/settings-form.types'
+import type { CssMode } from '@/types/settings-form.types'
 import {
 	type HeaderSlotStyleTokens,
 	resolvePrimitiveHeaderStyles,
@@ -451,6 +451,23 @@ interface MoreEventsListBodyProps {
 	onClose: () => void
 }
 
+const BG_TOKEN_RE = /(?:^|\s)(?:[a-z0-9-]+:)*bg-/
+const TEXT_TOKEN_RE = /(?:^|\s)(?:[a-z0-9-]+:)*text-/
+
+export const resolveMoreEventDot = (event: CalendarEvent) => {
+	const bg = event.backgroundColor?.trim()
+	const fg = event.color?.trim()
+	const bgClass = bg && BG_TOKEN_RE.test(bg) ? bg : undefined
+	if (bgClass) return { className: bgClass, style: undefined }
+	if (bg) return { className: '', style: { backgroundColor: bg } }
+	const fgBgClass = fg && BG_TOKEN_RE.test(fg) ? fg : undefined
+	if (fgBgClass) return { className: fgBgClass, style: undefined }
+	if (fg && !TEXT_TOKEN_RE.test(fg)) {
+		return { className: '', style: { backgroundColor: fg } }
+	}
+	return { className: 'bg-primary', style: undefined }
+}
+
 /** Shared list body for Radix UI and Base UI `+N More` dialogs. */
 export function MoreEventsListBody({
 	events,
@@ -459,19 +476,27 @@ export function MoreEventsListBody({
 }: MoreEventsListBodyProps) {
 	return (
 		<div className="flex max-h-80 flex-col gap-1.5 overflow-y-auto py-1">
-			{events.map((ev) => (
-				<button
-					className="flex w-full items-center justify-between rounded-md border border-border px-3 py-2 text-left text-sm hover:bg-muted cursor-pointer"
-					key={String(ev.id)}
-					onClick={() => {
-						onEventClick(ev)
-						onClose()
-					}}
-					type="button"
-				>
-					<span className="truncate font-medium">{ev.title}</span>
-				</button>
-			))}
+			{events.map((ev) => {
+				const dot = resolveMoreEventDot(ev)
+				return (
+					<button
+						className="flex w-full items-center gap-2 rounded-md border border-border px-3 py-2 text-left text-sm hover:bg-muted cursor-pointer"
+						key={String(ev.id)}
+						onClick={() => {
+							onEventClick(ev)
+							onClose()
+						}}
+						type="button"
+					>
+						<span
+							aria-hidden="true"
+							className={`size-2.5 rounded-full shrink-0 border border-border/50 ${dot.className}`}
+							style={dot.style}
+						/>
+						<span className="truncate font-medium">{ev.title}</span>
+					</button>
+				)
+			})}
 		</div>
 	)
 }

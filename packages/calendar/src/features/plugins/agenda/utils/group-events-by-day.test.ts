@@ -5,7 +5,7 @@ import {
 	resolveZone,
 	toOffsetIso,
 	type ZonedDate,
-} from '../../../../utils/temporal'
+} from '@/utils/temporal'
 import { groupEventsByDay } from './group-events-by-day'
 
 const mustParse = (iso: string, zone = resolveZone()): ZonedDate => {

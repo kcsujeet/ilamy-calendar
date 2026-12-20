@@ -10,7 +10,7 @@ import {
 	parseDate,
 	resolveZone,
 	withTime,
-} from '../../../../utils/temporal'
+} from '@/utils/temporal'
 import { DateInput } from './date-input'
 
 describe('DateInput', () => {

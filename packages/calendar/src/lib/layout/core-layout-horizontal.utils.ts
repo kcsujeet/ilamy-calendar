@@ -1,5 +1,5 @@
-import type { CalendarEvent } from '../../types/calendar.types'
-import { parseDate, type ZonedDate } from '../../utils/temporal'
+import type { CalendarEvent } from '@/types/calendar.types'
+import { parseDate, type ZonedDate } from '@/utils/temporal'
 import {
 	createDayColumnSpanner,
 	createHourColumnSpanner,

@@ -298,4 +298,274 @@ test.describe('Playground UI/UX QA Regressions', () => {
 		)
 		expect(lightBg).toBe('rgb(255, 255, 255)')
 	})
+
+	test('keeps font-size, title weight, Today button alignment/radius, and color-picker styling consistent across CSS & component presets', async ({
+		page,
+	}) => {
+		await openDemo(page)
+		const readBarTypography = async () => {
+			const bar = page.locator('[data-ilamy-slot="event-bar"]').first()
+			await expect(bar).toBeVisible()
+			return bar.evaluate((el) => {
+				const cs = getComputedStyle(el)
+				return {
+					fontFamily: cs.fontFamily,
+					fontSize: cs.fontSize,
+					lineHeight: cs.lineHeight,
+				}
+			})
+		}
+		const readTitleWeight = () =>
+			page
+				.getByTestId('calendar-title')
+				.evaluate((el) => getComputedStyle(el).fontWeight)
+
+		const plainTypography = await readBarTypography()
+		expect(plainTypography.fontSize).toBe('12px')
+		expect(await readTitleWeight()).toBe('500')
+
+		await page.getByTestId('css-tailwind').click()
+		expect(await readBarTypography()).toEqual(plainTypography)
+		expect(await readTitleWeight()).toBe('500')
+
+		await page.getByTestId('css-stylex').click()
+		expect(await readBarTypography()).toEqual(plainTypography)
+
+		await page.getByTestId('css-plain').click()
+		await page.getByTestId('components-mui').click()
+		await expect(page.locator('[data-ilamy-root]')).toBeVisible()
+		expect(await readBarTypography()).toEqual(plainTypography)
+		await page.getByTestId('css-tailwind').click()
+
+		for (const lib of ['radix', 'base-ui'] as const) {
+			await page.getByTestId(`components-${lib}`).click()
+			const todayMetrics = await page
+				.locator('[data-ilamy-part="today-btn"]')
+				.evaluate((el) => {
+					const cs = getComputedStyle(el)
+					return {
+						display: cs.display,
+						alignItems: cs.alignItems,
+						borderRadius: cs.borderRadius,
+					}
+				})
+			expect(['flex', 'inline-flex']).toContain(todayMetrics.display)
+			expect(todayMetrics.alignItems).toBe('center')
+			expect(Number.parseFloat(todayMetrics.borderRadius)).toBeLessThan(20)
+		}
+
+		await page.getByTestId('components-native').click()
+		await page.getByTestId('new-event-btn').click()
+		const dialog = page.getByRole('dialog')
+		await expect(dialog).toBeVisible()
+		const hexBorder = await dialog
+			.getByTestId('event-color-hex-input')
+			.evaluate((el) => getComputedStyle(el).borderTopWidth)
+		expect(Number.parseFloat(hexBorder)).toBeGreaterThan(0)
+		const swatchRows = await dialog
+			.locator('[data-ilamy-part="color-swatch"]')
+			.evaluateAll((els) => {
+				const ys = new Set(
+					els.map((el) => Math.round(el.getBoundingClientRect().top))
+				)
+				return ys.size
+			})
+		expect(swatchRows).toBe(1)
+	})
+
+	test('gives text-only dark hex event Client Check-in (5.3) a light background for readable contrast', async ({
+		page,
+	}) => {
+		await openDemo(page)
+		await switchView(page, 'week')
+		// PINNED_NOW is Oct 26 (week Oct 25-31); step back two weeks to Oct 11-17 containing Oct 12
+		await page.getByTestId('prev-period-btn').click()
+		await page.getByTestId('prev-period-btn').click()
+		const clientEvent = page.getByTestId('calendar-event-5.3')
+		await expect(clientEvent).toBeVisible()
+		const colors = await clientEvent.evaluate((el) => {
+			const cs = getComputedStyle(el)
+			return { bg: cs.backgroundColor, fg: cs.color }
+		})
+		expect(colors.bg).toBe('rgb(248, 250, 252)')
+		expect(colors.fg).toBe('rgb(124, 58, 237)')
+	})
+
+	test('preserves target resourceId on non-recurring and recurring This Event cross-lane drags', async ({
+		page,
+	}) => {
+		await openDemo(page)
+		await page.getByTestId('preset-resource').click()
+		await switchView(page, 'month')
+
+		const dragToLane = async (
+			source: ReturnType<Page['locator']>,
+			targetCell: ReturnType<Page['locator']>
+		) => {
+			await source.scrollIntoViewIfNeeded()
+			const srcBox = await source.boundingBox()
+			const dstBox = await targetCell.boundingBox()
+			if (!(srcBox && dstBox)) {
+				throw new Error('Missing drag source or target box')
+			}
+			await page.mouse.move(
+				srcBox.x + Math.min(20, srcBox.width / 2),
+				srcBox.y + srcBox.height / 2
+			)
+			await page.mouse.down()
+			await page.mouse.move(
+				dstBox.x + dstBox.width / 2,
+				dstBox.y + dstBox.height / 2,
+				{ steps: 12 }
+			)
+			await page.mouse.up()
+		}
+
+		// Non-recurring event -> Meeting Room C (room-c)
+		const yoga = page.getByTestId('calendar-event-22').first()
+		const roomCRow = page
+			.locator('[data-ilamy-part="res-h-row"]')
+			.filter({ has: page.getByTestId('resource-header-room-c') })
+		const roomCTarget = roomCRow.locator('[data-date="2026-10-26"]').first()
+		await roomCTarget.scrollIntoViewIfNeeded()
+		await dragToLane(yoga, roomCTarget)
+		const roomCBoxAfter = await roomCRow.boundingBox()
+		const yogaBoxAfter = await page
+			.getByTestId('calendar-event-22')
+			.first()
+			.boundingBox()
+		expect(roomCBoxAfter && yogaBoxAfter).toBeTruthy()
+		if (roomCBoxAfter && yogaBoxAfter) {
+			const yogaMidY = yogaBoxAfter.y + yogaBoxAfter.height / 2
+			expect(yogaMidY).toBeGreaterThanOrEqual(roomCBoxAfter.y)
+			expect(yogaMidY).toBeLessThanOrEqual(
+				roomCBoxAfter.y + roomCBoxAfter.height
+			)
+		}
+
+		// Recurring event (PST Evening Sync) -> Conference Room A (room-a), "This Event"
+		const pst = page.locator('[data-testid^="calendar-event-21_"]').first()
+		const roomARow = page
+			.locator('[data-ilamy-part="res-h-row"]')
+			.filter({ has: page.getByTestId('resource-header-room-a') })
+		await pst.scrollIntoViewIfNeeded()
+		const pstBox = await pst.boundingBox()
+		const roomABox = await roomARow.boundingBox()
+		if (!(pstBox && roomABox)) {
+			throw new Error('Missing PST event or Conference Room A row box')
+		}
+		// Drag straight up into Conference Room A on the exact same visible date column
+		const dragX = pstBox.x + Math.min(20, pstBox.width / 2)
+		await page.mouse.move(dragX, pstBox.y + pstBox.height / 2)
+		await page.mouse.down()
+		await page.mouse.move(dragX, roomABox.y + roomABox.height / 2, {
+			steps: 12,
+		})
+		await page.mouse.up()
+		const scopeDialog = page.getByTestId('recurrence-edit-dialog')
+		await expect(scopeDialog).toBeVisible()
+		await scopeDialog.getByRole('button', { name: /This event/i }).click()
+
+		const modified = page
+			.locator('[data-testid^="calendar-event-21_modified_"]')
+			.first()
+		await expect(modified).toBeVisible()
+		const roomABoxAfter = await roomARow.boundingBox()
+		const modBoxAfter = await modified.boundingBox()
+		expect(roomABoxAfter && modBoxAfter).toBeTruthy()
+		if (roomABoxAfter && modBoxAfter) {
+			const modMidY = modBoxAfter.y + modBoxAfter.height / 2
+			expect(modMidY).toBeGreaterThanOrEqual(roomABoxAfter.y)
+			expect(modMidY).toBeLessThanOrEqual(
+				roomABoxAfter.y + roomABoxAfter.height
+			)
+		}
+	})
+
+	test('renders Agenda now-indicator inline without overlapping any event row', async ({
+		page,
+	}) => {
+		await openDemo(page)
+		await switchView(page, 'agenda')
+		const indicator = page.getByTestId('now-indicator')
+		await expect(indicator).toBeVisible()
+		const pos = await indicator.evaluate((el) => getComputedStyle(el).position)
+		expect(pos).toBe('relative')
+
+		const indicatorBox = await indicator.boundingBox()
+		const rowBoxes = await page
+			.locator('[data-ilamy-part="agenda-row"]')
+			.evaluateAll((els) =>
+				els.map((el) => {
+					const r = el.getBoundingClientRect()
+					return { top: r.top, bottom: r.bottom }
+				})
+			)
+		expect(indicatorBox).toBeTruthy()
+		if (indicatorBox) {
+			for (const row of rowBoxes) {
+				const overlaps =
+					indicatorBox.y < row.bottom - 0.5 &&
+					indicatorBox.y + indicatorBox.height > row.top + 0.5
+				expect(overlaps).toBe(false)
+			}
+		}
+	})
+
+	test('keeps uniform row heights across Month and Resource grids', async ({
+		page,
+	}) => {
+		const assertUniformRowHeights = async (
+			selector: string,
+			minCount: number,
+			label: string
+		) => {
+			const rows = page.locator(selector)
+			await expect(rows.first()).toBeVisible()
+			const heights = await rows.evaluateAll((els) =>
+				els.map((el) => el.getBoundingClientRect().height)
+			)
+			expect(heights.length, `${label} row count`).toBeGreaterThanOrEqual(
+				minCount
+			)
+			const spread = Math.max(...heights) - Math.min(...heights)
+			expect(
+				spread,
+				`${label} heights=${heights.map((h) => h.toFixed(1)).join(',')}`
+			).toBeLessThanOrEqual(1)
+		}
+
+		await openDemo(page)
+
+		for (const cssId of ['css-plain', 'css-tailwind'] as const) {
+			await page.getByTestId(cssId).click()
+			await switchView(page, 'month')
+			await assertUniformRowHeights(
+				'[data-ilamy-part="month-row"]',
+				5,
+				`${cssId} month`
+			)
+			const overflow = await page
+				.getByTestId('dom-month-view')
+				.evaluate((el) => ({
+					scrollWidth: el.scrollWidth,
+					clientWidth: el.clientWidth,
+				}))
+			expect(
+				overflow.scrollWidth,
+				`${cssId} month horizontal overflow`
+			).toBeLessThanOrEqual(overflow.clientWidth + 1)
+		}
+
+		await page.getByTestId('css-plain').click()
+		await page.getByTestId('preset-resource').click()
+		for (const view of ['month', 'week', 'day'] as const) {
+			await switchView(page, view)
+			await assertUniformRowHeights(
+				'[data-ilamy-part="res-h-row"]',
+				2,
+				`resource ${view}`
+			)
+		}
+	})
 })

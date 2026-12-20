@@ -4,7 +4,7 @@ import type {
 	CalendarOwnerState,
 	CalendarSlotProps,
 	CalendarView,
-} from '../../../../index'
+} from '@/index'
 import {
 	CheckIcon,
 	ChevronDownIcon,
@@ -13,9 +13,9 @@ import {
 	Grid3x3Icon,
 	ListIcon,
 	SquareIcon,
-} from '../../components/icons'
-import { rendererKeys } from '../../utils/keys.utils'
-import { buildSlotProps } from '../../utils/slot-props.utils'
+} from '@/lib/renderer/components/icons'
+import { rendererKeys } from '@/lib/renderer/utils/keys.utils'
+import { buildSlotProps } from '@/lib/renderer/utils/slot-props.utils'
 import { useMenuDismiss } from './use-menu-dismiss'
 
 const VIEW_ICONS: Record<string, typeof SquareIcon> = {

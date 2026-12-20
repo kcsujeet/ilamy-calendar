@@ -1,10 +1,6 @@
 import type { CalendarEvent } from '@ilamy/calendar'
-import { type AgendaEventEntry, buildAgendaViewModel } from '../../../../index'
-import {
-	startOf,
-	wallClockDiff,
-	type ZonedDate,
-} from '../../../../utils/temporal'
+import { type AgendaEventEntry, buildAgendaViewModel } from '@/index'
+import { startOf, wallClockDiff, type ZonedDate } from '@/utils/temporal'
 
 export interface AgendaDayGroupData {
 	/** 'YYYY-MM-DD' for the day. */

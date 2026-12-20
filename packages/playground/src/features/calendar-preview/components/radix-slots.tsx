@@ -7,11 +7,7 @@ import type {
 import * as Popover from '@radix-ui/react-popover'
 import { ChevronDown } from 'lucide-react'
 import { useContext, useState } from 'react'
-import {
-	Dialog,
-	DialogContent,
-	DialogTitle,
-} from '../../../components/ui/dialog'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { HeaderDatePickerGrid } from './header-date-picker-grid'
 import {
 	MoreEventsListBody,

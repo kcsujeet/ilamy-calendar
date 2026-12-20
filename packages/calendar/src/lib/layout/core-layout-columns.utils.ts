@@ -4,7 +4,7 @@ import {
 	offsetMinutes,
 	startOf,
 	type ZonedDate,
-} from '../../utils/temporal'
+} from '@/utils/temporal'
 import type { ColumnSpan } from './core-layout-geometry.utils'
 
 export const MS_PER_HOUR = 3_600_000

@@ -1,4 +1,4 @@
-import { type InteractionPreview, toOffsetIso } from '../../../index'
+import { type InteractionPreview, toOffsetIso } from '@/index'
 import type { DomCalendarEvent } from '../types/renderer.types'
 
 /**

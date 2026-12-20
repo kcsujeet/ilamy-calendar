@@ -1,8 +1,8 @@
 /** @jsxImportSource preact */
 import type { PluginToolbarContext } from '@ilamy/calendar'
-import { DownloadIcon } from '../../../lib/renderer/components/icons'
-import { buildSlotProps } from '../../../lib/renderer/utils/slot-props.utils'
-import { dayKey, now, resolveZone } from '../../../utils/temporal'
+import { DownloadIcon } from '@/lib/renderer/components/icons'
+import { buildSlotProps } from '@/lib/renderer/utils/slot-props.utils'
+import { dayKey, now, resolveZone } from '@/utils/temporal'
 import { downloadICalendar } from './export-ical'
 
 interface IcalExportButtonProps {

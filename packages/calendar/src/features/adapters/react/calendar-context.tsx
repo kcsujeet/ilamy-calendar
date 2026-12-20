@@ -20,7 +20,7 @@ import {
 	type PublicDateInput,
 	pickControllerActions,
 	toOffsetIso,
-} from '../../../index'
+} from '@/index'
 import type { IlamyCalendarApi, IlamyCalendarProps } from './types'
 
 export interface CalendarContextSource {

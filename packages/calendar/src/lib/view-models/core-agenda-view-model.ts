@@ -1,4 +1,4 @@
-import type { CalendarEvent } from '../../types/calendar.types'
+import type { CalendarEvent } from '@/types/calendar.types'
 import {
 	add,
 	dayKey,
@@ -13,7 +13,7 @@ import {
 	toEpochMs,
 	wallClockDiff,
 	type ZonedDate,
-} from '../../utils/temporal'
+} from '@/utils/temporal'
 
 export type AgendaWindow = 'day' | 'week' | 'month' | number
 

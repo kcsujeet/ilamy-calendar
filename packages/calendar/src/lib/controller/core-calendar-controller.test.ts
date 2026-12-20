@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { normalizeEvent } from '../../utils/core-normalize.utils'
+import { normalizeEvent } from '@/utils/core-normalize.utils'
 import { createCalendarController } from './core-calendar-controller'
 
 describe('headless calendar controller', () => {

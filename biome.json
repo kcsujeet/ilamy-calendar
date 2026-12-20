@@ -55,7 +55,13 @@
 					"options": {
 						"paths": {
 							"dayjs": "Use packages/calendar/src/utils/temporal instead."
-						}
+						},
+						"patterns": [
+							{
+								"group": ["../../*", "../../**"],
+								"message": "Use the @/* path alias instead of deep relative imports (only ./ and ../ are allowed)."
+							}
+						]
 					}
 				}
 			}
@@ -115,6 +121,10 @@
 											"@ilamy/calendar-*"
 										],
 										"message": "Do not import dropped UI/DnD/theme dependencies or deleted private packages inside @ilamy/calendar."
+									},
+									{
+										"group": ["../../*", "../../**"],
+										"message": "Use the @/* path alias instead of deep relative imports (only ./ and ../ are allowed)."
 									}
 								]
 							}
@@ -160,9 +170,15 @@
 											"preact/*",
 											"@dnd-kit/*",
 											"@radix-ui/*",
-											"**/features/plugins/**"
+											"**/features/plugins/**",
+											"@/features/plugins/*",
+											"@/features/plugins/**"
 										],
 										"message": "Preact, React, @dnd-kit, @radix-ui, and feature plugins cannot be imported in headless core or non-React adapters."
+									},
+									{
+										"group": ["../../*", "../../**"],
+										"message": "Use the @/* path alias instead of deep relative imports (only ./ and ../ are allowed)."
 									}
 								]
 							}
@@ -202,9 +218,15 @@
 											"react-dom/*",
 											"@dnd-kit/*",
 											"@radix-ui/*",
-											"**/features/plugins/**"
+											"**/features/plugins/**",
+											"@/features/plugins/*",
+											"@/features/plugins/**"
 										],
 										"message": "lib/renderer uses internal Preact + semantic native HTML only (zero React, @dnd-kit, Radix, or direct plugin imports)."
+									},
+									{
+										"group": ["../../*", "../../**"],
+										"message": "Use the @/* path alias instead of deep relative imports (only ./ and ../ are allowed)."
 									}
 								]
 							}
@@ -223,7 +245,12 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["../../../app/*", "../../../app/**"],
+										"group": [
+											"../../../app/*",
+											"../../../app/**",
+											"@/app/*",
+											"@/app/**"
+										],
 										"message": "Features cannot import from the app layer (Bulletproof React: shared -> features -> app)."
 									},
 									{
@@ -233,9 +260,19 @@
 											"../../code-and-log/*",
 											"../../code-and-log/**",
 											"../../settings/*",
-											"../../settings/**"
+											"../../settings/**",
+											"@/features/calendar-preview/*",
+											"@/features/calendar-preview/**",
+											"@/features/code-and-log/*",
+											"@/features/code-and-log/**",
+											"@/features/settings/*",
+											"@/features/settings/**"
 										],
 										"message": "Features cannot import other features directly (Bulletproof React). Compose features in src/app/ or move shared code to src/{components,hooks,lib,types,utils}/."
+									},
+									{
+										"group": ["../../*", "../../**"],
+										"message": "Use the @/* path alias instead of deep relative imports (only ./ and ../ are allowed)."
 									}
 								]
 							}

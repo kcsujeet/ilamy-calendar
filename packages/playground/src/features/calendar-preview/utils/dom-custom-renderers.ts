@@ -14,7 +14,7 @@ import {
 	type SlotMount,
 	toOffsetIso,
 } from '@ilamy/calendar'
-import { countResourceEvents } from '../../../utils/demo-data.utils'
+import { countResourceEvents } from '@/utils/demo-data.utils'
 
 const formatTimeRangeLabel = (
 	startIso: string,

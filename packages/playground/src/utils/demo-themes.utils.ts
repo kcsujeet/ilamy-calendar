@@ -37,7 +37,7 @@ const STYLEX_LIGHT_TOKENS: StylexTokenSet = {
 	todayBackground: '#eff6ff',
 	danger: '#ef4444',
 	radius: '8px',
-	fontFamily: 'system-ui, -apple-system, sans-serif',
+	fontFamily: 'inherit',
 }
 
 const STYLEX_DARK_TOKENS: StylexTokenSet = {
@@ -52,7 +52,7 @@ const STYLEX_DARK_TOKENS: StylexTokenSet = {
 	todayBackground: '#1e3a5f',
 	danger: '#f87171',
 	radius: '8px',
-	fontFamily: 'system-ui, -apple-system, sans-serif',
+	fontFamily: 'inherit',
 }
 
 const buildStylexTokenVars = (
@@ -486,6 +486,8 @@ const TAILWIND_SLOT_PROPS: Partial<Record<CalendarSlotName, SlotStyleProps>> = {
 			"[&_[data-ilamy-part='btn'][data-variant='primary']]:bg-primary [&_[data-ilamy-part='btn'][data-variant='primary']]:text-primary-foreground [&_[data-ilamy-part='btn'][data-variant='primary']]:border-transparent",
 			"[&_[data-ilamy-part='btn'][data-variant='danger']]:mr-auto [&_[data-ilamy-part='btn'][data-variant='danger']]:bg-destructive [&_[data-ilamy-part='btn'][data-variant='danger']]:text-white [&_[data-ilamy-part='btn'][data-variant='danger']]:border-transparent",
 			"[&_[data-ilamy-part='color-swatch']]:rounded-full [&_[data-ilamy-part='color-swatch']]:border [&_[data-ilamy-part='color-swatch']]:border-border [&_[data-ilamy-part='color-swatch'][data-selected='true']]:ring-2 [&_[data-ilamy-part='color-swatch'][data-selected='true']]:ring-primary [&_[data-ilamy-part='color-swatch'][data-selected='true']]:ring-offset-2",
+			"[&_[data-ilamy-part='color-picker-input']]:rounded-md [&_[data-ilamy-part='color-picker-input']]:border [&_[data-ilamy-part='color-picker-input']]:border-border [&_[data-ilamy-part='color-picker-input']]:bg-background",
+			"[&_[data-ilamy-part='color-hex-input']]:rounded-md [&_[data-ilamy-part='color-hex-input']]:border [&_[data-ilamy-part='color-hex-input']]:border-border [&_[data-ilamy-part='color-hex-input']]:bg-background [&_[data-ilamy-part='color-hex-input']]:text-foreground [&_[data-ilamy-part='color-hex-input']]:font-mono",
 			"[&_[data-ilamy-part='popover']]:bg-background [&_[data-ilamy-part='popover']]:text-foreground [&_[data-ilamy-part='popover']]:border [&_[data-ilamy-part='popover']]:border-border [&_[data-ilamy-part='popover']]:rounded-lg [&_[data-ilamy-part='popover']]:p-2.5 [&_[data-ilamy-part='popover']]:shadow-lg",
 			"[&_[data-ilamy-part='picker-title']]:text-sm [&_[data-ilamy-part='picker-title']]:font-semibold",
 			"[&_[data-ilamy-part='picker-cell']]:rounded-md [&_[data-ilamy-part='picker-cell']]:px-2 [&_[data-ilamy-part='picker-cell']]:py-1.5 [&_[data-ilamy-part='picker-cell']]:text-xs [&_[data-ilamy-part='picker-cell']:not([data-selected='true']):hover]:bg-muted [&_[data-ilamy-part='picker-cell'][data-outside-month='true']]:text-muted-foreground [&_tr[data-week-hover='true']_td]:px-0 [&_tr[data-week-hover='true']_[data-ilamy-part='picker-cell']]:rounded-none [&_tr[data-week-hover='true']_td:first-child_[data-ilamy-part='picker-cell']]:rounded-l-md [&_tr[data-week-hover='true']_td:last-child_[data-ilamy-part='picker-cell']]:rounded-r-md [&_tr[data-week-hover='true']:not([data-selected-week='true']):hover_[data-ilamy-part='picker-cell']]:bg-muted [&_[data-ilamy-part='picker-cell'][data-selected='true']]:bg-primary [&_[data-ilamy-part='picker-cell'][data-selected='true']]:text-primary-foreground",
@@ -519,7 +521,7 @@ const TAILWIND_SLOT_PROPS: Partial<Record<CalendarSlotName, SlotStyleProps>> = {
 	},
 	navButton: {
 		className:
-			'bg-background text-foreground border border-border rounded-lg px-2.5 text-sm leading-5 font-medium hover:not(:disabled):bg-muted data-[part=title]:font-semibold data-[variant=primary]:bg-primary data-[variant=primary]:text-primary-foreground data-[variant=primary]:border-transparent data-[variant=primary]:hover:not(:disabled):bg-primary data-[variant=primary]:hover:not(:disabled):opacity-90',
+			'bg-background text-foreground border border-border rounded-lg px-2.5 text-sm leading-5 font-medium hover:not(:disabled):bg-muted data-[variant=primary]:bg-primary data-[variant=primary]:text-primary-foreground data-[variant=primary]:border-transparent data-[variant=primary]:hover:not(:disabled):bg-primary data-[variant=primary]:hover:not(:disabled):opacity-90',
 	},
 	viewButton: {
 		className:
@@ -569,7 +571,7 @@ const TAILWIND_SLOT_PROPS: Partial<Record<CalendarSlotName, SlotStyleProps>> = {
 	},
 	eventBar: {
 		className:
-			"rounded-md text-xs font-medium shadow-sm focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-1 [&:not([data-custom-color='true'])]:bg-blue-600 [&:not([data-custom-color='true'])]:text-white [&[data-truncated-start='true']]:rounded-s-none [&[data-truncated-end='true']]:rounded-e-none [&>[data-ilamy-part='event-bar-content']]:p-1 [&[data-compact='true']>[data-ilamy-part='event-bar-content']]:py-0 [&>[data-ilamy-part='event-bar-content'][data-has-start-stripe='true']]:ps-2 [&>[data-ilamy-part='event-bar-content'][data-has-end-stripe='true']]:pe-2 [&>[data-ilamy-part='event-bar-content']]:border-[1.5px] [&>[data-ilamy-part='event-bar-content']]:border-card [&>[data-ilamy-part='event-bar-content']]:[border-radius:inherit] [&>[data-ilamy-part='continuation-stripe']]:bg-foreground/25",
+			"rounded-md text-xs leading-tight font-medium shadow-sm focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-1 [&:not([data-custom-color='true'])]:bg-blue-600 [&:not([data-custom-color='true'])]:text-white [&[data-truncated-start='true']]:rounded-s-none [&[data-truncated-end='true']]:rounded-e-none [&>[data-ilamy-part='event-bar-content']]:p-1 [&[data-compact='true']>[data-ilamy-part='event-bar-content']]:py-0 [&>[data-ilamy-part='event-bar-content'][data-has-start-stripe='true']]:ps-2 [&>[data-ilamy-part='event-bar-content'][data-has-end-stripe='true']]:pe-2 [&>[data-ilamy-part='event-bar-content']]:border-[1.5px] [&>[data-ilamy-part='event-bar-content']]:border-card [&>[data-ilamy-part='event-bar-content']]:[border-radius:inherit] [&>[data-ilamy-part='continuation-stripe']]:bg-foreground/25",
 	},
 	nowIndicator: {
 		className:

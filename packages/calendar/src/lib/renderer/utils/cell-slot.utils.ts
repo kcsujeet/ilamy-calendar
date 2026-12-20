@@ -10,7 +10,7 @@ import {
 	parseDate,
 	toOffsetIso,
 	type ZonedDate,
-} from '../../../index'
+} from '@/index'
 import type { DomCalendarOptions } from '../types/renderer.types'
 import { buildSlotProps } from './slot-props.utils'
 import { useStickyInsets } from './sticky-insets.utils'

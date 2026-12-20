@@ -1,7 +1,7 @@
 import type {
 	FrameworkId,
 	PlaygroundSettings,
-} from '../../../types/settings-form.types'
+} from '@/types/settings-form.types'
 
 type ConditionalLine = [include: boolean, line: string]
 

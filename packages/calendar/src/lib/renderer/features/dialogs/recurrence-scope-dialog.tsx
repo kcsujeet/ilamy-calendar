@@ -4,15 +4,15 @@ import {
 	type PluginMutationScopeContext,
 	type RecurrenceScopeDialogSlotContext,
 	SLOT_EVENT_MUTATION_SCOPE,
-} from '../../../../index'
-import { PluginSlotHost } from '../../components/plugin-slot-host'
-import { SlotHost } from '../../components/slot-host'
+} from '@/index'
+import { PluginSlotHost } from '@/lib/renderer/components/plugin-slot-host'
+import { SlotHost } from '@/lib/renderer/components/slot-host'
 import type {
 	DomCalendarEvent,
 	DomCalendarOptions,
 	DomMutationScope,
 	RendererActions,
-} from '../../types/renderer.types'
+} from '@/lib/renderer/types/renderer.types'
 
 export interface ScopeDialogState {
 	open: boolean

@@ -72,7 +72,7 @@ interface InteractionPluginOptions {
   /** Allow dragging across empty cells to select a range and create an event. @default false */
   dragToCreate?: boolean;
   /** Finer snap interval in minutes for drags, resizes, and range selections. */
-  snapDuration?: SnapDuration; // 15 | 30
+  snapDuration?: SnapDuration; // 5 | 6 | 10 | 12 | 15 | 20 | 30
 }
 ```
 
@@ -81,7 +81,7 @@ interface InteractionPluginOptions {
 | `draggableEvents` | `boolean` | `true` | Allows dragging events to a new slot, day, or resource. |
 | `resizableEvents` | `'none' \| 'start' \| 'end' \| 'both'` | `'end'` | Controls which edges render resize handles (`'end'`, `'start'`, `'both'`, or `'none'`). |
 | `dragToCreate` | `boolean` | `false` | Enables dragging across empty cells to select a time range. |
-| `snapDuration` | `15 \| 30` | — | Overrides `slotDuration` for finer pointer snapping during drags, resizes, and range selections. |
+| `snapDuration` | `5 \| 6 \| 10 \| 12 \| 15 \| 20 \| 30` | — | Overrides `slotDuration` for finer pointer snapping during drags, resizes, and range selections when it divides the cell evenly. |
 
 ## Callbacks & Constraints on `<IlamyCalendar />`
 

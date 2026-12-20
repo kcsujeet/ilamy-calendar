@@ -1,6 +1,6 @@
 /** @jsxImportSource preact */
 import { useLayoutEffect, useRef } from 'preact/hooks'
-import { type DateRange, parseDate } from '../../../index'
+import { type DateRange, parseDate } from '@/index'
 import {
 	abortFetchTracker,
 	createFetchTracker,
@@ -9,7 +9,7 @@ import {
 	mustFetchRange,
 	type RangeFetcher,
 	resetFetchTracker,
-} from '../../../utils/range-fetcher.utils'
+} from '@/utils/range-fetcher.utils'
 
 export { mustFetchRange }
 

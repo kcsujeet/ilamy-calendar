@@ -4,13 +4,13 @@ import type {
 	CellInfo,
 	Resource,
 	WeekNumberCalculation,
-} from '../../types/calendar.types'
-import { isBusinessDay } from '../../utils/core-business-hours.utils'
+} from '@/types/calendar.types'
+import { isBusinessDay } from '@/utils/core-business-hours.utils'
 import {
 	getMonthWeeks,
 	isToday,
 	withoutHiddenDays,
-} from '../../utils/core-date-grid.utils'
+} from '@/utils/core-date-grid.utils'
 import {
 	add,
 	dayKey,
@@ -19,7 +19,7 @@ import {
 	startOf,
 	toOffsetIso,
 	type ZonedDate,
-} from '../../utils/temporal'
+} from '@/utils/temporal'
 import {
 	type HorizontalLayoutResult,
 	layoutHorizontal,

@@ -6,11 +6,7 @@ import {
 	resolveZone,
 	type ZonedDate,
 } from '@ilamy/calendar'
-import {
-	getFractionAlong,
-	getSnapBucket,
-	type TimeAxis,
-} from '../../../utils/helpers'
+import { getFractionAlong, getSnapBucket, type TimeAxis } from '@/utils/helpers'
 import type { PointerPoint, Rect } from './rect.utils'
 
 /** Parsed DOM cell metadata shared across pointer hit-testing and snapping. */

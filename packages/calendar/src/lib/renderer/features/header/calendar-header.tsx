@@ -12,25 +12,28 @@ import {
 	SLOT_TOOLBAR,
 	startOf,
 	toOffsetIso,
-} from '../../../../index'
+} from '@/index'
 import {
 	ChevronLeftIcon,
 	ChevronRightIcon,
 	PlusIcon,
-} from '../../components/icons'
-import { PluginSlotHost } from '../../components/plugin-slot-host'
-import { SlotHost } from '../../components/slot-host'
+} from '@/lib/renderer/components/icons'
+import { PluginSlotHost } from '@/lib/renderer/components/plugin-slot-host'
+import { SlotHost } from '@/lib/renderer/components/slot-host'
 import type {
 	DomCalendarOptions,
 	RendererActions,
-} from '../../types/renderer.types'
+} from '@/lib/renderer/types/renderer.types'
 import {
 	type CalendarFormatters,
 	formatCalendarHeaderTitle,
 	formatCompactCalendarHeaderTitle,
-} from '../../utils/format.utils'
-import { rendererKeys } from '../../utils/keys.utils'
-import { buildSlotProps, joinClassNames } from '../../utils/slot-props.utils'
+} from '@/utils/date-time-formatters.utils'
+import { rendererKeys } from '@/lib/renderer/utils/keys.utils'
+import {
+	buildSlotProps,
+	joinClassNames,
+} from '@/lib/renderer/utils/slot-props.utils'
 import { HeaderDatePicker } from './header-date-picker'
 import { HeaderOverflowMenu } from './header-overflow-menu'
 import { ViewMenu } from './view-menu'

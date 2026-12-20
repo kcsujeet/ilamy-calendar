@@ -1,4 +1,4 @@
-import type { CssMode } from '../../../types/settings-form.types'
+import type { CssMode } from '@/types/settings-form.types'
 
 export interface HeaderSlotStyleTokens {
 	header: string
@@ -17,26 +17,28 @@ export interface HeaderSlotStyleTokens {
 
 export function resolvePrimitiveHeaderStyles(
 	cssMode: CssMode,
-	variant: 'radix' | 'base-ui'
+	_variant: 'radix' | 'base-ui'
 ): HeaderSlotStyleTokens {
-	const isPill = variant === 'base-ui'
-	const controlRadius = isPill ? 'rounded-full' : 'rounded-md'
-	const groupRadius = isPill ? 'rounded-full' : 'rounded-lg'
+	const controlRadius = 'rounded-lg'
+	const innerRadius = 'rounded-md'
+	const groupRadius = 'rounded-lg'
 
 	if (cssMode === 'unstyled') {
 		return {
 			header: 'w-full min-h-9',
 			arrowGroup:
 				'inline-flex shrink-0 items-center h-9 border border-current/25 rounded overflow-hidden',
-			arrowBtn: 'h-9 min-w-6 px-2 text-sm cursor-pointer hover:bg-current/10',
+			arrowBtn:
+				'inline-flex items-center justify-center h-9 min-w-6 px-2 text-sm cursor-pointer hover:bg-current/10',
 			todayBtn:
-				'h-9 px-2.5 text-sm font-medium border border-current/25 rounded cursor-pointer hover:bg-current/10',
+				'items-center justify-center h-9 px-2.5 text-sm font-medium border border-current/25 rounded cursor-pointer hover:bg-current/10',
 			titleBtn:
 				'h-9 px-2.5 min-w-0 inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap border border-current/25 rounded cursor-pointer hover:bg-current/10',
 			switcherGroup: 'items-center h-9 p-0.5 border border-current/25 rounded',
-			viewBtn: 'h-8 px-2.5 text-sm cursor-pointer rounded',
+			viewBtn:
+				'inline-flex items-center justify-center h-8 px-2.5 text-sm cursor-pointer rounded',
 			viewBtnActive:
-				'h-8 px-2.5 text-sm font-semibold underline cursor-pointer',
+				'inline-flex items-center justify-center h-8 px-2.5 text-sm font-semibold underline cursor-pointer',
 			newBtn:
 				'inline-flex items-center justify-center gap-1.5 h-9 px-2.5 text-sm font-medium border border-current/25 rounded cursor-pointer hover:bg-current/10',
 			menuDropdown:
@@ -53,12 +55,12 @@ export function resolvePrimitiveHeaderStyles(
 			header: 'w-full min-h-9 bg-background text-foreground',
 			arrowGroup: `inline-flex shrink-0 items-center h-9 border border-border bg-background overflow-hidden ${groupRadius}`,
 			arrowBtn:
-				'h-9 min-w-6 px-2 text-sm font-medium text-foreground hover:bg-muted cursor-pointer transition-colors',
-			todayBtn: `h-9 px-2.5 text-sm font-medium border border-border bg-background text-foreground hover:bg-muted cursor-pointer transition-colors ${controlRadius}`,
+				'inline-flex items-center justify-center h-9 min-w-6 px-2 text-sm font-medium text-foreground hover:bg-muted cursor-pointer transition-colors',
+			todayBtn: `items-center justify-center h-9 px-2.5 text-sm font-medium border border-border bg-background text-foreground hover:bg-muted cursor-pointer transition-colors ${controlRadius}`,
 			titleBtn: `h-9 px-2.5 min-w-0 inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap border border-border bg-background text-foreground hover:bg-muted cursor-pointer transition-colors ${controlRadius}`,
 			switcherGroup: `items-center h-9 p-0.5 bg-muted border border-border/70 ${groupRadius}`,
-			viewBtn: `h-8 px-2.5 text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors ${controlRadius}`,
-			viewBtnActive: `h-8 px-2.5 text-sm font-medium bg-background text-foreground shadow-xs cursor-pointer ${controlRadius}`,
+			viewBtn: `inline-flex items-center justify-center h-8 px-2.5 text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors ${innerRadius}`,
+			viewBtnActive: `inline-flex items-center justify-center h-8 px-2.5 text-sm font-medium bg-background text-foreground shadow-xs cursor-pointer ${innerRadius}`,
 			newBtn: `inline-flex items-center justify-center gap-1.5 h-9 px-2.5 text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer transition-colors ${controlRadius}`,
 			menuDropdown:
 				'min-w-36 rounded-md border border-border bg-background text-foreground p-1 shadow-lg',
@@ -74,12 +76,12 @@ export function resolvePrimitiveHeaderStyles(
 		header: 'w-full min-h-9 text-[var(--ilamy-foreground)]',
 		arrowGroup: `inline-flex shrink-0 items-center h-9 border border-[var(--ilamy-border)] bg-[var(--ilamy-background)] overflow-hidden ${groupRadius}`,
 		arrowBtn:
-			'h-9 min-w-6 px-2 text-sm font-medium text-[var(--ilamy-foreground)] hover:bg-[var(--ilamy-muted)] cursor-pointer transition-colors',
-		todayBtn: `h-9 px-2.5 text-sm font-medium border border-[var(--ilamy-border)] bg-[var(--ilamy-background)] text-[var(--ilamy-foreground)] hover:bg-[var(--ilamy-muted)] cursor-pointer transition-colors ${controlRadius}`,
+			'inline-flex items-center justify-center h-9 min-w-6 px-2 text-sm font-medium text-[var(--ilamy-foreground)] hover:bg-[var(--ilamy-muted)] cursor-pointer transition-colors',
+		todayBtn: `items-center justify-center h-9 px-2.5 text-sm font-medium border border-[var(--ilamy-border)] bg-[var(--ilamy-background)] text-[var(--ilamy-foreground)] hover:bg-[var(--ilamy-muted)] cursor-pointer transition-colors ${controlRadius}`,
 		titleBtn: `h-9 px-2.5 min-w-0 inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap border border-[var(--ilamy-border)] bg-[var(--ilamy-background)] text-[var(--ilamy-foreground)] hover:bg-[var(--ilamy-muted)] cursor-pointer transition-colors ${controlRadius}`,
 		switcherGroup: `items-center h-9 p-0.5 bg-[var(--ilamy-muted)] border border-[var(--ilamy-border)] ${groupRadius}`,
-		viewBtn: `h-8 px-2.5 text-sm font-medium text-[var(--ilamy-muted-foreground)] hover:text-[var(--ilamy-foreground)] cursor-pointer transition-colors ${controlRadius}`,
-		viewBtnActive: `h-8 px-2.5 text-sm font-medium bg-[var(--ilamy-background)] text-[var(--ilamy-foreground)] shadow-xs cursor-pointer ${controlRadius}`,
+		viewBtn: `inline-flex items-center justify-center h-8 px-2.5 text-sm font-medium text-[var(--ilamy-muted-foreground)] hover:text-[var(--ilamy-foreground)] cursor-pointer transition-colors ${innerRadius}`,
+		viewBtnActive: `inline-flex items-center justify-center h-8 px-2.5 text-sm font-medium bg-[var(--ilamy-background)] text-[var(--ilamy-foreground)] shadow-xs cursor-pointer ${innerRadius}`,
 		newBtn: `inline-flex items-center justify-center gap-1.5 h-9 px-2.5 text-sm font-medium bg-[var(--ilamy-primary)] text-[var(--ilamy-primary-foreground)] hover:opacity-90 cursor-pointer transition-opacity ${controlRadius}`,
 		menuDropdown:
 			'min-w-36 rounded-md border border-[var(--ilamy-border)] bg-[var(--ilamy-background)] text-[var(--ilamy-foreground)] p-1 shadow-lg',

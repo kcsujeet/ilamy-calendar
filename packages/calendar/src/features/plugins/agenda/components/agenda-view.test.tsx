@@ -1,6 +1,7 @@
 /** @jsxImportSource preact */
 import { afterEach, describe, expect, it } from 'bun:test'
 import {
+	type AgendaWindow,
 	type CalendarEvent,
 	createTranslator,
 	type EventSegment,
@@ -9,8 +10,7 @@ import {
 import { fireEvent, screen } from '@testing-library/react'
 import { render as preactRender } from 'preact'
 import { act } from 'preact/test-utils'
-import { createCalendarController } from '../../../../lib/controller/core-calendar-controller'
-import type { AgendaWindow } from '../utils/agenda-window'
+import { createCalendarController } from '@/lib/controller/core-calendar-controller'
 import { createAgendaView } from '../utils/create-agenda-view'
 import { AgendaView } from './agenda-view'
 
@@ -288,6 +288,41 @@ describe('AgendaView', () => {
 			expect(screen.getByTestId('agenda-custom-now').textContent).toBe(
 				'AGENDA-NOW:agenda'
 			)
+		})
+
+		it('places now-indicator inline in DOM order between earlier and later timed events without percentage top offset', () => {
+			const nowDate = new Date()
+			const pad = (n: number) => String(n).padStart(2, '0')
+			const todayStr = `${nowDate.getFullYear()}-${pad(nowDate.getMonth() + 1)}-${pad(nowDate.getDate())}`
+			const early = mkEvent(
+				'early-ev',
+				'Earlier Meeting',
+				`${todayStr}T00:01:00`,
+				`${todayStr}T00:05:00`
+			)
+			const late = mkEvent(
+				'late-ev',
+				'Later Meeting',
+				`${todayStr}T23:55:00`,
+				`${todayStr}T23:59:00`
+			)
+			const { container } = renderAgenda([early, late], 'month', todayStr, {
+				nowIndicator: true,
+			})
+			const col = container.querySelector(
+				'[data-ilamy-part="agenda-events-col"]'
+			)
+			const order = Array.from(col?.children ?? []).map(
+				(el) => el.getAttribute('data-testid') ?? el.tagName
+			)
+			const earlyIdx = order.indexOf('agenda-event-early-ev')
+			const nowIdx = order.indexOf('now-indicator')
+			const lateIdx = order.indexOf('agenda-event-late-ev')
+			expect(earlyIdx).toBeGreaterThanOrEqual(0)
+			expect(nowIdx).toBeGreaterThan(earlyIdx)
+			expect(lateIdx).toBeGreaterThan(nowIdx)
+			const indicator = screen.getByTestId('now-indicator')
+			expect(indicator.style.top).toBe('')
 		})
 
 		it('calls onEventClick and suppresses openEventForm when provided, including slots.event onClick (A1)', () => {

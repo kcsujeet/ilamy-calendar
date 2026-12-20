@@ -8,7 +8,7 @@ import {
 	toOffsetIso,
 	type YearDayViewModel,
 } from '@ilamy/calendar'
-import { rendererKeys } from '../../../lib/renderer/utils/keys.utils'
+import { rendererKeys } from '@/lib/renderer/utils/keys.utils'
 
 const MAX_YEAR_DOTS = 3
 

@@ -10,7 +10,7 @@ import {
 	toOffsetIso,
 } from '@ilamy/calendar'
 import { h } from 'preact'
-import { mountPreactSlot } from '../../../lib/renderer/utils/preact-slot.utils'
+import { mountPreactSlot } from '@/lib/renderer/utils/preact-slot.utils'
 import { YearView } from './year-view'
 
 export interface YearPluginOptions {

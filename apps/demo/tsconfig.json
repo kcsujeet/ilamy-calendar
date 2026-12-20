@@ -2,7 +2,8 @@
 	"extends": "../../tsconfig.base.json",
 	"compilerOptions": {
 		"paths": {
-			"@/*": ["./src/*"]
+			// `@ilamy/playground` is consumed as raw TS source, so its internal `@/*` imports resolve here.
+			"@/*": ["./src/*", "../../packages/playground/src/*"]
 		}
 	},
 	"include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts"],

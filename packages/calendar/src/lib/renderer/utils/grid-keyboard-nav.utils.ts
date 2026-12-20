@@ -1,17 +1,12 @@
-/** @jsxImportSource preact */
-import type { RefObject } from 'preact'
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks'
-import { add, dayKey, formatDate, now, type ZonedDate } from '@/index'
+import type {
+	GridCoord,
+	GridNavigationMode,
+	PendingFocusTarget,
+} from '@/lib/renderer/types/renderer-ui.types'
+import { add, dayKey, formatDate, now } from '@/'
+import type { ZonedDate } from '@/utils/temporal/temporal.types'
 
-export type GridNavigationMode =
-	'month' | 'time-grid' | 'vertical-daily-resource' | 'horizontal-resource'
-
-export interface GridCoord {
-	row: number
-	col: number
-}
-
-export type GridNavigationStep =
+type GridNavigationStep =
 	| { kind: 'none' }
 	| { kind: 'activate' }
 	| { kind: 'focus'; row: number; col: number }
@@ -22,7 +17,7 @@ export type GridNavigationStep =
 			col: number
 	  }
 
-export interface ResolveGridNavigationInput {
+interface ResolveGridNavigationInput {
 	key: string
 	mode: GridNavigationMode
 	row: number
@@ -83,9 +78,8 @@ export const formatAllDayCellAriaLabel = (
 	resourceTitle?: string
 ): string => {
 	const fullDate = formatDate(date, FULL_DATE_FORMAT, locale)
-	return resourceTitle
-		? `${resourceTitle}, ${allDayLabel}, ${fullDate}`
-		: `${allDayLabel}, ${fullDate}`
+	if (resourceTitle) return `${resourceTitle}, ${allDayLabel}, ${fullDate}`
+	return `${allDayLabel}, ${fullDate}`
 }
 
 /** Localized full-date + time accessible label for a timed slot cell. */
@@ -105,9 +99,8 @@ export const formatTimeSlotAriaLabel = (
 		},
 		locale
 	)
-	return resourceTitle
-		? `${resourceTitle}, ${fullDate}, ${timeLabel}`
-		: `${fullDate}, ${timeLabel}`
+	if (resourceTitle) return `${resourceTitle}, ${fullDate}, ${timeLabel}`
+	return `${fullDate}, ${timeLabel}`
 }
 
 const HORIZONTAL_DELTA: Record<string, -1 | 1> = {
@@ -228,7 +221,7 @@ export const resolveGridNavigationStep = ({
 	return { kind: 'none' }
 }
 
-const clampCoord = (
+export const clampCoord = (
 	coord: GridCoord,
 	rowCount: number,
 	colCount: number
@@ -237,7 +230,7 @@ const clampCoord = (
 	col: Math.max(0, Math.min(Math.max(0, colCount - 1), coord.col)),
 })
 
-const isElementRtl = (el: HTMLElement | null): boolean =>
+export const isElementRtl = (el: HTMLElement | null): boolean =>
 	el?.closest('[dir]')?.getAttribute('dir') === 'rtl'
 
 /** Finds the initial time row index matching `scrollTime`, `scrollToNow`, or the first visible hour. */
@@ -272,20 +265,6 @@ export const resolveInitialTimeRow = ({
 	return rowOffset
 }
 
-export interface GridCellKeyboardProps {
-	tabIndex: 0 | -1
-	'data-grid-row': string
-	'data-grid-col': string
-	onFocus: () => void
-	onKeyDown: (evt: KeyboardEvent) => void
-}
-
-interface PendingFocusTarget {
-	row: number | 'last'
-	col: number
-	dateKey?: string
-}
-
 const MONTH_DAY_STEP: Record<string, number> = {
 	ArrowLeft: -1,
 	ArrowRight: 1,
@@ -293,7 +272,7 @@ const MONTH_DAY_STEP: Record<string, number> = {
 	ArrowDown: 7,
 }
 
-const resolveMonthFlipDateKey = (
+export const resolveMonthFlipDateKey = (
 	key: string,
 	cellDate: ZonedDate | undefined,
 	isRtl: boolean
@@ -306,7 +285,7 @@ const resolveMonthFlipDateKey = (
 	return dayKey(add(cellDate, dayOffset, 'day'))
 }
 
-const findFlipFocusTarget = (
+export const findFlipFocusTarget = (
 	container: HTMLElement | null,
 	pending: PendingFocusTarget,
 	rowCount: number
@@ -329,133 +308,4 @@ const findFlipFocusTarget = (
 	}
 	const fallbackRow = pending.row === 'last' ? rowCount - 1 : pending.row
 	return { el: null, coord: { row: fallbackRow, col: pending.col } }
-}
-
-export const useGridKeyboardNavigation = ({
-	containerRef,
-	mode,
-	rowCount,
-	colCount,
-	initialCell,
-	currentPeriodKey,
-	onPrevPeriod,
-	onNextPeriod,
-}: {
-	containerRef: RefObject<HTMLElement | null>
-	mode: GridNavigationMode
-	rowCount: number
-	colCount: number
-	initialCell: GridCoord
-	currentPeriodKey: string
-	onPrevPeriod: () => void
-	onNextPeriod: () => void
-}) => {
-	const [activeCoord, setActiveCoord] = useState<GridCoord>(() =>
-		clampCoord(initialCell, rowCount, colCount)
-	)
-	const pendingFocusRef = useRef<PendingFocusTarget | null>(null)
-	const prevPeriodRef = useRef(currentPeriodKey)
-	const resolvedActive = clampCoord(activeCoord, rowCount, colCount)
-
-	const focusCellElement = useCallback(
-		(target: GridCoord) => {
-			const clamped = clampCoord(target, rowCount, colCount)
-			setActiveCoord(clamped)
-			containerRef.current
-				?.querySelector<HTMLElement>(
-					`[data-grid-row="${clamped.row}"][data-grid-col="${clamped.col}"]`
-				)
-				?.focus()
-		},
-		[containerRef, rowCount, colCount]
-	)
-
-	useEffect(() => {
-		if (prevPeriodRef.current === currentPeriodKey) return
-		prevPeriodRef.current = currentPeriodKey
-		const pending = pendingFocusRef.current
-		pendingFocusRef.current = null
-		if (!pending) {
-			setActiveCoord(clampCoord(initialCell, rowCount, colCount))
-			return
-		}
-		const { el, coord } = findFlipFocusTarget(
-			containerRef.current,
-			pending,
-			rowCount
-		)
-		if (el) {
-			setActiveCoord(clampCoord(coord, rowCount, colCount))
-			el.focus()
-			return
-		}
-		focusCellElement(coord)
-	}, [
-		currentPeriodKey,
-		containerRef,
-		focusCellElement,
-		initialCell,
-		rowCount,
-		colCount,
-	])
-
-	const getCellKeyboardProps = (
-		row: number,
-		col: number,
-		onActivate: () => void,
-		cellDate?: ZonedDate
-	): GridCellKeyboardProps => {
-		const isCurrent = row === resolvedActive.row && col === resolvedActive.col
-		return {
-			tabIndex: isCurrent ? 0 : -1,
-			'data-grid-row': String(row),
-			'data-grid-col': String(col),
-			onFocus: () => {
-				setActiveCoord((prev) =>
-					prev.row === row && prev.col === col ? prev : { row, col }
-				)
-			},
-			onKeyDown: (evt: KeyboardEvent) => {
-				if (evt.target !== evt.currentTarget) return
-				const isRtl = isElementRtl(containerRef.current)
-				const step = resolveGridNavigationStep({
-					key: evt.key,
-					mode,
-					row,
-					col,
-					rowCount,
-					colCount,
-					isRtl,
-				})
-				if (step.kind === 'none') return
-				evt.preventDefault()
-				if (step.kind === 'activate') {
-					onActivate()
-					return
-				}
-				if (step.kind === 'focus') {
-					focusCellElement({ row: step.row, col: step.col })
-					return
-				}
-				pendingFocusRef.current = {
-					row: step.row,
-					col: step.col,
-					dateKey:
-						mode === 'month'
-							? resolveMonthFlipDateKey(evt.key, cellDate, isRtl)
-							: undefined,
-				}
-				if (step.direction < 0) {
-					onPrevPeriod()
-				} else {
-					onNextPeriod()
-				}
-			},
-		}
-	}
-
-	return {
-		activeCoord: resolvedActive,
-		getCellKeyboardProps,
-	}
 }

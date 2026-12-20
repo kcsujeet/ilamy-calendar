@@ -5,7 +5,8 @@ import type {
 	PluginInteractionContract,
 	PluginRuntime,
 } from '@/types/plugin.types'
-import { overlapsRange, parseDate, resolveZone } from '@/utils/temporal'
+import { parseDate, resolveZone } from '@/utils/temporal/temporal.utils'
+import { overlapsRange } from '@/utils/temporal/temporal-compare.utils'
 
 const EMPTY_PLUGINS: readonly CalendarPlugin[] = []
 

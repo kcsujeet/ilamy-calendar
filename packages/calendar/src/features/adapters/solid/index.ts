@@ -19,12 +19,9 @@ import {
 	type SlotContextMap,
 	type SlotMount,
 	type SlotName,
-} from '@/index'
-import {
-	buildReplacedOptionsPatch,
-	DOM_CALENDAR_OPTION_KEYS,
-	mountCalendar,
-} from '@/lib/renderer/index'
+} from '@/'
+import { buildReplacedOptionsPatch, mountCalendar } from '@/lib/renderer'
+import { DOM_CALENDAR_OPTION_KEYS } from '@/lib/renderer/constants/renderer.constants'
 
 export interface SolidIlamyCalendarHandle extends HeadlessCalendarActions {
 	state: Accessor<HeadlessCalendarState>

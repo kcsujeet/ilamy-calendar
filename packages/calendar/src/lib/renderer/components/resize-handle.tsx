@@ -1,6 +1,6 @@
 /** @jsxImportSource preact */
-import type { CalendarOwnerState, CalendarSlotProps } from '@/index'
-import { rendererKeys } from '../utils/keys.utils'
+import type { CalendarOwnerState, CalendarSlotProps } from '@/'
+import { rendererKeys } from '@/lib/renderer/constants/renderer.constants'
 import { buildSlotProps } from '../utils/slot-props.utils'
 
 interface ResizeHandleProps {

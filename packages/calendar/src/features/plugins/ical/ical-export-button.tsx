@@ -2,7 +2,7 @@
 import type { PluginToolbarContext } from '@ilamy/calendar'
 import { DownloadIcon } from '@/lib/renderer/components/icons'
 import { buildSlotProps } from '@/lib/renderer/utils/slot-props.utils'
-import { dayKey, now, resolveZone } from '@/utils/temporal'
+import { dayKey, now, resolveZone } from '@/utils/temporal/temporal.utils'
 import { downloadICalendar } from './export-ical'
 
 interface IcalExportButtonProps {
@@ -17,9 +17,17 @@ export const IcalExportButton = ({
 	calendarName = 'ilamy Calendar',
 	filenamePrefix = 'ilamy-calendar',
 }: IcalExportButtonProps) => {
-	const buttonSlot = context.ownerState
-		? buildSlotProps(context.slotProps, 'navButton', context.ownerState)
-		: { className: undefined, style: undefined }
+	let buttonSlot: Partial<ReturnType<typeof buildSlotProps>> = {
+		className: undefined,
+		style: undefined,
+	}
+	if (context.ownerState) {
+		buttonSlot = buildSlotProps(
+			context.slotProps,
+			'navButton',
+			context.ownerState
+		)
+	}
 
 	const handleExport = () => {
 		const todayDate = dayKey(now(resolveZone(context.timezone)))

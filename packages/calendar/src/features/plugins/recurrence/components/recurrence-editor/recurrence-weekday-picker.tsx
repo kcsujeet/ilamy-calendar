@@ -1,9 +1,10 @@
 /** @jsxImportSource preact */
 import { RRule } from 'rrule'
-import { listKey } from '@/utils/helpers'
-import { formatDate, fromFields } from '@/utils/temporal'
-import { useRecurrenceEditor } from '@/features/plugins/recurrence/stores/recurrence-editor-context'
-import { resolveByweekday } from '@/features/plugins/recurrence/utils/recurrence-presets'
+import { listKey } from '@/utils/helpers.utils'
+import { fromFields } from '@/utils/temporal/temporal.utils'
+import { formatDate } from '@/utils/temporal/temporal-format.utils'
+import { useRecurrenceEditor } from '@/features/plugins/recurrence/stores/use-recurrence-editor'
+import { resolveByweekday } from '@/features/plugins/recurrence/utils/recurrence-presets.utils'
 
 const WEEKDAYS = [
 	RRule.SU,
@@ -43,8 +44,8 @@ export const RecurrenceWeekdayPicker = () => {
 		<div>
 			<span data-ilamy-part="form-label">{t('repeatOn')}</span>
 			<div data-ilamy-part="repeat-weekday-list">
-				{ordered.map((d, i) => {
-					if (!d) return null
+				{ordered.map((day, i) => {
+					if (!day) return null
 					const inputId = listKey('recurrence-day', i)
 					return (
 						<label
@@ -53,12 +54,12 @@ export const RecurrenceWeekdayPicker = () => {
 							key={listKey('weekday', i)}
 						>
 							<input
-								checked={selected.includes(d.value)}
+								checked={selected.includes(day.value)}
 								id={inputId}
-								onChange={() => toggleDay(d.value)}
+								onChange={() => toggleDay(day.value)}
 								type="checkbox"
 							/>
-							<span>{d.label}</span>
+							<span>{day.label}</span>
 						</label>
 					)
 				})}

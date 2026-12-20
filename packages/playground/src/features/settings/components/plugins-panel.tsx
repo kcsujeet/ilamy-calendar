@@ -8,15 +8,15 @@ import {
 	DAY_MAX_EVENTS_OPTIONS,
 	EVENT_HEIGHT_OPTIONS,
 	EVENT_SPACING_OPTIONS,
-	parseAgendaWindow,
 	RESIZABLE_EVENTS_OPTIONS,
 	SCROLL_TIME_OPTIONS,
-	type SelectOption,
 	SLOT_DURATION_OPTIONS,
 	SNAP_DURATION_OPTIONS,
 	WEEK_NUMBER_CALCULATION_OPTIONS,
 	WEEK_NUMBER_OPTIONS,
-} from '../utils/settings-options.utils'
+} from '../constants/settings-options.constants'
+import { parseAgendaWindow } from '../utils/settings-options.utils'
+import type { SelectOption } from '../types/settings.types'
 import { SectionHeading } from './settings-fields'
 
 interface CheckboxOption {

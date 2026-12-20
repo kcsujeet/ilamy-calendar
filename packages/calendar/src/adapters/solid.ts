@@ -1,1 +1,1 @@
-export * from '../features/adapters/solid/index'
+export * from '../features/adapters/solid'

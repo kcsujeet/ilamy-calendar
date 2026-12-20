@@ -5,7 +5,7 @@ import {
 	type PluginToolbarContext,
 	SLOT_TOOLBAR,
 } from '@ilamy/calendar'
-import { exportToICalendar, icalPlugin } from './index'
+import { exportToICalendar, icalPlugin } from './'
 
 const noCollect = (): unknown[] => []
 

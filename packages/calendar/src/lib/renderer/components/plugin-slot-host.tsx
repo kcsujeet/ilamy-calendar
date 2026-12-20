@@ -1,7 +1,7 @@
 /** @jsxImportSource preact */
 import { useLayoutEffect, useRef } from 'preact/hooks'
-import type { CalendarPlugin, PluginSlotName, SlotMountHandle } from '@/index'
-import { rendererKeys } from '../utils/keys.utils'
+import type { CalendarPlugin, PluginSlotName, SlotMountHandle } from '@/'
+import { rendererKeys } from '@/lib/renderer/constants/renderer.constants'
 
 interface SinglePluginSlotProps {
 	plugin: CalendarPlugin

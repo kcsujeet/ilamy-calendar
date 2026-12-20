@@ -1,25 +1,17 @@
 /** @jsxImportSource preact */
+import type { ScopeDialogState } from '@/lib/renderer/types/renderer-ui.types'
 import { useMemo, useRef } from 'preact/hooks'
-import {
-	type PluginMutationScopeContext,
-	type RecurrenceScopeDialogSlotContext,
-	SLOT_EVENT_MUTATION_SCOPE,
-} from '@/index'
+import type {
+	PluginMutationScopeContext,
+	RecurrenceScopeDialogSlotContext,
+} from '@/'
+import { SLOT_EVENT_MUTATION_SCOPE } from '@/constants/plugin.constants'
 import { PluginSlotHost } from '@/lib/renderer/components/plugin-slot-host'
 import { SlotHost } from '@/lib/renderer/components/slot-host'
 import type {
-	DomCalendarEvent,
 	DomCalendarOptions,
-	DomMutationScope,
 	RendererActions,
 } from '@/lib/renderer/types/renderer.types'
-
-export interface ScopeDialogState {
-	open: boolean
-	event: DomCalendarEvent | null
-	operation: 'edit' | 'delete'
-	onConfirm?: (scope: DomMutationScope) => void
-}
 
 interface RecurrenceScopeDialogProps {
 	state: ScopeDialogState

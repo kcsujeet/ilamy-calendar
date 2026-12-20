@@ -1,5 +1,10 @@
-import type { TranslatorFunction } from '../utils/i18n/core-translations'
-import type { ZonedDate } from '../utils/temporal'
+import {
+	SLOT_EVENT_FORM,
+	SLOT_EVENT_MUTATION_SCOPE,
+	SLOT_TOOLBAR,
+} from '@/constants/plugin.constants'
+import type { TranslatorFunction } from '@/utils/i18n/translations.types'
+import type { ZonedDate } from '@/utils/temporal/temporal.types'
 import type {
 	BusinessHours,
 	CalendarEvent,
@@ -31,10 +36,6 @@ import type {
 	SlotMount,
 	SlotMountHandle,
 } from './slot.types'
-
-export const SLOT_EVENT_FORM = 'event-form'
-export const SLOT_EVENT_MUTATION_SCOPE = 'event-mutation-scope'
-export const SLOT_TOOLBAR = 'toolbar'
 
 export type PluginSlotName =
 	| typeof SLOT_EVENT_FORM

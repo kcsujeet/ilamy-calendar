@@ -10,10 +10,10 @@ import {
 import { useId } from 'react'
 import { useController, useFormContext } from 'react-hook-form'
 import type { PlaygroundSettings } from '@/types/settings-form.types'
+import { WEEKDAY_CHECKBOX_OPTIONS } from '../constants/settings-options.constants'
 import {
 	optionToInitialDate,
 	resolveInitialDateOption,
-	WEEKDAY_CHECKBOX_OPTIONS,
 } from '../utils/settings-options.utils'
 
 export function SectionHeading({ children }: { children: string }) {
@@ -68,7 +68,7 @@ export function WeekdayMultiSelectField({
 	const selected: WeekDays[] = field.value ?? []
 
 	const toggleDay = (day: WeekDays, checked: boolean) => {
-		let next = selected.filter((d) => d !== day)
+		let next = selected.filter((entry) => entry !== day)
 		if (checked) {
 			next = [...selected, day]
 		}

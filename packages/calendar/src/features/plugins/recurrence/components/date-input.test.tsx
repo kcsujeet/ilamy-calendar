@@ -6,11 +6,11 @@ import { act } from 'preact/test-utils'
 import {
 	dayKey,
 	endOf,
-	isBefore,
 	parseDate,
 	resolveZone,
 	withTime,
-} from '@/utils/temporal'
+} from '@/utils/temporal/temporal.utils'
+import { isBefore } from '@/utils/temporal/temporal-compare.utils'
 import { DateInput } from './date-input'
 
 describe('DateInput', () => {

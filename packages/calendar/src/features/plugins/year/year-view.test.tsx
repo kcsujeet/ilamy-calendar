@@ -9,8 +9,8 @@ import {
 import { fireEvent, screen } from '@testing-library/react'
 import { render as preactRender } from 'preact'
 import { act } from 'preact/test-utils'
-import { createCalendarController } from '@/lib/controller/core-calendar-controller'
-import { yearPlugin } from './index'
+import { createCalendarController } from '@/lib/controller/calendar-controller'
+import { yearPlugin } from './'
 import { YearView } from './year-view'
 
 const monthNames = [

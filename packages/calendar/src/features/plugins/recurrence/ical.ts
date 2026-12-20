@@ -5,9 +5,9 @@ import {
 	formatICalLocalDateTime,
 	formatICalUtcDateTime,
 	resolveICalTzid,
-} from '@/utils/ical-format'
-import { parseDate } from '@/utils/temporal'
-import type { RRuleOptions } from './types'
+} from '@/utils/ical-format.utils'
+import { parseDate } from '@/utils/temporal/temporal.utils'
+import type { RRuleOptions } from './recurrence.types'
 
 const formatICalDate = (
 	value: string | Date,

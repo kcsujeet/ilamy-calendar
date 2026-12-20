@@ -1,18 +1,14 @@
+import type { FetchTracker } from '@/utils/calendar-utils.types'
 import type { DateRange, EventsFetchInfo } from '../types/calendar.types'
-import { add, parseDate, toOffsetIso } from './temporal'
+import { add, parseDate, toOffsetIso } from './temporal/temporal.utils'
 
-export type RangeFetcher<Row> = (
-	info: EventsFetchInfo,
-	options: { signal: AbortSignal }
-) => Promise<Row[]>
-
-export interface FetchedRange {
+interface FetchedRange {
 	startMs: number
 	endMs: number
 	timezone?: string
 }
 
-export interface FetchDecisionInput {
+interface FetchDecisionInput {
 	fetched?: FetchedRange
 	visibleStartMs: number
 	visibleEndMs: number
@@ -23,15 +19,7 @@ export interface FetchDecisionInput {
 	followsRange: boolean
 }
 
-export interface FetchTracker {
-	latestRequestId: number
-	inFlight?: AbortController
-	isLoading: boolean
-	lastFetched?: FetchedRange
-	hasAttempted: boolean
-}
-
-export interface ExecuteRangeFetchInput<Row> {
+interface ExecuteRangeFetchInput<Row> {
 	name: 'events' | 'resources'
 	tracker: FetchTracker
 	fetchRows?: (

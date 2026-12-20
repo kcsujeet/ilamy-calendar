@@ -1,1 +1,1 @@
-export * from '../features/plugins/recurrence/index'
+export * from '../features/plugins/recurrence'

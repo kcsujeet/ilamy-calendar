@@ -8,7 +8,7 @@ import {
 	toOffsetIso,
 	type YearDayViewModel,
 } from '@ilamy/calendar'
-import { rendererKeys } from '@/lib/renderer/utils/keys.utils'
+import { rendererKeys } from '@/lib/renderer/constants/renderer.constants'
 
 const MAX_YEAR_DOTS = 3
 
@@ -136,9 +136,9 @@ export const YearView = ({ context }: YearViewProps) => {
 										data-testid={yearKeys.monthCount(monthId)}
 									>
 										{monthModel.eventCount}{' '}
-										{monthModel.eventCount === 1
-											? context.t('event')
-											: context.t('events')}
+										{context.t(
+											monthModel.eventCount === 1 ? 'event' : 'events'
+										)}
 									</span>
 								)}
 							</div>

@@ -1,1 +1,1 @@
-export * from '../features/plugins/agenda/index'
+export * from '../features/plugins/agenda'

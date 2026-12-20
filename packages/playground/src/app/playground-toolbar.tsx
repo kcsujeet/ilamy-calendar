@@ -1,5 +1,5 @@
 import { Button } from '../components/ui/button'
-import { cn } from '../lib/utils'
+import { cn } from '../lib/cn.utils'
 import {
 	Calendar,
 	Clock,
@@ -10,15 +10,11 @@ import {
 	Users,
 } from 'lucide-react'
 import { useFormContext, useWatch } from 'react-hook-form'
-import {
-	defaultSettings,
-	type PlaygroundSettings,
-} from '../types/settings-form.types'
-import {
-	DEMO_PRESETS,
-	type DemoPresetId,
-	detectActivePreset,
-} from './demo-presets.utils'
+import { defaultSettings } from '@/constants/settings-form.constants'
+import type { PlaygroundSettings } from '../types/settings-form.types'
+import { DEMO_PRESETS } from '@/app/presets/presets.constants'
+import type { DemoPresetId } from '@/app/presets/presets.types'
+import { detectActivePreset } from './presets/presets.utils'
 
 const PRESET_ICONS: Record<DemoPresetId, typeof Calendar> = {
 	standard: Calendar,

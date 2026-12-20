@@ -1,1 +1,1 @@
-export * from '../features/adapters/svelte/index'
+export * from '../features/adapters/svelte'

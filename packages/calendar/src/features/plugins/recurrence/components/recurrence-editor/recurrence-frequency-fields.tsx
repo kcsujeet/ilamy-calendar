@@ -1,6 +1,6 @@
 /** @jsxImportSource preact */
 import { RRule } from 'rrule'
-import { useRecurrenceEditor } from '@/features/plugins/recurrence/stores/recurrence-editor-context'
+import { useRecurrenceEditor } from '@/features/plugins/recurrence/stores/use-recurrence-editor'
 
 const FREQ_MAP = {
 	DAILY: RRule.DAILY,
@@ -10,10 +10,11 @@ const FREQ_MAP = {
 } as const
 
 const FREQ_TO_STR = Object.fromEntries(
-	Object.entries(FREQ_MAP).map(([k, v]) => [v, k])
+	Object.entries(FREQ_MAP).map(([freqKey, freqValue]) => [freqValue, freqKey])
 ) as Record<number, string>
 
-const parseInterval = (v: string) => Math.max(1, Number.parseInt(v, 10) || 1)
+const parseInterval = (rawValue: string) =>
+	Math.max(1, Number.parseInt(rawValue, 10) || 1)
 
 export const RecurrenceFrequencyFields = () => {
 	const { opts, custom, t, update } = useRecurrenceEditor()
@@ -33,16 +34,16 @@ export const RecurrenceFrequencyFields = () => {
 					data-ilamy-slot="select"
 					data-testid="frequency-select"
 					id="frequency"
-					onChange={(e) => {
-						const key = (e.target as HTMLSelectElement)
+					onChange={(event) => {
+						const key = (event.target as HTMLSelectElement)
 							.value as keyof typeof FREQ_MAP
 						update({ freq: FREQ_MAP[key] })
 					}}
 					value={freqStr}
 				>
-					{Object.keys(FREQ_MAP).map((f) => (
-						<option key={f} value={f}>
-							{t(f.toLowerCase())}
+					{Object.keys(FREQ_MAP).map((freqKey) => (
+						<option key={freqKey} value={freqKey}>
+							{t(freqKey.toLowerCase())}
 						</option>
 					))}
 				</select>
@@ -55,14 +56,14 @@ export const RecurrenceFrequencyFields = () => {
 					data-ilamy-slot="input"
 					id="interval"
 					min="1"
-					onChange={(e) =>
+					onChange={(event) =>
 						update({
-							interval: parseInterval((e.target as HTMLInputElement).value),
+							interval: parseInterval((event.target as HTMLInputElement).value),
 						})
 					}
-					onInput={(e) =>
+					onInput={(event) =>
 						update({
-							interval: parseInterval((e.target as HTMLInputElement).value),
+							interval: parseInterval((event.target as HTMLInputElement).value),
 						})
 					}
 					type="number"

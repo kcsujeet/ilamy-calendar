@@ -1,12 +1,12 @@
 /** @jsxImportSource preact */
 import { useCallback, useRef, useState } from 'preact/hooks'
-import {
-	type CalendarOwnerState,
-	type CalendarPlugin,
-	type CalendarSlotProps,
-	type PluginToolbarContext,
-	SLOT_TOOLBAR,
-} from '@/index'
+import type {
+	CalendarOwnerState,
+	CalendarPlugin,
+	CalendarSlotProps,
+	PluginToolbarContext,
+} from '@/'
+import { SLOT_TOOLBAR } from '@/constants/plugin.constants'
 import {
 	CalendarCheckIcon,
 	MoreHorizontalIcon,

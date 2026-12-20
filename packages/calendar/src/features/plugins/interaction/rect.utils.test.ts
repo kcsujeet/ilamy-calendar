@@ -3,9 +3,9 @@ import {
 	computeEdgeScroll,
 	exceedsThreshold,
 	intersectRect,
-	type Rect,
 	unionRect,
 } from './rect.utils'
+import type { Rect } from '@/features/plugins/interaction/interaction.types'
 
 const rect = (
 	top: number,

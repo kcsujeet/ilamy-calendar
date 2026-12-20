@@ -1,4 +1,3 @@
-import { useRef } from 'preact/hooks'
 import {
 	type BusinessHours,
 	type CalendarOwnerState,
@@ -9,11 +8,10 @@ import {
 	minDate,
 	parseDate,
 	toOffsetIso,
-	type ZonedDate,
-} from '@/index'
+} from '@/'
+import type { ZonedDate } from '@/utils/temporal/temporal.types'
 import type { DomCalendarOptions } from '../types/renderer.types'
 import { buildSlotProps } from './slot-props.utils'
-import { useStickyInsets } from './sticky-insets.utils'
 
 /** Resolves cell slot props & state flags from pre-computed `isDisabled` / `isNonBusiness`. */
 export const resolveSlotMetaFromFlags = ({
@@ -31,11 +29,9 @@ export const resolveSlotMetaFromFlags = ({
 	ownerState: CalendarOwnerState
 	extraStyle?: Record<string, string | number | undefined>
 }) => {
-	const slotKey = isDisabled
-		? 'cellDisabled'
-		: isNonBusiness
-			? 'cellNonBusiness'
-			: 'cell'
+	let slotKey: 'cellDisabled' | 'cellNonBusiness' | 'cell' = 'cell'
+	if (isDisabled) slotKey = 'cellDisabled'
+	else if (isNonBusiness) slotKey = 'cellNonBusiness'
 	const cellSlot = buildSlotProps(
 		options.slotProps,
 		slotKey,
@@ -84,33 +80,6 @@ export const buildTimedCellProps = ({
 		ownerState,
 		extraStyle,
 	})
-}
-
-/** Sets up scroll viewport ref, sticky insets, and day/resource header slot props. */
-export const useMonthViewportSetup = (
-	controller: HeadlessCalendarController,
-	options: DomCalendarOptions,
-	ownerState: CalendarOwnerState,
-	keyPrefix: string
-) => {
-	const viewportRef = useRef<HTMLDivElement>(null)
-	const state = controller.getState()
-	const isSticky = options.stickyViewHeader !== false
-	useStickyInsets(
-		viewportRef,
-		`${keyPrefix}:${state.currentDate}:${isSticky}:${state.resources.length}`
-	)
-	const dayHeaderSlot = buildSlotProps(
-		options.slotProps,
-		'dayHeader',
-		ownerState
-	)
-	const resHeaderSlot = buildSlotProps(
-		options.slotProps,
-		'resourceHeader',
-		ownerState
-	)
-	return { viewportRef, state, isSticky, dayHeaderSlot, resHeaderSlot }
 }
 
 /** Resolves a valid `ZonedDate` anchor from current controller state. */

@@ -1,5 +1,5 @@
-export { useIlamyCalendarContext } from './calendar-context'
 export { IlamyCalendar } from './ilamy-calendar'
+export { useIlamyCalendarContext } from './use-ilamy-calendar-context'
 export type {
 	CalendarThemeAdapter,
 	IlamyCalendarApi,
@@ -8,4 +8,4 @@ export type {
 	IlamyPlugin,
 	PluginView,
 	ReactCalendarSlots,
-} from './types'
+} from './react.types'

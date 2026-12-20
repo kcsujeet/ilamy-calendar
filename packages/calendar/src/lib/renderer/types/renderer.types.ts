@@ -8,8 +8,8 @@ import type {
 	IsoDateString,
 	OpenEventFormInput,
 	PluginRuntime,
-	TranslatorFunction,
-} from '@/index'
+} from '@/'
+import type { TranslatorFunction } from '@/utils/i18n/translations.types'
 
 export type {
 	DomCalendarEvent,
@@ -17,7 +17,7 @@ export type {
 	DomCalendarOptions,
 	DomMutationScope,
 	MountedCalendar,
-} from '@/index'
+} from '@/'
 
 export interface RendererActions {
 	ownerState: CalendarOwnerState

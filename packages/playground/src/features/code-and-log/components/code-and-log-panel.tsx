@@ -1,26 +1,15 @@
+import type { ActivityLogEntry } from '../types/code-and-log.types'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/cn.utils'
 import { Check, Code2, Copy, Terminal, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
-import {
-	defaultSettings,
-	type PlaygroundSettings,
-} from '@/types/settings-form.types'
-import {
-	FRAMEWORK_CODE_TAB_LABELS,
-	generateCodeSnippet,
-} from '../utils/code-snippet.utils'
+import { defaultSettings } from '@/constants/settings-form.constants'
+import type { PlaygroundSettings } from '@/types/settings-form.types'
+import { FRAMEWORK_CODE_TAB_LABELS } from '../constants/code-snippet.constants'
+import { generateCodeSnippet } from '../utils/code-snippet.utils'
 
 const COPIED_RESET_DELAY_MS = 1800
-
-export interface ActivityLogEntry {
-	id: string
-	time: string
-	kind: string
-	summary: string
-	payload: string
-}
 
 interface CodeAndLogPanelProps {
 	logs: ActivityLogEntry[]

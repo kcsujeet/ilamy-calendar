@@ -2,27 +2,20 @@
 import { useMemo } from 'preact/hooks'
 import type {
 	HeadlessCalendarController,
-	IsoDateString,
 	MoreEventsDialogSlotContext,
-} from '@/index'
+} from '@/'
 import { DialogShell } from '@/lib/renderer/components/dialog-shell'
+import type { MoreEventsDialogState } from '@/lib/renderer/types/renderer-ui.types'
 import { SlotHost } from '@/lib/renderer/components/slot-host'
 import type {
 	DomCalendarEvent,
 	DomCalendarOptions,
 	RendererActions,
 } from '@/lib/renderer/types/renderer.types'
-import type { CalendarFormatters } from '@/utils/date-time-formatters.utils'
+import type { CalendarFormatters } from '@/utils/calendar-utils.types'
 import { handleCalendarEventClick } from '@/lib/renderer/utils/constraints.utils'
-import { rendererKeys } from '@/lib/renderer/utils/keys.utils'
-import { EventBar } from '../views/event-bar'
-
-export interface MoreEventsDialogState {
-	open: boolean
-	dateIso: IsoDateString
-	title: string
-	events: DomCalendarEvent[]
-}
+import { rendererKeys } from '@/lib/renderer/constants/renderer.constants'
+import { EventBar } from '../views/event-bar/event-bar'
 
 interface MoreEventsDialogProps {
 	state: MoreEventsDialogState

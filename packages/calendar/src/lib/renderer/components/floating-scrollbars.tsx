@@ -123,20 +123,23 @@ const renderAxisTrack = ({
 }) => {
 	if (!metrics) return null
 	const isVertical = axis === 'vertical'
-	const trackStyle = isVertical
-		? { top: `${top}px`, height: `${metrics.trackLen}px` }
-		: { left: `${left}px`, width: `${metrics.trackLen}px` }
-	const thumbStyle = isVertical
-		? {
-				width: '100%',
-				height: `${metrics.thumbLen}px`,
-				transform: `translateY(${metrics.thumbPos}px)`,
-			}
-		: {
-				height: '100%',
-				width: `${metrics.thumbLen}px`,
-				transform: `translateX(${metrics.thumbPos}px)`,
-			}
+	let trackStyle: Record<string, string> = {
+		left: `${left}px`,
+		width: `${metrics.trackLen}px`,
+	}
+	let thumbStyle: Record<string, string> = {
+		height: '100%',
+		width: `${metrics.thumbLen}px`,
+		transform: `translateX(${metrics.thumbPos}px)`,
+	}
+	if (isVertical) {
+		trackStyle = { top: `${top}px`, height: `${metrics.trackLen}px` }
+		thumbStyle = {
+			width: '100%',
+			height: `${metrics.thumbLen}px`,
+			transform: `translateY(${metrics.thumbPos}px)`,
+		}
+	}
 
 	return (
 		<div

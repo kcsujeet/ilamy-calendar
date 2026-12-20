@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import { createEffect, createRoot, createSignal, flush } from 'solid-js'
-import { now, toOffsetIso } from '@/utils/temporal'
+import { now, toOffsetIso } from '@/utils/temporal/temporal.utils'
 import {
 	createIlamyCalendar,
 	createSolidSlotMount,
 	IlamyCalendar,
 	mountSolidCalendar,
-} from './index'
+} from './'
 
 afterEach(() => {
 	document.body.innerHTML = ''

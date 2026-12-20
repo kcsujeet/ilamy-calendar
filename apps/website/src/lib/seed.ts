@@ -32,7 +32,7 @@ const weekTwoAnchor = makeDate(8)
 const weekTwoWednesday = makeDate(8 + (3 - weekTwoAnchor.getDay()), 16, 0)
 const weekTwoWednesdayEnd = makeDate(8 + (3 - weekTwoAnchor.getDay()), 17, 0)
 
-const dummyEvents: CalendarEvent[] = [
+export const dummyEvents: CalendarEvent[] = [
 	{
 		id: '5.1',
 		title: 'Weekly Review',
@@ -198,5 +198,3 @@ const dummyEvents: CalendarEvent[] = [
 		exdates: [],
 	},
 ]
-
-export default dummyEvents

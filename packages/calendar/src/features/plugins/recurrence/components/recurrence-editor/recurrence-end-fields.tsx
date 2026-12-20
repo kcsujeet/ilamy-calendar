@@ -1,8 +1,6 @@
 /** @jsxImportSource preact */
-import {
-	type EndType,
-	useRecurrenceEditor,
-} from '@/features/plugins/recurrence/stores/recurrence-editor-context'
+import type { EndType } from '@/features/plugins/recurrence/recurrence.types'
+import { useRecurrenceEditor } from '@/features/plugins/recurrence/stores/use-recurrence-editor'
 import { DateInput } from '../date-input'
 
 const END_TYPES = [
@@ -11,7 +9,8 @@ const END_TYPES = [
 	{ type: 'until', id: 'recurrence-end-on', labelKey: 'on' },
 ] as const
 
-const parseCount = (v: string) => Math.max(1, Number.parseInt(v, 10) || 1)
+const parseCount = (rawValue: string) =>
+	Math.max(1, Number.parseInt(rawValue, 10) || 1)
 
 export const RecurrenceEndFields = () => {
 	const { opts, timezone, t, update, setEndType, setUntil } =
@@ -50,14 +49,18 @@ export const RecurrenceEndFields = () => {
 										data-ilamy-slot="input"
 										data-testid="count-input"
 										min="1"
-										onChange={(e) =>
+										onChange={(event) =>
 											update({
-												count: parseCount((e.target as HTMLInputElement).value),
+												count: parseCount(
+													(event.target as HTMLInputElement).value
+												),
 											})
 										}
-										onInput={(e) =>
+										onInput={(event) =>
 											update({
-												count: parseCount((e.target as HTMLInputElement).value),
+												count: parseCount(
+													(event.target as HTMLInputElement).value
+												),
 											})
 										}
 										type="number"

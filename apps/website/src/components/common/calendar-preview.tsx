@@ -1,7 +1,7 @@
 import { recurrencePlugin } from '@ilamy/calendar/plugins/recurrence'
 import type { IlamyCalendarProps } from '@ilamy/calendar/react'
 import { IlamyCalendar } from '@ilamy/calendar/react'
-import dummyEvents from '@/lib/seed'
+import { dummyEvents } from '@/lib/seed'
 
 const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000
 

@@ -1,5 +1,5 @@
 /** @jsxImportSource preact */
-import type { HorizontalCellLayout } from '@/index'
+import type { HorizontalCellLayout } from '@/lib/layout/layout.types'
 import type {
 	DomCalendarEvent,
 	DomCalendarOptions,

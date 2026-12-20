@@ -1,19 +1,8 @@
 /** @jsxImportSource preact */
 import type { ComponentChildren } from 'preact'
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
-import {
-	add,
-	dayKey,
-	formatDate,
-	getMonthDays,
-	getWeekDays,
-	isSameDay,
-	startOf,
-	toOffsetIso,
-	withTime,
-	type ZonedDate,
-} from '@/index'
-import { rendererKeys } from '../utils/keys.utils'
+import { add, formatDate, startOf, withTime } from '@/'
+import type { ZonedDate } from '@/utils/temporal/temporal.types'
 import { ChevronLeftIcon, ChevronRightIcon } from './icons'
 
 interface PopoverShellProps {
@@ -53,9 +42,8 @@ export const PopoverShell = ({
 			const estimatedHeight = 320
 			const fitsBelow =
 				rect.bottom + 4 + estimatedHeight <= window.innerHeight - 8
-			const top = fitsBelow
-				? rect.bottom + 4
-				: Math.max(8, rect.top - estimatedHeight - 4)
+			let top = Math.max(8, rect.top - estimatedHeight - 4)
+			if (fitsBelow) top = rect.bottom + 4
 			setCoords({
 				top: Math.round(top),
 				left: Math.round(clampedLeft),
@@ -103,164 +91,6 @@ export const PopoverShell = ({
 	)
 }
 
-export const DayPickerGrid = ({
-	selected,
-	locale,
-	firstDayOfWeek,
-	highlightedWeek = false,
-	onSelect,
-}: {
-	selected: ZonedDate
-	locale: string
-	firstDayOfWeek: number
-	highlightedWeek?: boolean
-	onSelect: (day: ZonedDate) => void
-}) => {
-	const gridRef = useRef<HTMLDivElement>(null)
-	const [cursorMonth, setCursorMonth] = useState(() =>
-		startOf(selected, 'month')
-	)
-	const gridStart = startOf(
-		getMonthDays(cursorMonth).at(0) ?? cursorMonth,
-		'week',
-		firstDayOfWeek
-	)
-	const days: ZonedDate[] = []
-	for (let i = 0; i < 42; i += 1) {
-		days.push(add(gridStart, i, 'day'))
-	}
-	const weeks: ZonedDate[][] = []
-	for (let row = 0; row < 6; row += 1) {
-		weeks.push(days.slice(row * 7, row * 7 + 7))
-	}
-	const weekLabels = getWeekDays(cursorMonth, firstDayOfWeek).map((d) =>
-		formatDate(d, { weekday: 'narrow' }, locale)
-	)
-	const weekSet = new Set(
-		highlightedWeek
-			? getWeekDays(selected, firstDayOfWeek).map((d) =>
-					toOffsetIso(d).slice(0, 10)
-				)
-			: []
-	)
-
-	const handleGridKeyDown = (evt: KeyboardEvent, index: number) => {
-		const offsets: Record<string, number> = {
-			ArrowRight: 1,
-			ArrowLeft: -1,
-			ArrowDown: 7,
-			ArrowUp: -7,
-		}
-		const delta = offsets[evt.key]
-		if (!delta) return
-		const nextIdx = index + delta
-		if (nextIdx < 0 || nextIdx >= days.length) return
-		evt.preventDefault()
-		const nextKey = dayKey(days[nextIdx])
-		gridRef.current
-			?.querySelector<HTMLButtonElement>(`button[data-day-key="${nextKey}"]`)
-			?.focus()
-	}
-
-	return (
-		<div data-ilamy-part="mini-calendar" data-slot="calendar">
-			<div data-ilamy-part="picker-nav">
-				<button
-					aria-label="Previous month"
-					data-ilamy-part="btn"
-					onClick={() => setCursorMonth(add(cursorMonth, -1, 'month'))}
-					type="button"
-				>
-					<ChevronLeftIcon size={14} />
-				</button>
-				<span data-ilamy-part="picker-title">
-					{formatDate(cursorMonth, { month: 'long', year: 'numeric' }, locale)}
-				</span>
-				<button
-					aria-label="Next month"
-					data-ilamy-part="btn"
-					onClick={() => setCursorMonth(add(cursorMonth, 1, 'month'))}
-					type="button"
-				>
-					<ChevronRightIcon size={14} />
-				</button>
-			</div>
-			<div data-ilamy-part="picker-grid-wrap" ref={gridRef}>
-				<table role="grid" tabIndex={-1}>
-					<thead>
-						<tr>
-							{weekLabels.map((lbl, idx) => (
-								<th
-									data-ilamy-part="year-weekday"
-									key={rendererKeys.key.weekdayCol(lbl, idx)}
-									scope="col"
-								>
-									{lbl}
-								</th>
-							))}
-						</tr>
-					</thead>
-					<tbody>
-						{weeks.map((week, rowIdx) => {
-							const isSelectedWeek =
-								highlightedWeek &&
-								week.some((day) => weekSet.has(toOffsetIso(day).slice(0, 10)))
-							return (
-								<tr
-									data-ilamy-part="picker-week"
-									data-selected-week={isSelectedWeek ? 'true' : undefined}
-									data-week-hover={highlightedWeek ? 'true' : undefined}
-									key={dayKey(week[0])}
-								>
-									{week.map((day, colIdx) => {
-										const isSelected = isSameDay(day, selected)
-										const inWeek = weekSet.has(toOffsetIso(day).slice(0, 10))
-										const isOutside = day.month !== cursorMonth.month
-										const key = dayKey(day)
-										return (
-											<td
-												data-outside={isOutside ? 'true' : 'false'}
-												key={toOffsetIso(day)}
-											>
-												<button
-													aria-label={formatDate(
-														day,
-														{
-															weekday: 'long',
-															month: 'long',
-															day: 'numeric',
-															year: 'numeric',
-														},
-														locale
-													)}
-													aria-pressed={isSelected}
-													data-day-key={key}
-													data-ilamy-part="picker-cell"
-													data-outside-month={isOutside ? 'true' : undefined}
-													data-selected={
-														isSelected || inWeek ? 'true' : undefined
-													}
-													onClick={() => onSelect(day)}
-													onKeyDown={(evt) =>
-														handleGridKeyDown(evt, rowIdx * 7 + colIdx)
-													}
-													type="button"
-												>
-													{day.day}
-												</button>
-											</td>
-										)
-									})}
-								</tr>
-							)
-						})}
-					</tbody>
-				</table>
-			</div>
-		</div>
-	)
-}
-
 export const MonthPickerGrid = ({
 	selected,
 	locale,
@@ -286,7 +116,7 @@ export const MonthPickerGrid = ({
 				<button
 					aria-label="Previous year"
 					data-ilamy-part="btn"
-					onClick={() => setYearCursor((y) => y - 1)}
+					onClick={() => setYearCursor((year) => year - 1)}
 					type="button"
 				>
 					<ChevronLeftIcon size={14} />
@@ -295,37 +125,37 @@ export const MonthPickerGrid = ({
 				<button
 					aria-label="Next year"
 					data-ilamy-part="btn"
-					onClick={() => setYearCursor((y) => y + 1)}
+					onClick={() => setYearCursor((year) => year + 1)}
 					type="button"
 				>
 					<ChevronRightIcon size={14} />
 				</button>
 			</div>
 			<div data-cols="3" data-ilamy-part="picker-grid">
-				{months.map((m) => (
-					<button
-						data-ilamy-part="picker-cell"
-						data-selected={
-							m.year === selected.year && m.month === selected.month
-								? 'true'
-								: undefined
-						}
-						key={m.month}
-						onClick={() =>
-							onSelect(
-								withTime(m, {
-									hour: selected.hour,
-									minute: selected.minute,
-									second: selected.second,
-									millisecond: selected.millisecond,
-								})
-							)
-						}
-						type="button"
-					>
-						{formatDate(m, { month: 'short' }, locale)}
-					</button>
-				))}
+				{months.map((month) => {
+					const isSelected =
+						month.year === selected.year && month.month === selected.month
+					return (
+						<button
+							data-ilamy-part="picker-cell"
+							data-selected={isSelected ? 'true' : undefined}
+							key={month.month}
+							onClick={() =>
+								onSelect(
+									withTime(month, {
+										hour: selected.hour,
+										minute: selected.minute,
+										second: selected.second,
+										millisecond: selected.millisecond,
+									})
+								)
+							}
+							type="button"
+						>
+							{formatDate(month, { month: 'short' }, locale)}
+						</button>
+					)
+				})}
 			</div>
 		</div>
 	)
@@ -349,7 +179,7 @@ export const YearPickerGrid = ({
 				<button
 					aria-label="Previous years"
 					data-ilamy-part="btn"
-					onClick={() => setDecadeStart((d) => d - 12)}
+					onClick={() => setDecadeStart((startYear) => startYear - 12)}
 					type="button"
 				>
 					<ChevronLeftIcon size={14} />
@@ -360,22 +190,24 @@ export const YearPickerGrid = ({
 				<button
 					aria-label="Next years"
 					data-ilamy-part="btn"
-					onClick={() => setDecadeStart((d) => d + 12)}
+					onClick={() => setDecadeStart((startYear) => startYear + 12)}
 					type="button"
 				>
 					<ChevronRightIcon size={14} />
 				</button>
 			</div>
 			<div data-cols="3" data-ilamy-part="picker-grid">
-				{years.map((yr) => (
+				{years.map((year) => (
 					<button
 						data-ilamy-part="picker-cell"
-						data-selected={yr === selected.year ? 'true' : undefined}
-						key={yr}
-						onClick={() => onSelect(add(selected, yr - selected.year, 'year'))}
+						data-selected={year === selected.year ? 'true' : undefined}
+						key={year}
+						onClick={() =>
+							onSelect(add(selected, year - selected.year, 'year'))
+						}
 						type="button"
 					>
-						{yr}
+						{year}
 					</button>
 				))}
 			</div>

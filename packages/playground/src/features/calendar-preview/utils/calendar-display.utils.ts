@@ -7,14 +7,10 @@ import type {
 	CellInfo,
 	DateRange,
 	DomCalendarOptions,
-	EventsChange,
 	IsoDateString,
-	SlotDuration,
 	SlotStyleProps,
-	TimeFormat,
 	Translations,
 	WeekDays,
-	WeekNumberCalculation,
 } from '@ilamy/calendar'
 import type { IlamyPlugin, ReactCalendarSlots } from '@ilamy/calendar/react'
 import type { PlaygroundSettings } from '@/types/settings-form.types'
@@ -22,77 +18,25 @@ import {
 	handleDateClick,
 	handleEventClick,
 	handleMoreEventsClick,
-} from '@/utils/demo-data.utils'
+} from '@/utils/calendar-data.utils'
+import { CustomEventForm } from '../components/custom-event-form'
 import {
 	CustomCalendarHeader,
 	CustomCurrentTimeIndicatorSlot,
-	CustomEventForm,
 	CustomEventSlot,
 	CustomHourSlot,
-} from './custom-renderers'
-import { createWeekendCellDisabled } from './dom-custom-renderers'
+} from '../components/custom-renderers'
+import type {
+	LifecycleHandlers,
+	SharedCalendarProps,
+} from '../types/calendar-preview.types'
+import { createWeekendCellDisabled } from './dom-form-slot.utils'
 
 type BusinessHours = {
 	daysOfWeek: WeekDays[]
 	startTime: number
 	endTime: number
 }[]
-
-export type EventHandler = (event: CalendarEvent) => void
-
-export type LifecycleHandlers = {
-	onEventAdd: EventHandler
-	onEventUpdate: EventHandler
-	onEventDelete: EventHandler
-	onEventsChange: (change: EventsChange) => void
-	onDateNavigate: (date: IsoDateString, range: DateRange) => void
-}
-
-export interface SharedCalendarProps {
-	businessHours: BusinessHours | undefined
-	disableNonBusinessHours: boolean
-	isCellDisabled: ((cell: CellInfo) => boolean) | undefined
-	dayMaxEvents: number
-	eventHeight: number
-	eventSpacing: number
-	plugins: IlamyPlugin[]
-	disableCellClick: boolean
-	disableEventClick: boolean
-	firstDayOfWeek: WeekDays
-	hiddenDays: WeekDays[]
-	hideNonBusinessHours: boolean
-	initialDate: IsoDateString | undefined
-	locale: string
-	scrollTime: string | undefined
-	scrollToNow: boolean
-	slotDuration: SlotDuration
-	slotMinTime: string
-	slotMaxTime: string
-	weekends: boolean
-	allDaySlot: boolean
-	nowIndicator: boolean
-	weekNumbers: boolean | undefined
-	weekNumberCalculation: WeekNumberCalculation
-	displayEventTime: boolean
-	displayEventEnd: boolean | undefined
-	stickyViewHeader: boolean
-	timeFormat: TimeFormat
-	timezone: string
-	translations: Translations
-	theme: CalendarTheme | undefined
-	unstyled: boolean
-	slotProps: CalendarSlotProps | undefined
-	slots: ReactCalendarSlots | undefined
-	onCellClick: ((info: CellInfo) => void) | undefined
-	onMoreEventsClick:
-		((day: IsoDateString, events: CalendarEvent[]) => void) | undefined
-	onDateChange: (date: IsoDateString, range: DateRange) => void
-	onViewChange: (view: CalendarView) => void
-	onEventAdd: EventHandler | undefined
-	onEventUpdate: EventHandler | undefined
-	onEventDelete: EventHandler | undefined
-	onEventsChange: (change: EventsChange) => void
-}
 
 const DISABLED_CELL_SLOT_STYLE: SlotStyleProps = {
 	className:
@@ -115,6 +59,22 @@ const WEEK_NUMBERS_PROP = {
 	show: true,
 	hide: false,
 } as const
+
+const resolveCustomReactSlots = (
+	values: PlaygroundSettings,
+	baseSlots: ReactCalendarSlots | undefined
+): ReactCalendarSlots | undefined => {
+	const mergedSlots: ReactCalendarSlots = { ...baseSlots }
+	if (values.useCustomCalendarHeader) mergedSlots.header = CustomCalendarHeader
+	if (values.useCustomEventForm) mergedSlots.eventForm = CustomEventForm
+	if (values.useCustomEventRenderer) mergedSlots.event = CustomEventSlot
+	if (values.useCustomHourRenderer) mergedSlots.hour = CustomHourSlot
+	if (values.useCustomCurrentTimeIndicator) {
+		mergedSlots.currentTimeIndicator = CustomCurrentTimeIndicatorSlot
+	}
+	if (Object.keys(mergedSlots).length === 0) return undefined
+	return mergedSlots
+}
 
 export function resolveSharedCalendarProps(
 	values: PlaygroundSettings,
@@ -140,23 +100,20 @@ export function resolveSharedCalendarProps(
 			},
 		]
 	}
-
-	const isCellDisabled = values.useCustomClasses
-		? createWeekendCellDisabled(values.timezone)
-		: undefined
-	const onMoreEventsClick = values.useCustomOnMoreEventsClick
-		? handleMoreEventsClick
-		: undefined
-	const mergedSlots: ReactCalendarSlots = {
-		...slots,
-		...(values.useCustomCalendarHeader ? { header: CustomCalendarHeader } : {}),
-		...(values.useCustomEventForm ? { eventForm: CustomEventForm } : {}),
-		...(values.useCustomEventRenderer ? { event: CustomEventSlot } : {}),
-		...(values.useCustomHourRenderer ? { hour: CustomHourSlot } : {}),
-		...(values.useCustomCurrentTimeIndicator
-			? { currentTimeIndicator: CustomCurrentTimeIndicatorSlot }
-			: {}),
+	let isCellDisabled: ((cell: CellInfo) => boolean) | undefined
+	if (values.useCustomClasses) {
+		isCellDisabled = createWeekendCellDisabled(values.timezone)
 	}
+	let onMoreEventsClick:
+		((day: IsoDateString, events: CalendarEvent[]) => void) | undefined
+	if (values.useCustomOnMoreEventsClick) {
+		onMoreEventsClick = handleMoreEventsClick
+	}
+	const mergedSlots = resolveCustomReactSlots(values, slots)
+	let scrollTime: string | undefined
+	if (values.scrollTime !== 'none') scrollTime = values.scrollTime
+	let theme: CalendarTheme | undefined
+	if (values.themeMode !== 'auto') theme = values.themeMode
 
 	return {
 		businessHours,
@@ -174,7 +131,7 @@ export function resolveSharedCalendarProps(
 		hideNonBusinessHours: values.hideNonBusinessHours,
 		initialDate: values.initialDate,
 		locale: values.locale,
-		scrollTime: values.scrollTime === 'none' ? undefined : values.scrollTime,
+		scrollTime,
 		scrollToNow: values.scrollToNow,
 		slotDuration: values.slotDuration,
 		slotMinTime: values.slotMinTime,
@@ -190,13 +147,13 @@ export function resolveSharedCalendarProps(
 		timeFormat: values.timeFormat,
 		timezone: values.timezone,
 		translations,
-		theme: values.themeMode === 'auto' ? undefined : values.themeMode,
+		theme,
 		unstyled: Boolean(themeAdapter.unstyled),
 		slotProps: mergeDisabledCellSlotProps(
 			themeAdapter.slotProps,
 			values.useCustomClasses
 		),
-		slots: Object.keys(mergedSlots).length > 0 ? mergedSlots : undefined,
+		slots: mergedSlots,
 		onDateChange,
 		onViewChange,
 		isCellDisabled,

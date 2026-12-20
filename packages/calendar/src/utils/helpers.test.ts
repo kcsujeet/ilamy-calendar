@@ -8,7 +8,7 @@ import {
 	readableTextColor,
 	resolveSlotDuration,
 	resolveSnapDuration,
-} from './helpers'
+} from './helpers.utils'
 
 describe('listKey', () => {
 	it('joins parts with hyphens', () => {

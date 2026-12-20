@@ -7,12 +7,11 @@ import { h } from 'preact'
 import { mountPreactSlot } from '@/lib/renderer/utils/preact-slot.utils'
 import { IcalExportButton } from './ical-export-button'
 
-export {
-	type CollectFn,
-	downloadICalendar,
-	type ExportICalendarOptions,
-	exportToICalendar,
-} from './export-ical'
+export type {
+	CollectFn,
+	ExportICalendarOptions,
+} from '@/features/plugins/ical/ical.types'
+export { downloadICalendar, exportToICalendar } from './export-ical'
 
 export interface IcalPluginOptions {
 	/** Calendar name written to `X-WR-CALNAME`. Defaults to `'ilamy Calendar'`. */

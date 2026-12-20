@@ -1,15 +1,16 @@
 import { afterEach, describe, expect, it } from 'bun:test'
-import { dayKey, parseDate, toUtcIso, type ZonedDate } from '@/utils/temporal'
+import { dayKey, parseDate, toUtcIso } from '@/utils/temporal/temporal.utils'
+import type { ZonedDate } from '@/utils/temporal/temporal.types'
 import {
 	cellElementAt,
 	computeSelectionRange,
 	findSlotAtPointer,
 	getCellBounds,
 	isSameRegion,
-	type RawCell,
 	readCell,
 	snapCellToPoint,
 } from './cell-hit-test.utils'
+import type { RawCell } from '@/features/plugins/interaction/interaction.types'
 
 const makeBoxCell = (
 	attrs: Record<string, string>,

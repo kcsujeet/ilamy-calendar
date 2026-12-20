@@ -10,29 +10,29 @@ import {
 	skipHiddenDays,
 	toHiddenDaysSet,
 	withoutHiddenDays,
-} from './core-date-grid.utils'
+} from './date-grid.utils'
 import {
 	normalizeEvent,
 	normalizeEvents,
 	resolveEventDate,
-} from './core-normalize.utils'
+} from './normalize-event.utils'
 import {
 	bucketEventsByResource,
 	filterEventsForResource,
 	getEventResourceIds,
 	getResourceEvents,
-} from './core-resource-filter.utils'
+} from './resource-filter.utils'
 import {
 	collectResourceBusinessHours,
 	getViewHours,
 	parseSlotRange,
-} from './core-view-hours.utils'
+} from './view-hours.utils'
 import {
 	createCalendarFormatters,
 	formatCalendarHeaderTitle,
 } from './date-time-formatters.utils'
-import { fromFields, getFields, toOffsetIso } from './temporal'
-import { createTranslator } from './i18n/core-translations'
+import { fromFields, getFields, toOffsetIso } from './temporal/temporal.utils'
+import { createTranslator } from './i18n/translations.utils'
 
 describe('core-date-grid', () => {
 	it('builds hiddenDays sets and returns undefined when empty or all 7 hidden', () => {

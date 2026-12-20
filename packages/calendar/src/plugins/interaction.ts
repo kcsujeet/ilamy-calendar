@@ -1,1 +1,1 @@
-export * from '../features/plugins/interaction/index'
+export * from '../features/plugins/interaction'

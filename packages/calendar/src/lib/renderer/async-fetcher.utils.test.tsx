@@ -1,7 +1,8 @@
 /** @jsxImportSource preact */
 import { afterEach, describe, expect, it } from 'bun:test'
 import { render } from 'preact'
-import { mustFetchRange, useRangeFetcher } from './utils/async-fetcher.utils'
+import { mustFetchRange } from '@/utils/range-fetcher.utils'
+import { useRangeFetcher } from '@/lib/renderer/hooks/use-range-fetcher'
 
 const flushEffects = () =>
 	new Promise<void>((resolve) => setTimeout(resolve, 0))

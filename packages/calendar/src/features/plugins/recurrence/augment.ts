@@ -1,5 +1,5 @@
 import '@ilamy/calendar'
-import type { RRuleOptions } from './types'
+import type { RRuleOptions } from './recurrence.types'
 
 // The augmentation targets `@ilamy/calendar`, the package whose runtime exposes
 // events (e.g. `useIlamyCalendarContext().rawEvents`). Declaration merging is

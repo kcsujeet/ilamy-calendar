@@ -1,1 +1,1 @@
-export * from '../features/adapters/react/testing/index'
+export * from '../features/adapters/react/testing'

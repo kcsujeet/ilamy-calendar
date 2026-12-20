@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { parseDate } from '@ilamy/calendar'
-import type { SnappedCell } from './cell-hit-test.utils'
+import type { SnappedCell } from '@/features/plugins/interaction/interaction.types'
 import {
 	applySelectionHighlight,
 	clearHighlights,

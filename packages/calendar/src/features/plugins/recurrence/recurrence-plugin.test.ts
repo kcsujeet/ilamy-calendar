@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { CalendarEvent } from '@ilamy/calendar'
 import { RRule } from 'rrule'
-import { parseDate, toEpochMs } from '@/utils/temporal'
+import { parseDate, toEpochMs } from '@/utils/temporal/temporal.utils'
 import { recurrencePlugin } from './recurrence-plugin'
 
 const sameInstant = (a: string, b: string): boolean => {

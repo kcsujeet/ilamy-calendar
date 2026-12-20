@@ -6,11 +6,11 @@ import {
 	now,
 	parseDate,
 	toOffsetIso,
-	type ZonedDate,
-} from '@/index'
+} from '@/'
+import type { ZonedDate } from '@/utils/temporal/temporal.types'
 import { ChevronDownIcon } from '@/lib/renderer/components/icons'
+import { DayPickerGrid } from '@/lib/renderer/components/day-picker-grid'
 import {
-	DayPickerGrid,
 	MonthPickerGrid,
 	PopoverShell,
 	YearPickerGrid,

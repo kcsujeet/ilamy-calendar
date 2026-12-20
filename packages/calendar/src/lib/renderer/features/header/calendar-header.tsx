@@ -1,18 +1,6 @@
 /** @jsxImportSource preact */
-import { useMemo } from 'preact/hooks'
-import {
-	add,
-	type CalendarView,
-	type HeaderSlotContext,
-	type HeadlessCalendarController,
-	now,
-	type PluginRuntime,
-	type PluginToolbarContext,
-	parseDate,
-	SLOT_TOOLBAR,
-	startOf,
-	toOffsetIso,
-} from '@/index'
+import type { HeadlessCalendarController } from '@/'
+import { SLOT_TOOLBAR } from '@/constants/plugin.constants'
 import {
 	ChevronLeftIcon,
 	ChevronRightIcon,
@@ -24,85 +12,16 @@ import type {
 	DomCalendarOptions,
 	RendererActions,
 } from '@/lib/renderer/types/renderer.types'
-import {
-	type CalendarFormatters,
-	formatCalendarHeaderTitle,
-	formatCompactCalendarHeaderTitle,
-} from '@/utils/date-time-formatters.utils'
-import { rendererKeys } from '@/lib/renderer/utils/keys.utils'
+import { rendererKeys } from '@/lib/renderer/constants/renderer.constants'
 import {
 	buildSlotProps,
 	joinClassNames,
 } from '@/lib/renderer/utils/slot-props.utils'
+import type { CalendarFormatters } from '@/utils/calendar-utils.types'
 import { HeaderDatePicker } from './header-date-picker'
 import { HeaderOverflowMenu } from './header-overflow-menu'
+import { useCalendarHeaderModel } from './use-calendar-header-model'
 import { ViewMenu } from './view-menu'
-
-const VIEW_LABELS: Record<string, string> = {
-	day: 'Day',
-	week: 'Week',
-	month: 'Month',
-	agenda: 'Agenda',
-	year: 'Year',
-}
-
-const resolveAvailableViews = (
-	options: DomCalendarOptions,
-	pluginRuntime: PluginRuntime,
-	hasResourceAxis: boolean
-): CalendarView[] => {
-	if (options.views && options.views.length > 0) {
-		return options.views
-	}
-	const views: CalendarView[] = ['day', 'week', 'month']
-	for (const pluginView of pluginRuntime.getViews()) {
-		if (hasResourceAxis && !pluginView.supportsResources) {
-			continue
-		}
-		if (!views.includes(pluginView.name)) {
-			views.push(pluginView.name)
-		}
-	}
-	return views
-}
-
-const resolveSeedDateIso = (
-	value: unknown,
-	fallback: string,
-	timezone: string
-): string => {
-	if (!value) return fallback
-	if (typeof value === 'string') return value
-	const parsed = parseDate(value as Parameters<typeof parseDate>[0], timezone)
-	return parsed ? toOffsetIso(parsed) : fallback
-}
-
-const resolveOpenEventSeed = (
-	state: ReturnType<HeadlessCalendarController['getState']>,
-	seed?: {
-		start?: unknown
-		end?: unknown
-		allDay?: boolean
-		resourceId?: string | number
-	}
-) => {
-	const current =
-		parseDate(state.currentDate, state.timezone) ?? now(state.timezone)
-	const defaultStart = toOffsetIso(add(startOf(current, 'day'), 9, 'hour'))
-	const start = resolveSeedDateIso(seed?.start, defaultStart, state.timezone)
-	const startZoned = parseDate(start, state.timezone) ?? current
-	const end = resolveSeedDateIso(
-		seed?.end,
-		toOffsetIso(add(startZoned, 1, 'hour')),
-		state.timezone
-	)
-	return {
-		start,
-		end,
-		allDay: Boolean(seed?.allDay),
-		resource: state.resources.find((r) => r.id === seed?.resourceId),
-	}
-}
 
 interface CalendarHeaderProps {
 	controller: HeadlessCalendarController
@@ -117,118 +36,19 @@ export const CalendarHeader = ({
 	actions,
 	formatters,
 }: CalendarHeaderProps) => {
-	const state = controller.getState()
-	const { ownerState, t } = actions
-	const views = resolveAvailableViews(
-		options,
-		actions.pluginRuntime,
-		ownerState.hasResourceAxis
-	)
-	const activePluginView = actions.pluginRuntime.getView(state.view)
-
-	const title =
-		(options.titleFormat
-			? undefined
-			: activePluginView?.headerTitle?.(state.currentDate, {
-					firstDayOfWeek: state.firstDayOfWeek,
-					timezone: state.timezone,
-					locale: state.locale,
-					hiddenDays: state.hiddenDays,
-				})) ??
-		formatCalendarHeaderTitle({
-			currentDateIso: state.currentDate,
-			visibleRange: state.visibleRange,
-			view: state.view,
-			firstDayOfWeek: state.firstDayOfWeek,
-			hiddenDays: state.hiddenDays,
-			timezone: state.timezone,
-			locale: state.locale,
-			hasResources: actions.ownerState.hasResourceAxis,
-			formatters,
-		})
-
-	const compactTitle = formatCompactCalendarHeaderTitle({
-		currentDateIso: state.currentDate,
-		view: state.view,
-		timezone: state.timezone,
-		locale: state.locale,
-		hasCustomTitleFormat: Boolean(options.titleFormat),
-	})
-
-	const openNewEventForm = useMemo(
-		() => () => {
-			const current =
-				parseDate(state.currentDate, state.timezone) ?? now(state.timezone)
-			const start = add(startOf(current, 'day'), 9, 'hour')
-			actions.openCreateDialog({
-				start: toOffsetIso(start),
-				end: toOffsetIso(add(start, 1, 'hour')),
-				allDay: false,
-				resource: state.resources.at(0),
-			})
-		},
-		[state.currentDate, state.timezone, state.resources, actions]
-	)
-
-	const headerSlotContext = useMemo<HeaderSlotContext>(
-		() => ({
-			currentDate: state.currentDate,
-			visibleRange: state.visibleRange,
-			view: state.view,
-			views,
-			title,
-			locale: state.locale,
-			timezone: state.timezone,
-			nextPeriod: () => controller.nextPeriod(),
-			prevPeriod: () => controller.prevPeriod(),
-			today: () => controller.today(),
-			selectDate: (d) => controller.selectDate(d),
-			setView: (v, d) => controller.setView(v, d),
-			openEventForm: (seed) => {
-				actions.openCreateDialog(
-					resolveOpenEventSeed(controller.getState(), seed)
-				)
-			},
-			t,
-		}),
-		[
-			state.currentDate,
-			state.visibleRange,
-			state.view,
-			state.locale,
-			state.timezone,
-			views,
-			title,
-			controller,
-			actions,
-			t,
-		]
-	)
-
-	const toolbarContext = useMemo<PluginToolbarContext>(
-		() => ({
-			placement: 'desktop',
-			events: actions.rawEvents as PluginToolbarContext['events'],
-			resources: state.resources,
-			currentDate: state.currentDate,
-			view: state.view,
-			timezone: state.timezone,
-			locale: state.locale,
-			t,
-			collect: (point, ctx) => actions.pluginRuntime.collect(point, ctx),
-			slotProps: options.slotProps,
-			ownerState,
-		}),
-		[actions, state, t, options.slotProps, ownerState]
-	)
-
-	const mobileToolbarContext = useMemo<PluginToolbarContext>(
-		() => ({
-			...toolbarContext,
-			placement: 'mobile',
-		}),
-		[toolbarContext]
-	)
+	const {
+		state,
+		ownerState,
+		t,
+		views,
+		title,
+		compactTitle,
+		openNewEventForm,
+		headerSlotContext,
+		toolbarContext,
+		mobileToolbarContext,
+		getViewLabel,
+	} = useCalendarHeaderModel({ controller, options, actions, formatters })
 
 	const headerSlot = buildSlotProps(options.slotProps, 'header', ownerState)
 
@@ -251,8 +71,6 @@ export const CalendarHeader = ({
 
 	const toolbarSlot = buildSlotProps(options.slotProps, 'toolbar', ownerState)
 	const navBtnSlot = buildSlotProps(options.slotProps, 'navButton', ownerState)
-	const getViewLabel = (view: CalendarView) =>
-		t(view) !== view ? t(view) : (VIEW_LABELS[view] ?? view)
 
 	return (
 		<header
@@ -351,7 +169,7 @@ export const CalendarHeader = ({
 					<ViewMenu
 						activeView={state.view}
 						getViewLabel={getViewLabel}
-						onSelectView={(v) => controller.setView(v)}
+						onSelectView={(view) => controller.setView(view)}
 						ownerState={ownerState}
 						slotProps={options.slotProps}
 						views={views}
